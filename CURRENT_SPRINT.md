@@ -1,15 +1,15 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 0 — Fundamentos y arquitectura ejecutable  
-> **Estado:** PLANIFICADO · Sin ejecución verificada  
-> **Última actualización del documento:** 2026-11-30  
+> **Estado:** EN VALIDACIÓN · Historias técnicas verificadas; falta reproducir el arranque desde un checkout limpio
+> **Última actualización del documento:** 2026-12-01
 > **Ubicación:** `/CURRENT_SPRINT.md` (raíz); contexto y planificación bajo `/docs/`.  
-> **Fecha de inicio:** Por definir  
+> **Fecha de inicio:** 2026-12-01
 > **Fecha de cierre:** Por definir  
 > **Duración orientativa:** 5 días de trabajo efectivo (aprox. 4–6 h/día); no es un compromiso de calendario  
 > **Objetivo principal:** disponer de un backend Spring Boot que arranque, se conecte a PostgreSQL, ejecute migraciones y valide los límites del monolito modular.  
 > **Alcance:** exclusivamente Sprint 0. No implementar funcionalidades de negocio de sprints posteriores.
-> **Cambio de stack documentado:** Angular + TypeScript es el frontend confirmado (sustituye React). No implica iniciar la aplicación Angular en Sprint 0 ni declarar código frontend implementado.
+> **Cambio de stack documentado:** Angular + TypeScript es el frontend confirmado (sustituye React). Por petición expresa del responsable se adelantó únicamente el esqueleto Angular; VD-S1-07 continúa pendiente.
 
 ## 1. Antes de actuar: instrucciones para el agente
 
@@ -25,7 +25,7 @@
 
 ## 2. Resultado esperado del sprint
 
-**Ruta prevista para Docker Compose:** `compose.yaml` en la raíz cuando se implemente `VD-S0-04`; el archivo aún no está confirmado en el repositorio.
+**Ruta de Docker Compose:** `compose.yaml` en la raíz; PostgreSQL local verificado en `VD-S0-04`.
 
 Al finalizar el Sprint 0 debe existir:
 
@@ -45,25 +45,27 @@ Al finalizar el Sprint 0 debe existir:
 
 | ID | Prioridad | Tarea | Estado | Evidencia requerida |
 |---|---|---|---|---|
-| `VD-S0-01` | P0 | Crear o verificar el repositorio, estructura base y documentos | Pendiente | Árbol de carpetas y `git status` revisados |
-| `VD-S0-02` | P0 | Generar aplicación Spring Boot con Java 21 y Maven; validar compatibilidad | Pendiente | `mvn test`/wrapper y arranque funcionando; dependencias justificadas |
-| `VD-S0-03` | P0 | Crear seis paquetes de módulos con APIs mínimas y límites explícitos | Pendiente | Paquetes identificados sin imports cruzados a `internal` |
-| `VD-S0-04` | P0 | Preparar PostgreSQL mediante Docker Compose y configuración local | Pendiente | Contenedor saludable y conexión desde backend |
-| `VD-S0-05` | P0 | Configurar Flyway y crear una migración inicial de prueba | Pendiente | Migración aplicada automáticamente sobre BD vacía |
-| `VD-S0-06` | P0 | Crear prueba de Spring Modulith y prueba de integración con Testcontainers | Pendiente | Tests ejecutados con resultado `PASÓ` |
-| `VD-S0-07` | P1 | Endpoint de salud, instrucciones README y primer ADR | Pendiente | Endpoint comprobado; pasos y ADR revisados |
+| `VD-S0-01` | P0 | Crear o verificar el repositorio, estructura base y documentos | Completado | Estructura y `git status` revisados el 2026-12-01 |
+| `VD-S0-02` | P0 | Generar aplicación Spring Boot con Java 21 y Maven; validar compatibilidad | Completado | Maven, pruebas y arranque con JDK 24 y JDK 21 pasaron; Boot 4.2.0 / Modulith 2.2.0 |
+| `VD-S0-03` | P0 | Crear seis paquetes de módulos con APIs mínimas y límites explícitos | Completado | Raíces públicas, paquetes `internal` y dependencias permitidas declarados; Modulith verificó los seis módulos |
+| `VD-S0-04` | P0 | Preparar PostgreSQL mediante Docker Compose y configuración local | Completado | PostgreSQL 17.12 saludable; backend local respondió `db: UP` en `/actuator/health` |
+| `VD-S0-05` | P0 | Configurar Flyway y crear una migración inicial de prueba | Completado | V1 aplicada automáticamente desde BD vacía; historial `success=true`, salud `db: UP` |
+| `VD-S0-06` | P0 | Crear prueba de Spring Modulith y prueba de integración con Testcontainers | Completado | `ApplicationModules.verify()` y PostgreSQL/Testcontainers pasaron con Java 24 y 21 |
+| `VD-S0-07` | P1 | Endpoint de salud, instrucciones README y primer ADR | Completado | Prueba HTTP de `/actuator/health` pasó; README y ADR-0002 creados |
 
 ### Checklist editable para ejecución
 
-- [ ] **VD-S0-01** — Repositorio y estructura inicial.
-- [ ] **VD-S0-02** — Spring Boot + Java 21 + Maven + versiones compatibles verificadas.
-- [ ] **VD-S0-03** — Seis módulos vacíos/verificables y contratos mínimos.
-- [ ] **VD-S0-04** — PostgreSQL operativo con Docker Compose.
-- [ ] **VD-S0-05** — Flyway ejecuta la migración inicial desde cero.
-- [ ] **VD-S0-06** — Verificación modular y Testcontainers pasan.
-- [ ] **VD-S0-07** — Salud técnica, README y ADR inicial (P1).
+- [x] **VD-S0-01** — Repositorio y estructura inicial.
+- [x] **VD-S0-02** — Spring Boot + Java 21 + Maven + versiones compatibles verificadas.
+- [x] **VD-S0-03** — Seis módulos vacíos/verificables y contratos de paquete mínimos.
+- [x] **VD-S0-04** — PostgreSQL operativo con Docker Compose.
+- [x] **VD-S0-05** — Flyway ejecuta la migración inicial desde cero.
+- [x] **VD-S0-06** — Verificación modular y Testcontainers pasan.
+- [x] **VD-S0-07** — Salud técnica, README y ADR inicial (P1).
 
 **Importante:** mantener sincronizadas la tabla y las casillas. Si una tarea está parcialmente hecha, dejarla sin marcar y anotar el progreso en el registro de sesiones.
+
+**Alcance de VD-S0-03:** en esta fase, la API pública es el paquete raíz de cada módulo; `internal` reserva los detalles privados. No hay métodos de negocio ni implementaciones internas porque aún no existe un caso de uso. Los contratos Java concretos se añadirán cuando aparezca su primer consumidor, sin adelantar sprints posteriores.
 
 ## 4. Orden de implementación y dependencias
 
@@ -82,13 +84,13 @@ Se permite reorganizar pasos si favorece una entrega pequeña, siempre que se do
 ## 5. Criterios de aceptación (Definition of Done del sprint)
 
 - [ ] Un colaborador puede clonar el repositorio y seguir instrucciones claras para arrancar backend y base de datos.
-- [ ] La aplicación inicia sin errores con la configuración documentada y no contiene secretos reales versionados.
-- [ ] PostgreSQL acepta conexiones y Flyway aplica las migraciones desde una base de datos vacía.
-- [ ] `ApplicationModules.verify()` (o API equivalente para la versión instalada) se ejecuta correctamente.
-- [ ] Existe una prueba de integración con Testcontainers que se ha ejecutado y ha pasado.
-- [ ] Ningún módulo importa detalles internos de otro módulo ni existen dependencias circulares.
-- [ ] Los comandos de verificación y resultados reales están anotados en el registro del sprint.
-- [ ] Los pendientes de seguridad/configuración se registran; no se simula una seguridad multiempresa aún no implementada.
+- [x] La aplicación inicia sin errores con la configuración documentada y no contiene secretos reales versionados.
+- [x] PostgreSQL acepta conexiones y Flyway aplica las migraciones desde una base de datos vacía.
+- [x] `ApplicationModules.verify()` (o API equivalente para la versión instalada) se ejecuta correctamente.
+- [x] Existe una prueba de integración con Testcontainers que se ha ejecutado y ha pasado.
+- [x] Ningún módulo importa detalles internos de otro módulo ni existen dependencias circulares.
+- [x] Los comandos de verificación y resultados reales están anotados en el registro del sprint.
+- [x] Los pendientes de seguridad/configuración se registran; no se simula una seguridad multiempresa aún no implementada.
 
 ### Evidencias de verificación
 
@@ -96,13 +98,17 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 
 | Comprobación | Comando o procedimiento real | Resultado | Evidencia / observación |
 |---|---|---|---|
-| Estado del repositorio | `git status` | NO EJECUTADO | Repositorio no inspeccionado en esta planificación |
-| Compilación y tests | `cd backend && ./mvnw test` (si existe wrapper) | NO EJECUTADO | Pendiente de crear/verificar backend |
-| PostgreSQL local | `docker compose -f compose.yaml up -d` (cuando exista el archivo raíz) | NO EJECUTADO | Pendiente de crear/verificar Compose |
-| Migraciones Flyway | Arranque con BD limpia / inspección de historial | NO EJECUTADO | Pendiente |
-| Arquitectura modular | Test `ApplicationModules.verify()` | NO EJECUTADO | Pendiente |
-| Integración PostgreSQL | Testcontainers | NO EJECUTADO | Pendiente |
-| Health endpoint | Ruta configurada, posiblemente `/actuator/health` | NO EJECUTADO | Pendiente de configurar/verificar |
+| Estado del repositorio | `git status --short --branch` y `rg --files` | PASÓ | Repositorio sin código previo; archivos de marca preexistentes sin seguimiento preservados |
+| Compilación y tests | `cd backend && .\mvnw.cmd -q test` | PASÓ | JDK 24 local; 4 pruebas, 0 fallos; incluye PostgreSQL/Testcontainers |
+| Compilación y tests con Java 21 | `cd backend && docker run --rm -v "${PWD}:/workspace" -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /workspace maven:3.9.12-eclipse-temurin-21 mvn -q test` | PASÓ | JDK 21.0.10; 4 pruebas, 0 fallos; Docker Desktop con socket y host configurados |
+| PostgreSQL local | `docker compose config --quiet`; `docker compose up -d --wait`; `docker compose ps`; `docker compose exec -T database psql -U vernudesk -d vernudesk -tAc 'SELECT current_database(), current_user, version()'` | PASÓ | PostgreSQL 17.12 saludable en `127.0.0.1:5433`; consulta SQL respondió con base y usuario esperados |
+| Conexión backend a PostgreSQL | `cd backend && .\mvnw.cmd -q spring-boot:run '-Dspring-boot.run.profiles=local'` con `DB_PASSWORD` del `.env` local; `Invoke-RestMethod http://localhost:8080/actuator/health` | PASÓ | Salud global `UP` y componente `db: UP`; aplicación detenida tras verificar |
+| Migraciones Flyway | Previo: `SELECT count(*) FROM information_schema.tables WHERE table_schema='public'` dio `0`; arranque backend `local`; `SELECT installed_rank, version, description, type, script, success FROM flyway_schema_history` | PASÓ | V1 `bootstrap` aplicada automáticamente, tipo SQL, `success=true`; única tabla creada: historial de Flyway |
+| Arquitectura modular | `cd backend && .\mvnw.cmd -q test` (`ApplicationModulesTests`) | PASÓ | Seis módulos identificados por nombre; límites y dependencias permitidas válidos tras VD-S0-03 |
+| Integración PostgreSQL | `PostgreSqlIntegrationTests` mediante `mvn test` | PASÓ | Contenedor PostgreSQL 17.12 efímero; Flyway aplicó V1 sobre esquema vacío; historial exitoso y única tabla `flyway_schema_history`; contenedor retirado tras la suite |
+| Health endpoint | `VernuDeskApplicationTests.healthEndpointIsUp` | PASÓ | Servidor en puerto aleatorio; GET `/actuator/health` respondió 200 y `UP` |
+| Angular build | `cd frontend && npm run build` | PASÓ | Angular 22.3.0 / Node 24.20.0 |
+| Angular tests | `cd frontend && npm test -- --watch=false` | PASÓ | 2 pruebas, 0 fallos |
 
 > No marcar ninguna verificación como `PASÓ` sin haberla ejecutado. No asumir que los comandos de ejemplo o las rutas existen.
 
@@ -124,11 +130,11 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 - Versiones objetivo discutidas: Spring Boot `4.2.0`, Spring Modulith `2.2.x` y Spring AI `2.1.0`. **Comprobar compatibilidad real, disponibilidad de artefactos y compilación** antes de fijar versiones; Spring AI **no se integra en Sprint 0**.
 - PostgreSQL + pgvector para el futuro RAG; no montar infraestructura vectorial adicional durante Sprint 0 salvo una necesidad técnica demostrable.
 
-### Frontend Angular: planificación sin ejecución
+### Frontend Angular: esqueleto adelantado por petición del responsable
 
 - Registrar `Angular + TypeScript` como stack vigente en todas las referencias del proyecto.
-- No crear ni migrar código Angular durante Sprint 0 por defecto; `VD-S1-07` contempla el esqueleto Angular y la UI inicial de identidad.
-- Antes de crear la aplicación, seleccionar versiones de Angular y Node compatibles, y dejar documentadas las instrucciones de build/test efectivas.
+- Se creó una aplicación Angular 22.3.0 única, con Router y pruebas básicas; `VD-S1-07` continúa pendiente de la UI de identidad.
+- Node 24.20.0 satisface la matriz oficial de Angular 22; build y tests ejecutados. Véase ADR-0002 y README.
 - La autorización multiempresa permanece exclusivamente en el backend; *guards* del frontend solo mejoran la navegación.
 
 ### Pendiente y NO bloqueante del Sprint 0
@@ -153,15 +159,15 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 
 ## 8. Bloqueos, pendientes y cambios de alcance
 
-**Bloqueos conocidos:** ninguno confirmado; el repositorio de código aún no se ha inspeccionado.  
-**Pendientes de decisión:** versiones finalmente compatibles y pequeños detalles de arranque; no bloquear el sprint por proveedores de IA, email o storage.  
+**Bloqueos conocidos:** ninguno técnico. Falta comprobar el criterio de arranque por un colaborador desde un checkout limpio; los cambios del repositorio siguen sin versionar.
+**Pendientes de decisión:** autenticación web y proveedores de IA, email o storage; no bloquean el Sprint 0.
 **Solicitudes fuera de Sprint 0:** enviarlas a `docs/VERNUDESK_SPRINTS.md` o al backlog correspondiente, sin implementarlas anticipadamente.
 
 | Fecha | Tema | Estado | Responsable / siguiente acción |
 |---|---|---|---|
-| 2026-11-25 | Verificar existencia y estado del código | Pendiente | Agente: inspeccionar repositorio antes del primer cambio |
-| 2026-11-25 | Validar versiones Spring compatibles | Pendiente | Agente: comprobar artefactos oficiales y compilación mínima |
-| 2026-11-30 | Adoptar Angular en lugar de React | Decisión documentada; sin ejecución de código | Agente: respetar VD-014 y ADR-0001; crear frontend al llegar a VD-S1-07 |
+| 2026-11-25 | Verificar existencia y estado del código | Resuelto 2026-12-01 | Se inspeccionó estructura, Git y herramientas |
+| 2026-11-25 | Validar versiones Spring compatibles | Resuelto 2026-12-01 | Maven y pruebas con Boot 4.2.0 / Modulith 2.2.0 pasaron en JDK 24 y JDK 21 |
+| 2026-11-30 | Adoptar Angular en lugar de React | Esqueleto adelantado por petición expresa | Build y pruebas de Angular 22.3.0 pasaron; UI de VD-S1-07 pendiente |
 
 ## 9. Registro de sesiones (actualizar en cada entrega)
 
@@ -169,6 +175,11 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 |---|---|---|---|---|
 | 2026-11-25 | — | Documento inicial de seguimiento creado; **no se ha escrito ni probado código en este paso** | NO EJECUTADO | Revisar el repositorio; empezar por `VD-S0-01` |
 | 2026-11-30 | Documentación / VD-014 | Actualizados documentos para Angular + TypeScript; **sin revisión o modificación del repositorio de aplicación** | NO EJECUTADO (solo documentación) | Inspeccionar repositorio; comenzar por `VD-S0-01`; Angular en `VD-S1-07` |
+| 2026-12-01 | VD-S0-01/02/03/06/07 y esqueleto de VD-S1-07 | Generados backend y frontend; seis módulos vacíos; salud HTTP, README y ADR-0002 | Maven: 3 pruebas PASÓ con JDK 24 y 21; Angular build PASÓ y 2 pruebas PASÓ | Siguiente: VD-S0-04, PostgreSQL con Compose; después Flyway/Testcontainers |
+| 2026-12-01 | VD-S0-03 | Declaradas API públicas por paquete, áreas `internal` y dependencias permitidas entre los seis módulos; test de nombres y límites reforzado | `cd backend && .\mvnw.cmd -q test`: PASÓ; `docker run ... maven:3.9.12-eclipse-temurin-21 mvn -q test`: PASÓ; 3 pruebas y 0 fallos en ambos | Sin bloqueo; VD-S0-04 sigue como siguiente acción |
+| 2026-12-01 | VD-S0-04 | Añadidos Compose con PostgreSQL 17.12, perfil `local`, configuración JDBC y plantilla `.env.example` sin contraseña; README de arranque actualizado | `docker compose config --quiet` y `up -d --wait`: PASÓ; `ps` saludable; `psql SELECT`: PASÓ; backend con perfil `local` y `/actuator/health` con `db: UP`: PASÓ; Maven JDK 24 y 21: 3 pruebas PASÓ en cada entorno; `git diff --check`: PASÓ; `.env` ignorado por Git | Sin bloqueo; siguiente VD-S0-05, Flyway desde BD vacía |
+| 2026-12-01 | VD-S0-05 | Integrados starter Flyway y módulo PostgreSQL; V1 técnica sin tablas de negocio; README actualizado | BD antes: 0 tablas; arranque backend local: PASÓ; `flyway_schema_history`: V1 SQL `success=true`; salud global y `db`: `UP`; Maven JDK 24 y 21: 3 pruebas PASÓ en cada entorno; `git diff --check`: PASÓ | Sin bloqueo; siguiente VD-S0-06, integración PostgreSQL/Testcontainers |
+| 2026-12-01 | VD-S0-06 | Añadida prueba de integración con PostgreSQL efímero y conexión gestionada por Spring Boot; verificación de Flyway V1 y de tabla de historial; README actualizado | `cd backend && .\mvnw.cmd -q test`: PASÓ, 4 pruebas en JDK 24; `docker run ... maven:3.9.12-eclipse-temurin-21 mvn -q test`: PASÓ, 4 pruebas en JDK 21; `ApplicationModules.verify()` incluido | Sin bloqueo técnico; validar arranque desde checkout limpio para cerrar Sprint 0 |
 
 ### Formato de cierre de cada sesión
 
@@ -186,9 +197,9 @@ Próxima acción concreta:
 
 ## 10. Siguiente acción única
 
-**`VD-S0-01` — Inspeccionar el repositorio de VernuDesk y establecer su estado real.**
+**Cierre del Sprint 0 — reproducir desde un checkout limpio.**
 
-Si no existe aún, preparar la estructura mínima del repositorio sin crear implementaciones de tickets, identidad, RAG ni correo. A continuación abordar `VD-S0-02` y verificar el arranque de Spring Boot antes de añadir más infraestructura.
+Revisar y versionar los entregables del Sprint 0 sin incluir los archivos de marca ajenos; desde un checkout limpio seguir el README, ejecutar las pruebas, arrancar PostgreSQL y backend y comprobar la salud. Registrar el cierre solo después de esa verificación. No añadir aún lógica de tickets, identidad, RAG ni correo.
 
 ### Instrucción de arranque para el agente
 

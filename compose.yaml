@@ -1,0 +1,20 @@
+services:
+  database:
+    image: postgres:17.12-alpine3.23
+    environment:
+      POSTGRES_DB: ${DB_NAME:-vernudesk}
+      POSTGRES_USER: ${DB_USER:-vernudesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD in the local .env file}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  database_data:

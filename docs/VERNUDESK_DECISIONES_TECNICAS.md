@@ -180,7 +180,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Pendiente:** elegir versión concreta de Angular y Node según compatibilidad oficial al iniciar `frontend/`, decidir biblioteca de interfaz (o ninguna) y ratificar estrategia de sesiones/cookies/CSRF, considerando la topología de frontend y API.
 
-**Evidencia de decisión:** [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md). La creación o migración de código frontend aún no se ha verificado.
+**Evidencia de decisión:** [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md). La aplicación base Angular se creó y verificó el 2026-12-01 por petición expresa; véanse [`adr/0002-inicializacion-de-aplicaciones.md`](./adr/0002-inicializacion-de-aplicaciones.md) y `CURRENT_SPRINT.md`. Las pantallas de VD-S1-07 siguen pendientes.
 
 ---
 

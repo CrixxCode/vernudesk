@@ -101,20 +101,22 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Historias y tareas**
 
-- [ ] **VD-S0-01 (P0):** verificar o crear `backend/`, `frontend/`, `docs/adr/`, `.github/` y archivos documentales según la estructura aprobada.
-- [ ] **VD-S0-02 (P0):** generar Spring Boot con Maven y Java 21; confirmar versiones compatibles con Spring Modulith (y Spring AI, sin integrarlo aún).
-- [ ] **VD-S0-03 (P0):** crear estructura `package-by-feature` para los seis módulos, con APIs públicas e implementaciones internas **mínimas**.
-- [ ] **VD-S0-04 (P0):** preparar Docker Compose para PostgreSQL; configurar perfiles y variables sin publicar credenciales.
-- [ ] **VD-S0-05 (P0):** configurar Flyway y una migración inicial de prueba; validar inicio desde BD vacía.
-- [ ] **VD-S0-06 (P0):** añadir prueba `ApplicationModules.verify()` (o equivalente validado) y una prueba de integración con Testcontainers.
-- [ ] **VD-S0-07 (P1):** incluir endpoint técnico de salud, README con instrucciones y primer ADR con decisiones de arranque.
+- [x] **VD-S0-01 (P0):** verificar o crear `backend/`, `frontend/`, `docs/adr/`, `.github/` y archivos documentales según la estructura aprobada.
+- [x] **VD-S0-02 (P0):** generar Spring Boot con Maven y Java 21; confirmar versiones compatibles con Spring Modulith (y Spring AI, sin integrarlo aún).
+- [x] **VD-S0-03 (P0):** crear estructura `package-by-feature` para los seis módulos, con APIs públicas e implementaciones internas **mínimas**.
+
+  **Alcance aplicado en Sprint 0:** el paquete raíz delimita la API pública y `internal` reserva las implementaciones privadas. Sin casos de uso todavía, no se añaden interfaces vacías ni implementaciones ficticias; los contratos Java concretos nacen con el primer consumidor.
+- [x] **VD-S0-04 (P0):** preparar Docker Compose para PostgreSQL; configurar perfiles y variables sin publicar credenciales.
+- [x] **VD-S0-05 (P0):** configurar Flyway y una migración inicial de prueba; validar inicio desde BD vacía.
+- [x] **VD-S0-06 (P0):** añadir prueba `ApplicationModules.verify()` (o equivalente validado) y una prueba de integración con Testcontainers.
+- [x] **VD-S0-07 (P1):** incluir endpoint técnico de salud, README con instrucciones y primer ADR con decisiones de arranque.
 
 **Criterios de aceptación**
 
 - [ ] Otra persona puede clonar el repositorio y levantar BD y backend siguiendo el README.
-- [ ] La migración se aplica correctamente desde cero y el backend inicia sin errores.
-- [ ] Los tests de arquitectura e integración pasan; el reporte registra comandos y resultados reales.
-- [ ] Ningún módulo importa clases internas de otro módulo.
+  - [x] La migración se aplica correctamente desde cero y el backend inicia sin errores.
+  - [x] Los tests de arquitectura e integración pasan; el reporte registra comandos y resultados reales.
+  - [x] Ningún módulo importa clases internas de otro módulo.
 
 **Demo:** `docker compose -f compose.yaml up -d`, ejecución del backend, comprobación de salud y tests en consola.  
 **Riesgo a vigilar:** incompatibilidades entre versiones Spring y exceso de configuración prematura.  

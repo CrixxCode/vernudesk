@@ -2,7 +2,7 @@
 
 > **Documento de referencia para un agente de IA de desarrollo**  
 > **Versión:** 0.2 · **Fecha de referencia:** 30 de noviembre de 2026  
-> **Estado:** Diseño concluido en sus fundamentos; implementación **todavía no iniciada**  
+> **Estado:** Diseño concluido en sus fundamentos; aplicaciones base inicializadas el 2026-12-01. Ver `CURRENT_SPRINT.md` para la implementación efectiva.
 > **Nombre del producto:** VernuDesk (**provisional**, no confirmado para uso comercial)
 > **Documentación:** `docs/VERNUDESK_CONTEXT.md`; consultar también `docs/VERNUDESK_DECISIONES_TECNICAS.md`, `docs/VERNUDESK_SPRINTS.md` y el `CURRENT_SPRINT.md` de la raíz.  
 > **Actualización v0.2:** frontend **Angular + TypeScript** confirmado por el responsable del proyecto; reemplaza React + TypeScript. Backend, módulos, seguridad y alcance del MVP se mantienen.
