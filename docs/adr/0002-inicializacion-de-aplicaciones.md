@@ -21,4 +21,4 @@ Spring Boot 4.2.0 y Spring Modulith 2.2.0 figuran como versiones estables en sus
 
 ## Consecuencias
 
-La estructura permite empezar implementaciones pequeñas sobre ambos proyectos. El adelanto de Angular no completa VD-S1-07: faltan login, selección de organización y aceptación de invitación. PostgreSQL, Flyway y Testcontainers siguen pendientes del Sprint 0.
+La estructura permite empezar implementaciones pequeñas sobre ambos proyectos. El adelanto de Angular no completa VD-S1-07: faltan login, selección de organización y aceptación de invitación. PostgreSQL, Flyway y Testcontainers se completaron después de esta decisión; el resultado y la verificación desde un clon limpio constan en [`SPRINT_0_CIERRE.md`](../SPRINT_0_CIERRE.md).

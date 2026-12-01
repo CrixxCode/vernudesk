@@ -3,7 +3,7 @@
 > **Versión:** 0.2  
 > **Fecha de referencia:** 30 de noviembre de 2026  
 > **Estado:** **propuesto**, pendiente de ajustar a la duración real de las vacaciones y a la capacidad disponible  
-> **Estado de implementación:** ninguno de los sprints se considera iniciado ni completado  
+> **Estado de implementación:** Sprint 0 completado el 2026-12-01; Sprint 1 planificado. Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md).
 > **Nombre comercial:** VernuDesk es **provisional**; no se presupone disponibilidad de marca  
 > **Ubicación:** `docs/VERNUDESK_SPRINTS.md`; rutas como `docs/adr/` son relativas a la raíz del repositorio.  
 > **Cambio de stack:** Angular + TypeScript reemplaza React como frontend. No cambia la duración ni el alcance aprobado de los sprints.
@@ -113,7 +113,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Criterios de aceptación**
 
-- [ ] Otra persona puede clonar el repositorio y levantar BD y backend siguiendo el README.
+- [x] Otra persona puede clonar el repositorio y levantar BD y backend siguiendo el README.
   - [x] La migración se aplica correctamente desde cero y el backend inicia sin errores.
   - [x] Los tests de arquitectura e integración pasan; el reporte registra comandos y resultados reales.
   - [x] Ningún módulo importa clases internas de otro módulo.
