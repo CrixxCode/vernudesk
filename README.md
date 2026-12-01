@@ -2,6 +2,8 @@
 
 Base de desarrollo de VernuDesk: un backend Spring Boot y una aplicación Angular. El producto y su alcance se describen en [docs/VERNUDESK_CONTEXT.md](docs/VERNUDESK_CONTEXT.md). El [Sprint 0 está cerrado](docs/SPRINT_0_CIERRE.md); el trabajo vigente se registra en [CURRENT_SPRINT.md](CURRENT_SPRINT.md).
 
+Para iniciar PostgreSQL, el backend y Angular en Windows, sigue la [guía de arranque local](docs/ARRANQUE_LOCAL.md).
+
 ## Requisitos locales
 
 - JDK 21 y Maven Wrapper (incluido en `backend/`). El proyecto compila para Java 21.

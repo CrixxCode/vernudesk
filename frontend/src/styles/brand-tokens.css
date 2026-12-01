@@ -1,0 +1,96 @@
+/* VernuDesk v0.1 — import once in global styles. */
+:root {
+  --vd-brand: #6D5CE7;
+  --vd-brand-deep: #4338CA;
+  --vd-brand-soft: #A99AFB;
+  --vd-brand-black: #0C0D12;
+  --vd-brand-white: #FFFFFF;
+  --vd-font-sans: "Geist", "Inter", system-ui, sans-serif;
+  --vd-font-mono: "Geist Mono", ui-monospace, monospace;
+  --vd-radius-button: 6px;
+  --vd-radius-card: 8px;
+  --vd-radius-modal: 12px;
+  --vd-space-1: 4px;
+  --vd-space-2: 8px;
+  --vd-space-3: 12px;
+  --vd-space-4: 16px;
+  --vd-space-5: 20px;
+  --vd-space-6: 24px;
+  --vd-space-8: 32px;
+  --vd-space-12: 48px;
+  --vd-duration-fast: 120ms;
+  --vd-duration-normal: 180ms;
+  --vd-font-body: 14px;
+  --vd-font-caption: 12px;
+  --vd-font-label: 13px;
+  --vd-font-h1: 32px;
+  --vd-font-h2: 24px;
+  --vd-font-h3: 18px;
+  --vd-font-display: 56px;
+  --vd-bg: #F8F9FC;
+  --vd-surface: #FFFFFF;
+  --vd-surface-raised: #FFFFFF;
+  --vd-border: #E4E6ED;
+  --vd-border-control: #818698;
+  --vd-text: #11121A;
+  --vd-text-muted: #646878;
+  --vd-accent: #6D5CE7;
+  --vd-accent-subtle: #EDE9FE;
+  --vd-accent-on-subtle: #4338CA;
+  --vd-action: #6D5CE7;
+  --vd-action-hover: #5948CE;
+  --vd-on-action: #FFFFFF;
+  --vd-focus: #6D5CE7;
+  --vd-success: #15803D;
+  --vd-warning: #B45309;
+  --vd-danger: #B91C1C;
+  --vd-info: #2563EB;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --vd-bg: #0C0D12;
+  --vd-surface: #13151D;
+  --vd-surface-raised: #181A23;
+  --vd-border: #292C38;
+  --vd-border-control: #73788C;
+  --vd-text: #F4F4F7;
+  --vd-text-muted: #9CA0B1;
+  --vd-accent: #A99AFB;
+  --vd-accent-subtle: #22203A;
+  --vd-accent-on-subtle: #A99AFB;
+  --vd-action: #6D5CE7;
+  --vd-action-hover: #5948CE;
+  --vd-on-action: #FFFFFF;
+  --vd-focus: #A99AFB;
+  --vd-success: #4ADE80;
+  --vd-warning: #FBBF24;
+  --vd-danger: #F87171;
+  --vd-info: #60A5FA;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --vd-bg: #0C0D12;
+    --vd-surface: #13151D;
+    --vd-surface-raised: #181A23;
+    --vd-border: #292C38;
+    --vd-border-control: #73788C;
+    --vd-text: #F4F4F7;
+    --vd-text-muted: #9CA0B1;
+    --vd-accent: #A99AFB;
+    --vd-accent-subtle: #22203A;
+    --vd-accent-on-subtle: #A99AFB;
+    --vd-action: #6D5CE7;
+    --vd-action-hover: #5948CE;
+    --vd-on-action: #FFFFFF;
+    --vd-focus: #A99AFB;
+    --vd-success: #4ADE80;
+    --vd-warning: #FBBF24;
+    --vd-danger: #F87171;
+    --vd-info: #60A5FA;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --vd-duration-fast: 0ms; --vd-duration-normal: 0ms; }
+}

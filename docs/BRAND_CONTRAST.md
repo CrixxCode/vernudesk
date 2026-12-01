@@ -1,0 +1,72 @@
+# Comprobaciones de contraste — v0.1
+
+Cálculo de luminancia relativa sRGB. Umbral 4.5:1 para texto normal y 3:1 para límites funcionales e indicadores visuales. No constituye auditoría integral WCAG. Los bordes decorativos quedan excluidos.
+
+| Tema | Primer plano | Fondo | Ratio | Umbral | Resultado |
+|---|---|---|---:|---:|---|
+| Claro | text | bg | 17.73 | 4.5:1 | Cumple |
+| Claro | text | surface | 18.66 | 4.5:1 | Cumple |
+| Claro | text | surface-raised | 18.66 | 4.5:1 | Cumple |
+| Claro | text-muted | bg | 5.26 | 4.5:1 | Cumple |
+| Claro | text-muted | surface | 5.54 | 4.5:1 | Cumple |
+| Claro | text-muted | surface-raised | 5.54 | 4.5:1 | Cumple |
+| Claro | accent | bg | 4.60 | 4.5:1 | Cumple |
+| Claro | accent | surface | 4.84 | 4.5:1 | Cumple |
+| Claro | accent | surface-raised | 4.84 | 4.5:1 | Cumple |
+| Claro | success | bg | 4.76 | 4.5:1 | Cumple |
+| Claro | success | surface | 5.02 | 4.5:1 | Cumple |
+| Claro | success | surface-raised | 5.02 | 4.5:1 | Cumple |
+| Claro | warning | bg | 4.77 | 4.5:1 | Cumple |
+| Claro | warning | surface | 5.02 | 4.5:1 | Cumple |
+| Claro | warning | surface-raised | 5.02 | 4.5:1 | Cumple |
+| Claro | danger | bg | 6.15 | 4.5:1 | Cumple |
+| Claro | danger | surface | 6.47 | 4.5:1 | Cumple |
+| Claro | danger | surface-raised | 6.47 | 4.5:1 | Cumple |
+| Claro | info | bg | 4.91 | 4.5:1 | Cumple |
+| Claro | info | surface | 5.17 | 4.5:1 | Cumple |
+| Claro | info | surface-raised | 5.17 | 4.5:1 | Cumple |
+| Claro | on-action | action | 4.84 | 4.5:1 | Cumple |
+| Claro | on-action | action-hover | 6.48 | 4.5:1 | Cumple |
+| Claro | accent-on-subtle | accent-subtle | 6.66 | 4.5:1 | Cumple |
+| Claro | focus | bg | 4.60 | 3:1 | Cumple |
+| Claro | focus | surface | 4.84 | 3:1 | Cumple |
+| Claro | focus | surface-raised | 4.84 | 3:1 | Cumple |
+| Claro | border-control | bg | 3.44 | 3:1 | Cumple |
+| Claro | border-control | surface | 3.62 | 3:1 | Cumple |
+| Claro | border-control | surface-raised | 3.62 | 3:1 | Cumple |
+| Claro | action | bg | 4.60 | 3:1 | Cumple |
+| Claro | action | surface | 4.84 | 3:1 | Cumple |
+| Claro | action | surface-raised | 4.84 | 3:1 | Cumple |
+| Oscuro | text | bg | 17.68 | 4.5:1 | Cumple |
+| Oscuro | text | surface | 16.60 | 4.5:1 | Cumple |
+| Oscuro | text | surface-raised | 15.80 | 4.5:1 | Cumple |
+| Oscuro | text-muted | bg | 7.47 | 4.5:1 | Cumple |
+| Oscuro | text-muted | surface | 7.01 | 4.5:1 | Cumple |
+| Oscuro | text-muted | surface-raised | 6.67 | 4.5:1 | Cumple |
+| Oscuro | accent | bg | 8.04 | 4.5:1 | Cumple |
+| Oscuro | accent | surface | 7.55 | 4.5:1 | Cumple |
+| Oscuro | accent | surface-raised | 7.19 | 4.5:1 | Cumple |
+| Oscuro | success | bg | 11.14 | 4.5:1 | Cumple |
+| Oscuro | success | surface | 10.45 | 4.5:1 | Cumple |
+| Oscuro | success | surface-raised | 9.95 | 4.5:1 | Cumple |
+| Oscuro | warning | bg | 11.63 | 4.5:1 | Cumple |
+| Oscuro | warning | surface | 10.91 | 4.5:1 | Cumple |
+| Oscuro | warning | surface-raised | 10.39 | 4.5:1 | Cumple |
+| Oscuro | danger | bg | 7.02 | 4.5:1 | Cumple |
+| Oscuro | danger | surface | 6.59 | 4.5:1 | Cumple |
+| Oscuro | danger | surface-raised | 6.27 | 4.5:1 | Cumple |
+| Oscuro | info | bg | 7.63 | 4.5:1 | Cumple |
+| Oscuro | info | surface | 7.17 | 4.5:1 | Cumple |
+| Oscuro | info | surface-raised | 6.82 | 4.5:1 | Cumple |
+| Oscuro | on-action | action | 4.84 | 4.5:1 | Cumple |
+| Oscuro | on-action | action-hover | 6.48 | 4.5:1 | Cumple |
+| Oscuro | accent-on-subtle | accent-subtle | 6.52 | 4.5:1 | Cumple |
+| Oscuro | focus | bg | 8.04 | 3:1 | Cumple |
+| Oscuro | focus | surface | 7.55 | 3:1 | Cumple |
+| Oscuro | focus | surface-raised | 7.19 | 3:1 | Cumple |
+| Oscuro | border-control | bg | 4.43 | 3:1 | Cumple |
+| Oscuro | border-control | surface | 4.16 | 3:1 | Cumple |
+| Oscuro | border-control | surface-raised | 3.96 | 3:1 | Cumple |
+| Oscuro | action | bg | 4.01 | 3:1 | Cumple |
+| Oscuro | action | surface | 3.76 | 3:1 | Cumple |
+| Oscuro | action | surface-raised | 3.58 | 3:1 | Cumple |

@@ -39,6 +39,8 @@
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-01 | Sprint 0 cerrado con clon limpio; historial y pruebas en [SPRINT_0_CIERRE.md](docs/SPRINT_0_CIERRE.md) | Backend JDK 24 y 21, PostgreSQL/Flyway, salud, Angular `npm ci`, build y tests: PASÓ | VD-S1-01 |
+| 2026-12-01 | Documentada la puesta en marcha local en [ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md) | Revisión de comandos y configuración; servidores no reiniciados en esta tarea | VD-S1-01 |
+| 2026-12-01 | Actualizadas en [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) las referencias de marca a `frontend/public/brand/` y `/brand/` | Búsqueda sin rutas antiguas; build Angular y copia de `brand/favicon.svg`: PASÓ | VD-S1-01 |
 
 **Bloqueos actuales:** ninguno para VD-S1-01. Las decisiones de proveedor de IA, correo y almacenamiento no afectan esta historia.
 
