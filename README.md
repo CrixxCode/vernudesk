@@ -22,7 +22,7 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 
 | Capa | Tecnología | Estado |
 |---|---|---|
-| Backend | Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
+| Backend | Java 25 LTS, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
 | Frontend | Angular 22.3.0 + TypeScript | Implementado (esqueleto) |
 | Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, RLS y UUID v7; usuarios, organizaciones, membresías e invitaciones | Implementado (esquema y entidades JPA) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
@@ -54,7 +54,7 @@ vernudesk/
 
 ## Requisitos previos
 
-- JDK 21 (el proyecto compila para Java 21) y el Maven Wrapper incluido en `backend/`.
+- JDK 25 (el proyecto compila para Java 25; por ejemplo, Eclipse Temurin 25 con `winget install EclipseAdoptium.Temurin.25.JDK`) y el Maven Wrapper incluido en `backend/`. Si tienes varios JDK, comprueba con `java -version` o `JAVA_HOME` que se usa el 25.
 - Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`) y npm.
 - Docker Engine con Docker Compose (PostgreSQL local y Testcontainers).
 

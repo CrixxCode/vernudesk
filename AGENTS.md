@@ -10,7 +10,7 @@ Antes de modificar código (rutas relativas a la raíz `vernudesk/`):
 
 1. [`CURRENT_SPRINT.md`](CURRENT_SPRINT.md): sprint activo, historia siguiente, bloqueos.
 2. [`docs/VERNUDESK_CONTEXT.md`](docs/VERNUDESK_CONTEXT.md): producto, usuarios, alcance y estado real.
-3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-033) y pendientes (P-1…P-17).
+3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-034) y pendientes (P-1…P-17).
 4. [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md): historia y criterios de aceptación aplicables.
 5. ADR en [`docs/adr/`](docs/adr/) y, si la tarea toca persistencia, el diseño de datos en [`docs/database/`](docs/database/README.md).
 
@@ -43,7 +43,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 
 | Área | Decisión | Estado en el código |
 |---|---|---|
-| Backend | Java 21 + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
+| Backend | Java 25 LTS (VD-034) + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
 | Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` y `organizations` con entidades y autenticación; el resto vacíos); los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |

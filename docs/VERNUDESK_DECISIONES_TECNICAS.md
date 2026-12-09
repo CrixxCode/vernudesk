@@ -34,7 +34,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-001 | Proyecto de aprendizaje y portafolio; SaaS horizontal de soporte | CONFIRMADA |
 | VD-002 | `VernuDesk` como nombre provisional de trabajo | CONFIRMADA |
 | VD-003 | MVP con portal, tickets, email de entrada/notificaciones, artículos/PDF y RAG | CONFIRMADA |
-| VD-004 | Backend con Spring Boot y Java | CONFIRMADA |
+| VD-004 | Backend con Spring Boot y Java | CONFIRMADA; versión de Java SUSTITUIDA por VD-034 |
 | VD-005 | Monolito modular: un backend y un despliegue | CONFIRMADA |
 | VD-006 | Spring Modulith y organización de paquetes por funcionalidad | BASE DE DISEÑO |
 | VD-007 | Seis módulos de negocio con contratos públicos | SUSTITUIDA por VD-024 |
@@ -64,6 +64,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-031 | Application Shell: alternativa D, sidebar colapsable, experiencia por rol y panel IA bajo demanda | CONFIRMADA |
 | VD-032 | Spring Data JPA / Hibernate para la persistencia; Flyway mantiene el esquema | CONFIRMADA |
 | VD-033 | Autenticación web con sesión de servidor, cookie y CSRF (resuelve P-1) | CONFIRMADA |
+| VD-034 | Java 25 LTS como versión del backend (sustituye Java 21) | CONFIRMADA |
 
 ---
 
@@ -119,6 +120,8 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 **Motivos:** ampliar experiencia fuera de .NET, aprender el ecosistema Spring y fortalecer conocimientos de modularidad, transacciones, persistencia y seguridad.
 
 **Consecuencias:** habrá curva de aprendizaje, por lo que los primeros hitos deben ser pequeños y verificables. No introducir un segundo backend Python para el RAG inicial.
+
+**Nota (09-12-2026):** la versión de Java queda **SUSTITUIDA** por VD-034 (Java 25 LTS). El resto de VD-004 sigue vigente. Texto original conservado:
 
 **Objetivos de versión conversados:** Java 21 LTS, Spring Boot 4.2.0, Spring Modulith 2.2.x, Spring AI 2.1.0. **Antes de fijar versiones en el proyecto, verificar compatibilidad, BOM, coordenadas y compilación con fuentes oficiales.** Son objetivos iniciales, no evidencia de que el entorno ya esté instalado.
 
@@ -510,6 +513,18 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** evita emitir, rotar y revocar JWT propios; el navegador no maneja secretos de sesión; el cierre de sesión es inmediato.
 
 **Consecuencias:** sesiones en memoria hasta que se decidan las sesiones persistentes; sin limitación de intentos ni auditoría de accesos todavía; el despliegue requiere HTTPS.
+
+### VD-034 — Java 25 LTS para el backend
+
+**Estado:** CONFIRMADA (aprobada por el responsable el 09-12-2026). **Sustituye** la versión de Java de VD-004 (Java 21 LTS) y de ADR-0002.
+
+**Contexto:** Java 25 es la versión LTS más reciente (septiembre de 2025). El proyecto aún no tiene despliegue, CI ni imágenes de producción, por lo que el cambio es barato ahora y más costoso después. Una herramienta externa intentó la subida sin decisión registrada (incidencia en `CURRENT_SPRINT.md`); se descartó y el cambio se hace aquí de forma explícita.
+
+**Decisión:** compilar y ejecutar el backend con Java 25 (`java.version` 25 en `backend/pom.xml`). Entorno de referencia: Eclipse Temurin 25.
+
+**Justificación:** soporte más largo que Java 21; compatible con Spring Boot 4.2, Hibernate 7.4, Spring Security 7.2 y Testcontainers 2; acceso a las novedades del lenguaje; valor de aprendizaje y portafolio.
+
+**Consecuencias:** cada entorno de desarrollo necesita el JDK 25; el *hosting* (P-9) y la futura CI deben ofrecer Java 25. No se reescribe código existente solo para usar nuevas características del lenguaje.
 
 ## 7. Entidades principales acordadas conceptualmente
 

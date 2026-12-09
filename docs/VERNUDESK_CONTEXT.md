@@ -12,7 +12,7 @@
 
 | Área | Implementado | En progreso | Planificado / pendiente |
 |---|---|---|---|
-| Backend | Spring Boot 4.2.0 (Java 21), Spring Modulith 2.2.0 con seis módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
+| Backend | Spring Boot 4.2.0 (Java 25), Spring Modulith 2.2.0 con seis módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
 | Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` a `V4`: esquemas `identity` y `organizations`, `uuid_generate_v7()`, contextos RLS de organización y usuario, `identity.users`, organizaciones, membresías e invitaciones (`VD-S1-02`, ADR-0004) y credenciales de contraseña (`VD-S1-05`); restricciones y RLS probadas con Testcontainers | — | Catálogo RBAC (`VD-S1-03`); pgvector (Sprint 3) |
 | Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-09`); Application Shell (`VD-S1-10`) |
 | Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`); Spring Security con sesión de servidor, cookie `HttpOnly`/`SameSite=Lax`/`Secure`, CSRF y denegación por defecto (`VD-S1-05`, ADR-0005) | — | RBAC y validación de membresía (Sprint 1); limitación de intentos (Sprint 6) |
@@ -167,7 +167,7 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 
 | Componente | Selección | Estado | En el código |
 |---|---|---|---|
-| Lenguaje backend | Java 21 LTS | DECIDIDO | Sí (`java.version` 21) |
+| Lenguaje backend | Java 25 LTS (VD-034; antes Java 21) | DECIDIDO | Sí (`java.version` 25) |
 | Backend | Spring Boot 4.2.0 | DECIDIDO | Sí |
 | Arquitectura modular | Spring Modulith 2.2.x | DECIDIDO | Sí (2.2.0) |
 | IA/RAG | Spring AI 2.1.0 | DECIDIDO | No (Sprint 4) |

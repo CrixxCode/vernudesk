@@ -10,7 +10,7 @@ El repositorio solo contenía planificación. El responsable pidió inicializar 
 
 ## Decisión
 
-- Un backend Maven/Spring Boot 4.2.0, compilado para Java 21, con Spring Modulith 2.2.0 y seis paquetes de módulos sin lógica de negocio. Cada paquete raíz es su API pública; sus paquetes `internal` son privados. Se declaran las dependencias permitidas según el grafo de diseño, sin crear interfaces o implementaciones ficticias antes de los casos de uso.
+- Un backend Maven/Spring Boot 4.2.0, compilado para Java 21 (desde el 2026-12-09, Java 25: véase VD-034), con Spring Modulith 2.2.0 y seis paquetes de módulos sin lógica de negocio. Cada paquete raíz es su API pública; sus paquetes `internal` son privados. Se declaran las dependencias permitidas según el grafo de diseño, sin crear interfaces o implementaciones ficticias antes de los casos de uso.
 - Una sola aplicación Angular 22.3.0 con TypeScript, Router y pruebas generadas por Angular CLI. Node.js 24.20.0 cumple la [matriz oficial de Angular](https://angular.dev/reference/versions).
 - El backend expone solo la salud de Actuator. Las funciones de identidad, tickets, RAG y comunicación se añadirán por historias posteriores.
 - No se configura todavía el acceso entre navegador y API: la estrategia de autenticación sigue pendiente.

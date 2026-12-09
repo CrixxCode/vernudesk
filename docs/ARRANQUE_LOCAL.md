@@ -1,6 +1,6 @@
 # Arranque local de VernuDesk
 
-Estas instrucciones usan PowerShell en Windows. Ejecuta cada bloque desde la raíz del repositorio (`vernudesk/`), salvo cuando se indique otra carpeta. Necesitas Docker Desktop en marcha, JDK 21 y una versión de Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`). El proyecto incluye Maven Wrapper; no necesitas instalar Maven por separado.
+Estas instrucciones usan PowerShell en Windows. Ejecuta cada bloque desde la raíz del repositorio (`vernudesk/`), salvo cuando se indique otra carpeta. Necesitas Docker Desktop en marcha, JDK 25 (`java -version` debe mostrar 25; si no, ajusta `JAVA_HOME`) y una versión de Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`). El proyecto incluye Maven Wrapper; no necesitas instalar Maven por separado.
 
 ## 1. Preparar y arrancar PostgreSQL
 

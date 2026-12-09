@@ -57,7 +57,7 @@ Este documento convierte la visión de VernuDesk en un **backlog incremental y v
 
 **Áreas de trabajo:** cada historia lleva una etiqueta de área: **[BE]** backend Spring Boot, **[FE]** frontend Angular, **[BD]** base de datos (migraciones, RLS, esquemas), **[INFRA]** entorno, Compose, CI o despliegue, **[DOC]** documentación y ADR.
 
-**Versiones objetivo discutidas:** Java 21 LTS; Spring Boot 4.2.0; Spring Modulith 2.2.x; Spring AI 2.1.0. **Verificar coordenadas Maven, matrices de compatibilidad y arranque real en Sprint 0** antes de fijarlas. No inventar versiones ni suponer que la infraestructura ya existe.
+**Versiones objetivo discutidas:** Java 21 LTS (sustituida por Java 25 LTS el 2026-12-09, VD-034); Spring Boot 4.2.0; Spring Modulith 2.2.x; Spring AI 2.1.0. **Verificar coordenadas Maven, matrices de compatibilidad y arranque real en Sprint 0** antes de fijarlas. No inventar versiones ni suponer que la infraestructura ya existe.
 
 ### Fuera de alcance del MVP
 
