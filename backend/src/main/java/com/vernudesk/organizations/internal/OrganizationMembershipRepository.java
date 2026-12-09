@@ -9,4 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface OrganizationMembershipRepository extends JpaRepository<OrganizationMembership, UUID> {
 
 	List<OrganizationMembership> findByUserId(UUID userId);
+
+	List<OrganizationMembership> findByUserIdAndStatus(UUID userId, MembershipStatus status);
 }

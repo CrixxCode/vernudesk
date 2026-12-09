@@ -141,7 +141,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] **VD-S1-03 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
 - [ ] **VD-S1-04 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
 - [x] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia. *(Completada el 2026-12-09: sesión con cookie y CSRF, VD-033, ADR-0005.)*
-- [ ] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
+- [x] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas. *(Completada el 2026-12-09: `GET /api/organizations`; evidencias en `CURRENT_SPRINT.md`.)*
 - [ ] **VD-S1-07 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada.
 - [ ] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
 - [ ] **VD-S1-09 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002.)*
@@ -405,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 1, `VD-S1-06` (organizaciones y rol de la cuenta autenticada). `VD-S1-03` sigue a la espera de P-12/P-13. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** resolver P-12 y P-13 para desbloquear `VD-S1-03` y, tras ella, `VD-S1-04`, `VD-S1-07` y `VD-S1-08` (`VD-S1-06` completada el 2026-12-09). No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

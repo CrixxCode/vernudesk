@@ -29,7 +29,7 @@ class ApiDocumentationIntegrationTests {
 	private MockMvc mockMvc;
 
 	@Test
-	void apiDocumentIsPublicAndDescribesTheAuthenticationEndpoints() throws Exception {
+	void apiDocumentIsPublicAndDescribesTheEndpoints() throws Exception {
 		mockMvc.perform(get("/v3/api-docs"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.info.title").value("VernuDesk API"))
@@ -38,7 +38,8 @@ class ApiDocumentationIntegrationTests {
 			.andExpect(jsonPath("$.paths['/api/auth/login'].post.requestBody").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['200']").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/me'].get.parameters").doesNotExist())
-			.andExpect(jsonPath("$.paths['/api/auth/logout'].post.responses['204']").exists());
+			.andExpect(jsonPath("$.paths['/api/auth/logout'].post.responses['204']").exists())
+			.andExpect(jsonPath("$.paths['/api/organizations'].get.parameters").doesNotExist());
 	}
 
 	@Test

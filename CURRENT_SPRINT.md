@@ -1,7 +1,7 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01, VD-S1-02 y VD-S1-05 completadas)
+> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-05 y VD-S1-06 completadas)
 > **Última actualización:** 2026-12-09
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
@@ -32,11 +32,11 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | `VD-S1-03` | P0 | BD, BE, DOC | Catálogo RBAC por ámbito, seeds de roles predefinidos y roles de plataforma | VD-S1-02; P-12, P-13 | Pendiente; bloqueada por P-12/P-13 |
 | `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02, VD-S1-03; P-5 | Pendiente |
 | `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
-| `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | Pendiente; desbloqueada |
+| `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
 | `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01, VD-S1-03, VD-S1-05 | Pendiente |
 | `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02, VD-S1-07 | Pendiente |
-| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05, VD-S1-06, VD-S1-08 | Pendiente; esqueleto Angular creado |
-| `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
+| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 | Pendiente; esqueleto Angular creado |
+| `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
 
 ## 3. Actividades por área
 
@@ -57,6 +57,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - ✔ Spring Data JPA (VD-032; Hibernate 7.4 solo valida el esquema), Spring Security 7.2 y Bean Validation incorporados.
 - ✔ Autenticación (VD-S1-05): `identity.internal.SecurityConfiguration` y `AuthenticationController` (`/api/auth/csrf`, `/login`, `/me`, `/logout`); denegación por defecto.
 - ✔ Contexto de organización por transacción: `organizations.internal.OrganizationDatabaseContext` (VD-S1-01). VD-S1-07 debe usarlo tras validar la membresía; denegar por defecto.
+- ✔ Organizaciones de la cuenta (VD-S1-06): contrato público `identity.CurrentAccount` (cuenta de la sesión), `organizations.internal.UserDatabaseContext` (fija `app.current_user_id` por transacción solo desde la sesión) y `GET /api/organizations`. **Regla provisional:** solo se listan membresías `ACTIVE` en organizaciones `ACTIVE`; las organizaciones `PENDING`, `SUSPENDED`, `ARCHIVED` y `PENDING_DELETION` quedan fuera hasta decidir sus reglas de acceso (VD-S1-04/VD-S1-07).
 - Mantener `ApplicationModules.verify()`; si se crea un módulo nuevo, actualizar `ApplicationModulesTests`.
 
 ### Frontend
@@ -91,7 +92,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo para empezar:** VD-S1-06. VD-S1-07 necesita además VD-S1-03 (P-12/P-13).
+**Sin bloqueo para empezar:** ninguna historia. VD-S1-03, VD-S1-04 y VD-S1-07 esperan P-12/P-13; VD-S1-08 y VD-S1-09 dependen de VD-S1-07; VD-S1-10 espera P-17.
 
 ## 5. Criterios de aceptación del sprint
 
@@ -130,6 +131,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-09 | **Documentación de la API** (VD-035, solicitada por el responsable): springdoc-openapi 3.2.1 con Swagger UI, solo con el perfil `local`; rutas públicas únicamente si está activada; CSRF reenviado por Swagger UI; endpoints de autenticación anotados y cierre de sesión documentado; README, arranque local y `AGENTS.md` actualizados. Trabajo de apoyo, fuera del backlog | `JAVA_HOME=<jdk-25> .\mvnw.cmd -q clean test`: PASÓ, 63 pruebas (7 nuevas), 0 fallos. Swagger UI en un arranque local real: NO EJECUTADO | VD-S1-06 |
 | 2026-12-09 | **Datos de demostración locales** (solicitados por el responsable): `docker/postgres/dev-seed/demo-data.sql` crea la cuenta `admin@demo.vernudesk.test` y la organización `demo` con membresía `ADMIN`; idempotente, en una transacción y respetando RLS; documentado en arranque local. No es una migración ni resuelve P-5. Trabajo de apoyo, fuera del backlog | `DemoSeedIntegrationTests` (2): PASÓ. Comando documentado en un proyecto Compose aislado (V1–V4 aplicadas con `psql`, script ejecutado dos veces, comprobación con el rol de aplicación): PASÓ; entorno eliminado. Volumen local del responsable: NO EJECUTADO (no se tocó) | VD-S1-06 |
 | 2026-12-09 | Entorno local del responsable actualizado (con su aprobación): `.env` completado con las variables de roles de VD-S1-01 y volumen `vernudesk_database_data` recreado (`docker compose down -v`; solo contenía el historial de `V1`) | Script de roles ejecutado al iniciar el volumen; backend `local` con JDK 25: salud `UP`, Flyway V1–V4 aplicadas; datos de demostración cargados; login, `/me`, logout (`204`) y `/me` tras logout (`401`) con la cuenta de demostración; Swagger UI `200` y `/v3/api-docs` con los cuatro endpoints: PASÓ | VD-S1-06 |
+| 2026-12-09 | **VD-S1-06 completada**: `identity.CurrentAccount` (contrato público) y su implementación sobre el contexto de seguridad; `UserDatabaseContext`; servicio `AccountOrganizations` y `GET /api/organizations` (`id`, `slug`, `name`, `role`; ordenado por nombre), documentado en Swagger; regla provisional de organizaciones `ACTIVE`. Pruebas: pool Hikari limitado en `TestDatabase` (un contexto por clase agotaba las 100 conexiones del contenedor) | Ver evidencias de VD-S1-06 | P-12/P-13 (responsable) |
 
 ### Evidencias de VD-S1-01
 
@@ -171,8 +173,20 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Almacenamiento de contraseñas | `passwordsAreStoredAsDelegatingEncoderHashes` | PASÓ | Prefijo `{bcrypt}`; `CHECK` rechaza texto plano |
 | Arranque local real | — | NO EJECUTADO | Aún no hay forma de crear cuentas con contraseña (VD-S1-08) |
 
+### Evidencias de VD-S1-06
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `JAVA_HOME=<jdk-25> .\mvnw.cmd -q clean test` | PASÓ | 74 pruebas, 0 fallos (9 nuevas) |
+| Rol propio en cada organización | `sameAccountHasItsOwnRoleInEachOrganization` | PASÓ | Misma cuenta `AGENT` en A y `CUSTOMER` en B; la organización C de otra cuenta no aparece |
+| Otra cuenta | `anotherAccountOnlySeesItsOwnOrganizations` | PASÓ | En una organización compartida cada cuenta ve solo su rol; la organización ajena no aparece |
+| Membresía desactivada y organizaciones no activas | `disabledMembershipsAndInactiveOrganizationsAreNotListed` | PASÓ | Fuera: membresía `DISABLED` y organizaciones `PENDING`, `SUSPENDED`, `ARCHIVED`, `PENDING_DELETION` |
+| Identificadores del cliente | `identifiersSentByTheClientAreIgnored` | PASÓ | `userId`/`organizationId` en la petición no cambian el resultado |
+| Sin sesión / sin membresías | `requiresAnAuthenticatedSession`, `accountWithoutMembershipsGetsAnEmptyList` | PASÓ | `401` *problem details*; `[]` |
+| Contexto de usuario | `UserDatabaseContextIntegrationTests` (3) | PASÓ | Solo desde la cuenta autenticada; no se fija si es anónima; exige transacción; no sobrevive a la transacción |
+| Módulos | `ApplicationModulesTests` | PASÓ | `organizations` usa solo la API pública de `identity` |
+| Arranque local real | Backend `local` reiniciado; flujo HTTP con la cuenta de demostración | PASÓ | Sin sesión `401`; con sesión `[{"slug":"demo","name":"Demo Organization","role":"ADMIN",…}]`; presente en `/v3/api-docs` |
+
 ## 8. Siguiente acción única
 
-**VD-S1-06 — organizaciones y rol de la cuenta autenticada.** Exponer en el módulo `organizations` una consulta (`GET /api/organizations` o similar) que, con la identidad de la sesión, fije el contexto de usuario de solo lectura (`app.current_user_id`, ADR-0004) y devuelva las organizaciones con membresía activa y el rol en cada una, sin trasladar permisos entre organizaciones. Requiere publicar en el paquete raíz de `identity` un contrato mínimo para obtener la cuenta autenticada (los demás módulos no pueden usar `identity.internal`). Pruebas negativas: otra cuenta, membresía desactivada y organización ajena.
-
-En paralelo, a cargo del responsable: P-12/P-13 (desbloquea VD-S1-03 y VD-S1-07) e instalar el JDK 25 si se aprueba la subida de versión.
+**Resolver P-12 y P-13 (responsable).** Todas las historias restantes del sprint están bloqueadas por decisiones: P-12 (nombre y ubicación del esquema RBAC; `authorization` es palabra reservada) y P-13 (matriz de permisos `resource:action` por rol y ámbito) desbloquean VD-S1-03 y, tras ella, VD-S1-04, VD-S1-07, VD-S1-08 y VD-S1-09. VD-S1-10 necesita además la descripción de la alternativa D (P-17). Un agente puede preparar una **propuesta** de matriz de permisos para revisión, sin implementarla hasta su aprobación.

@@ -38,6 +38,10 @@ public final class TestDatabase {
 		registry.add("spring.flyway.user", () -> OWNER_USER);
 		registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
 		registry.add("spring.flyway.placeholders.app-role", () -> APP_USER);
+		// Every test class registers its own properties, so Spring caches one context (and one pool)
+		// per class. Small pools keep the shared container under its connection limit.
+		registry.add("spring.datasource.hikari.maximum-pool-size", () -> 4);
+		registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
 	}
 
 	/** Opens a connection as the owner role, used by tests to create throwaway tables. */

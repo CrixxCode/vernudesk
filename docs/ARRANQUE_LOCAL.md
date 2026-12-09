@@ -51,7 +51,7 @@ Get-Content docker/postgres/dev-seed/demo-data.sql -Raw | docker compose exec -T
 
 El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Se puede repetir: conserva las mismas filas y restablece la contraseña, el rol y los estados. Si otra fila ya usa ese correo o ese *slug*, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
 
-Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me`.
+Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (debe devolver `demo` con rol `ADMIN`).
 
 ## 3. Arrancar el frontend
 
