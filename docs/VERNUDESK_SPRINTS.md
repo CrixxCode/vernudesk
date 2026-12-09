@@ -1,13 +1,14 @@
 # VernuDesk — Plan de sprints para el desarrollo del MVP
 
-> **Versión:** 0.2  
-> **Fecha de referencia:** 30 de noviembre de 2026  
+> **Versión:** 0.3  
+> **Fecha de referencia:** 9 de diciembre de 2026  
 > **Estado:** **propuesto**, pendiente de ajustar a la duración real de las vacaciones y a la capacidad disponible  
-> **Estado de implementación:** Sprint 0 completado el 2026-12-01; Sprint 1 planificado. Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md).
+> **Estado de implementación:** Sprint 0 completado el 2026-12-01; **Sprint 1 activo en estado PLANIFICADO** (ninguna historia iniciada). Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 > **Nombre comercial:** VernuDesk es **provisional**; no se presupone disponibilidad de marca  
-> **Ubicación:** `docs/VERNUDESK_SPRINTS.md`; rutas como `docs/adr/` son relativas a la raíz del repositorio.  
+> **Ubicación:** `docs/VERNUDESK_SPRINTS.md` (equivale a `SPRINTS.md`); rutas como `docs/adr/` son relativas a la raíz del repositorio.  
 > **Cambio de stack:** Angular + TypeScript reemplaza React como frontend. No cambia la duración ni el alcance aprobado de los sprints.
-> **Documentos relacionados:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md) y [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md)
+> **Cambios v0.3:** el Sprint 1 incorpora la fundación de base de datos con RLS (`VD-S1-08`), el catálogo RBAC con roles de plataforma (`VD-S1-09`) y el Application Shell (`VD-S1-10`), y el rol `OWNER`, según las decisiones VD-021 a VD-031. El alcance del Sprint 0 no cambia. Los Sprints 2–5 quedan pendientes de reconciliar con el diseño de datos v1.0 (P-11).
+> **Documentos relacionados:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md), [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md) y [`database/`](./database/README.md)
 
 ## 1. Propósito
 
@@ -15,8 +16,8 @@ Este documento convierte la visión de VernuDesk en un **backlog incremental y v
 
 **VernuDesk** es un SaaS B2B horizontal para gestionar solicitudes de clientes. El MVP comprende:
 
-- Identidad global y **membresías por organización**; clientes invitados; roles `ADMIN`, `AGENT` y `CUSTOMER`.
-- Aislamiento multiempresa con PostgreSQL compartido.
+- Identidad global y **membresías por organización**; clientes invitados; roles `OWNER`, `ADMIN`, `AGENT` y `CUSTOMER` (VD-021) con RBAC por ámbito y roles de plataforma independientes (VD-022, VD-023).
+- Aislamiento multiempresa con PostgreSQL compartido, esquemas por dominio y Row-Level Security (VD-025, VD-026).
 - Tickets creados desde portal o por correo, con estados, prioridades, asignación manual, comentarios y adjuntos.
 - Correo entrante **solo para crear tickets** y notificaciones salientes; las respuestas se gestionan en el portal.
 - Artículos y PDF con visibilidad para clientes o interna.
@@ -41,17 +42,20 @@ Este documento convierte la visión de VernuDesk en un **backlog incremental y v
 |---|---|
 | Backend | **Confirmado:** Java + Spring Boot |
 | Arquitectura | **Confirmado:** monolito modular, un único backend desplegable |
-| Modularidad | **Base de diseño:** Spring Modulith, seis módulos y contratos públicos |
-| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications` |
-| Frontend | **Confirmado:** Angular + TypeScript; versión concreta y librerías de UI por validar |
-| Persistencia | **Base de diseño:** PostgreSQL compartido y pgvector |
+| Modularidad | **Base de diseño:** Spring Modulith y contratos públicos |
+| Módulos | **Confirmado (VD-024):** `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage`. **Implementados como paquetes vacíos:** los seis primeros |
+| Frontend | **Confirmado:** Angular 22.3.0 + TypeScript (ADR-0002); librería de UI por decidir. Application Shell: alternativa D, sidebar colapsable, experiencia por rol, panel IA bajo demanda (VD-031) |
+| Persistencia | **Confirmado:** PostgreSQL compartido, esquemas por dominio, RLS y UUID v7 (VD-025 a VD-027); pgvector para RAG. Referencia de modelo: [`database/`](./database/README.md) |
 | IA | **Confirmado:** RAG para agentes y clientes; **base de diseño:** Spring AI |
-| Seguridad | Spring Security, autorización siempre en backend y controles de acceso por recurso |
+| Seguridad | Spring Security, RBAC por ámbito, autorización siempre en backend, RLS como defensa en profundidad y auditoría de acciones relevantes (VD-029) |
+| Asincronía | **Confirmado (VD-028):** persistencia, reintentos, idempotencia y Transactional Outbox |
 | Autenticación web | **Recomendación pendiente de ratificación:** sesión + cookie segura + CSRF |
 | Build / migraciones / pruebas | **Recomendados:** Maven, Flyway, JPA, JUnit y Testcontainers |
 | Integraciones | Proveedores de IA, email, almacenamiento y hosting **pendientes** |
 
-**Angular:** la versión de Angular, la versión compatible de Node y las convenciones de UI se elegirán al iniciar la historia `VD-S1-07`; no asumir versiones ni incluir una librería adicional sin justificación. La API REST y la autorización de Spring Boot se mantienen sin cambios.
+**Angular:** Angular 22.3.0 con Node 24.20.0 se fijaron al crear el esqueleto (ADR-0002). La librería de UI y la gestión de estado siguen sin decidir; no incluir una librería adicional sin justificación. La API REST y la autorización de Spring Boot se mantienen sin cambios.
+
+**Áreas de trabajo:** cada historia lleva una etiqueta de área: **[BE]** backend Spring Boot, **[FE]** frontend Angular, **[BD]** base de datos (migraciones, RLS, esquemas), **[INFRA]** entorno, Compose, CI o despliegue, **[DOC]** documentación y ADR.
 
 **Versiones objetivo discutidas:** Java 21 LTS; Spring Boot 4.2.0; Spring Modulith 2.2.x; Spring AI 2.1.0. **Verificar coordenadas Maven, matrices de compatibilidad y arranque real en Sprint 0** antes de fijarlas. No inventar versiones ni suponer que la infraestructura ya existe.
 
@@ -66,7 +70,7 @@ SLA configurables, campos personalizados, roles personalizables, WhatsApp, corre
 | Sprint | Hito relacionado | Objetivo verificable | Dependencia principal |
 |---|---|---|---|
 | **0 — Base técnica** | Hito 0 | La aplicación arranca, migra BD y verifica modularidad | Ninguna |
-| **1 — Identidad y empresas** | Hito 1 | Una cuenta opera en dos organizaciones con roles distintos, sin acceso cruzado | Sprint 0 |
+| **1 — Identidad y empresas** | Hito 1 (+ fundación de BD con RLS) | Una cuenta opera en dos organizaciones con roles distintos, sin acceso cruzado, con RLS activo | Sprint 0 |
 | **2 — Tickets end-to-end** | Hito 2 | Un cliente crea un ticket y un agente lo resuelve desde el portal | Sprint 1 |
 | **3 — Conocimiento** | Hito 3 | Artículos y PDF indexados por organización y visibilidad | Sprint 1; integración de storage |
 | **4 — Asistentes RAG** | Hito 4 | Cliente y agente consultan solo fuentes autorizadas | Sprint 3 |
@@ -89,7 +93,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] Si la historia incluye Angular, se ejecutan las verificaciones frontend disponibles (compilación, pruebas y/o revisión de rutas), con resultado real documentado.
 - [ ] No se introducen nuevas dependencias entre `*.internal.*` de distintos módulos; prueba de Spring Modulith satisfactoria.
 
-**DoD adicional transversal:** ninguna nueva ruta de acceso a recursos empresariales se entrega sin pruebas de aislamiento de organización y permisos aplicables.
+**DoD adicional transversal:** ninguna nueva ruta de acceso a recursos empresariales se entrega sin pruebas de aislamiento de organización y permisos aplicables. Desde `VD-S1-08`, toda tabla empresarial nueva incluye `organization_id`, política RLS probada con el rol de aplicación y UUID v7 como clave principal.
 
 ---
 
@@ -122,19 +126,28 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Riesgo a vigilar:** incompatibilidades entre versiones Spring y exceso de configuración prematura.  
 **Entregables:** proyecto base, Compose, primer cambio Flyway, tests y ADR inicial.
 
+**Nota posterior al cierre (09-12-2026):** el Sprint 0 se completó con el alcance aprobado entonces. La fundación de base de datos del diseño v1.0 (roles de BD, esquemas, contexto de tenant y RLS; «Hito 0» de [`database/IMPLEMENTATION_PLAN.md`](./database/IMPLEMENTATION_PLAN.md)) **no** formaba parte de ese alcance y se planifica en el Sprint 1 como `VD-S1-08`.
+
 ### Sprint 1 — Identidad global, organizaciones y autorización
 
-**Objetivo:** autenticar usuarios globales y comprobar acceso según su membresía activa, dentro del mismo backend.
+**Estado:** PLANIFICADO (sprint activo). Seguimiento operativo en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 
-**Historias y tareas**
+**Objetivo:** autenticar usuarios globales y comprobar acceso según su membresía activa y su rol, dentro del mismo backend, con aislamiento reforzado por RLS en PostgreSQL.
 
-- [ ] **VD-S1-01 (P0):** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints.
-- [ ] **VD-S1-02 (P0):** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia.
-- [ ] **VD-S1-03 (P0):** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
-- [ ] **VD-S1-04 (P0):** validar membresía activa en cada petición de recursos empresariales; denegar acceso por defecto.
-- [ ] **VD-S1-05 (P0):** administrar invitaciones a clientes con token de un solo uso y expiración; vincular identidad existente o crear nueva.
-- [ ] **VD-S1-06 (P0):** permitir alta inicial de organizaciones por mecanismo privado del operador (seed/CLI/admin interno simple, **sin** portal comercial).
-- [ ] **VD-S1-07 (P1):** inicializar una única aplicación **Angular + TypeScript** y desarrollar una interfaz mínima de login, elección de organización y aceptación de invitación; comprobar requisitos de Angular/Node antes de crear el proyecto.
+**Historias y tareas** (orden de ejecución recomendado: 08 → 01 → 09 → 06 → 02 → 03 → 04 → 05 → 07 → 10)
+
+- [ ] **VD-S1-08 (P0) [BD][INFRA][BE]:** fundación de base de datos: esquemas por dominio para Sprint 1, rol propietario de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de organización por transacción, mecanismo UUID v7 y prueba de RLS que demuestre aislamiento entre dos organizaciones. *(Nueva en v0.3; VD-025 a VD-027.)*
+- [ ] **VD-S1-01 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)*
+- [ ] **VD-S1-09 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
+- [ ] **VD-S1-02 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia.
+- [ ] **VD-S1-03 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
+- [ ] **VD-S1-04 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada.
+- [ ] **VD-S1-05 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
+- [ ] **VD-S1-06 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
+- [ ] **VD-S1-07 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002.)*
+- [ ] **VD-S1-10 (P1) [FE][DOC]:** Application Shell mínimo según VD-031 (alternativa D, sidebar colapsable, navegación adaptada al rol y espacio para el panel IA bajo demanda, sin funcionalidad IA). Requiere incorporar la descripción de la alternativa D (P-17). *(Nueva en v0.3; ubicación en Sprint 1 propuesta, pendiente de confirmar.)*
+
+**Fuera de este sprint salvo confirmación (P-11):** equipos de soporte, clientes y empresas externas, transferencia de propiedad, feature flags, perfiles extendidos, sesiones/dispositivos persistentes y módulo `audit` (P-16).
 
 **Criterios de aceptación**
 
@@ -143,14 +156,20 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] La invitación válida crea membresía; la expirada o usada se rechaza.
 - [ ] Desactivar membresía retira acceso sin borrar la cuenta global.
 - [ ] Se verifica protección CSRF si se eligen cookies de sesión.
+- [ ] Una organización no puede tener dos propietarios activos.
+- [ ] Con el rol de aplicación, RLS impide leer o escribir filas de otra organización y no devuelve filas sin contexto de organización.
+- [ ] Un rol de plataforma no concede acceso a datos privados de ninguna organización.
 
-**Demo:** iniciar sesión, cambiar organización activa y evidenciar respuesta denegada al consultar una empresa ajena.  
-**Riesgo a vigilar:** confundir identidad global con permisos globales.  
-**Entregables:** identidad, membresías, invitaciones, contexto de organización y pruebas de aislamiento.
+**Demo:** iniciar sesión, cambiar organización activa y evidenciar respuesta denegada al consultar una empresa ajena; ejecutar la prueba de RLS.  
+**Riesgo a vigilar:** confundir identidad global con permisos globales; probar RLS como superusuario; ampliar el sprint con el catálogo completo de tablas.  
+**Entregables:** fundación de BD con RLS, identidad, membresías, catálogo RBAC, invitaciones, contexto de organización y pruebas de aislamiento.
 
 ### Sprint 2 — Gestión completa de tickets en el portal
 
 **Objetivo:** ejecutar el flujo principal de soporte: cliente solicita, agente atiende y resuelve.
+
+**Áreas:** [BD] 01 · [BE] 01–05, 07 · [FE] 06 · [INFRA] 05 (storage) · [DOC] ADR de storage.  
+**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 propone prioridad `URGENT`, tipos, equipos, categorías, etiquetas, relaciones y códigos legibles por organización. Hasta su confirmación rige el alcance de VD-012 descrito abajo. Las nuevas tablas usan esquema `tickets`, RLS y UUID v7 (VD-025 a VD-027); los adjuntos dependen del módulo `storage` (VD-024).
 
 **Historias y tareas**
 
@@ -179,6 +198,9 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Objetivo:** permitir gestionar artículos y PDFs de forma segura, y dejar la información lista para recuperación vectorial.
 
+**Áreas:** [BD] 01, 05 · [BE] 02–06 · [FE] 07 · [INFRA] pgvector en Compose y Testcontainers (hoy no instalado).  
+**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 añade visibilidad `TEAM_RESTRICTED`, versiones, traducciones y colecciones. El procesamiento asíncrono sigue VD-028 (jobs persistentes, reintentos).
+
 **Historias y tareas**
 
 - [ ] **VD-S3-01 (P0):** modelar `KnowledgeDocument` y `DocumentChunk`, con organización, fuente, estado de indexación y visibilidad.
@@ -204,6 +226,9 @@ Una historia o sprint se considera terminado únicamente cuando:
 ### Sprint 4 — Asistentes IA con RAG autorizado
 
 **Objetivo:** responder preguntas usando el conocimiento permitido, con fuentes; no permitir acciones autónomas.
+
+**Áreas:** [BE] 02–07 · [FE] 08 (contenido del panel IA bajo demanda de VD-031) · [DOC] 01 (ADR de proveedor).  
+**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 prevé conversaciones persistentes, prompts versionados, límites de consumo y trazas de ejecución; el MVP vigente no exige persistir conversaciones completas.
 
 **Historias y tareas**
 
@@ -232,6 +257,9 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Objetivo:** completar los canales acordados y cerrar el flujo funcional del MVP.
 
+**Áreas:** [BE] 02–06, 08 · [BD] outbox e idempotencia · [FE] 07 · [INFRA] proveedor de correo · [DOC] 01 (ADR).  
+**Nota:** las notificaciones siguen VD-028 (Transactional Outbox, reintentos, idempotencia). El diseño de datos v1.0 añade múltiples bandejas, preferencias, plantillas versionadas, centro in-app y resúmenes; su inclusión en el MVP está pendiente (P-11).
+
 **Historias y tareas**
 
 - [ ] **VD-S5-01 (P0):** elegir proveedor de email con recepción vía webhook y envío saliente; documentar ADR y costes.
@@ -258,6 +286,8 @@ Una historia o sprint se considera terminado únicamente cuando:
 ### Sprint 6 — Estabilización, seguridad y portafolio
 
 **Objetivo:** preparar una demostración reproducible y confiable **sin agregar nuevas funciones**.
+
+**Áreas:** [BE] 01–02 · [INFRA] 02–03 · [DOC] 05 · [FE] 06. Incluir en la batería de pruebas la verificación de RLS con el rol de aplicación. Gobierno de datos, retención y backups/PITR del diseño v1.0 quedan fuera hasta confirmar alcance (P-11).
 
 **Historias y tareas**
 
@@ -290,6 +320,8 @@ Estas actividades no constituyen sprints nuevos: se ejecutan cuando son necesari
 |---|---|---|
 | Pruebas de arquitectura | `ApplicationModules.verify()` o equivalente | 0 y continuo |
 | Aislamiento multiempresa | Intentos de acceso entre organizaciones | 1 y continuo |
+| RLS | Política por tabla empresarial y prueba con rol de aplicación sin `BYPASSRLS` | 1 y continuo |
+| Auditoría (VD-029) | Registrar acciones relevantes sin datos sensibles | Pendiente de planificar (P-16) |
 | Permisos por recurso | Probar propiedad de tickets, notas y adjuntos | 2 y continuo |
 | Seguridad documental | Filtro por organización y visibilidad antes de RAG | 3–4 |
 | Idempotencia | Evitar duplicar recepciones y notificaciones | 5 |
@@ -305,6 +337,7 @@ Estas actividades no constituyen sprints nuevos: se ejecutan cuando son necesari
 - Almacenamiento de PDFs/adjuntos.
 - Hosting y dominio de demo.
 - Mecanismo final de autenticación web (sesión recomendada, pendiente de ratificación).
+- Alcance MVP del diseño de datos v1.0, esquema RBAC, matriz de permisos y generación de UUID v7 (P-11 a P-15 en [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md#9-decisiones-abiertas-no-inventar-respuestas)).
 
 El agente debe **proponer alternativas mínimas y documentar la elección** en el sprint que la necesita, en vez de escogerlas silenciosamente como si fueran requisitos acordados.
 
@@ -357,4 +390,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Primer paso recomendado:** Sprint 0. No desarrollar tickets, RAG ni correo antes de contar con compilación, PostgreSQL, Flyway y límites modulares verificados.
+**Siguiente paso recomendado:** Sprint 1, empezando por `VD-S1-08` (fundación de BD con RLS) y después `VD-S1-01`. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

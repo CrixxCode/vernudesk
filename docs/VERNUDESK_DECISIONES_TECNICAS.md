@@ -1,12 +1,13 @@
 # VernuDesk — Registro de decisiones técnicas y de arquitectura
 
-> **Versión del documento:** 0.2  
-> **Fecha de corte:** 30 de noviembre de 2026  
-> **Estado del proyecto:** planificación completada para iniciar el Hito 0; no se presupone código implementado  
+> **Versión del documento:** 0.3  
+> **Fecha de corte:** 9 de diciembre de 2026  
+> **Estado del proyecto:** Sprint 0 completado (2026-12-01); Sprint 1 planificado. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
 > **Documento complementario:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md)  
 > **Nombre de trabajo:** **VernuDesk** (provisional; no validado como marca)
-> **Ubicación:** `docs/VERNUDESK_DECISIONES_TECNICAS.md`. Las rutas `docs/...` citadas sin enlace se interpretan desde la raíz del repositorio.  
-> **Cambio de arquitectura del 30-11-2026:** la decisión **VD-014** adopta **Angular + TypeScript** y sustituye React. Véase [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md).
+> **Ubicación:** `docs/VERNUDESK_DECISIONES_TECNICAS.md`. Es el **registro oficial de decisiones** del proyecto (equivale a `DECISIONS.md`). Las rutas `docs/...` citadas sin enlace se interpretan desde la raíz del repositorio.  
+> **Cambio de arquitectura del 30-11-2026:** la decisión **VD-014** adopta **Angular + TypeScript** y sustituye React. Véase [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md).  
+> **Actualización v0.3 (registrada el 09-12-2026):** se incorporan las decisiones VD-021 a VD-031 (roles con Propietario, RBAC por ámbito, roles de plataforma, nueve módulos, RLS, esquemas por dominio, UUID v7, procesamiento asíncrono fiable, auditoría, diseño de datos v1.0 y Application Shell). Sustituyen total o parcialmente a VD-007, VD-009 y VD-010. La fecha exacta de aprobación de estas decisiones por el responsable no consta en el repositorio; la fecha indicada es la de registro.
 
 ## 0. Propósito y reglas de interpretación
 
@@ -18,6 +19,9 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 - **BASE DE DISEÑO:** decisión arquitectónica que forma parte de la propuesta adoptada y debe respetarse durante el arranque, aunque algunos detalles de implementación puedan refinarse.
 - **RECOMENDADA:** propuesta razonada, **todavía no ratificada** como decisión inmutable. Puede ajustarse con un ADR.
 - **PENDIENTE:** todavía no se ha escogido una solución.
+- **SUSTITUIDA / SUSTITUIDA PARCIALMENTE:** decisión reemplazada (total o parcialmente) por otra posterior. Su texto se conserva como historial; la decisión que la sustituye prevalece.
+
+**Estado de implementación:** el estado de una decisión indica si está aprobada, no si está implementada. Lo implementado se comprueba en el código y en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 
 **Regla para el agente:** no convertir una recomendación en requisito definitivo sin indicarlo. No agregar funcionalidades fuera del MVP, no asumir que un archivo existe solo porque aparece en esta documentación y registrar cualquier cambio relevante en un ADR. Cuando la implementación contradiga este documento, explicar la discrepancia antes de reestructurar el código.
 
@@ -33,10 +37,10 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-004 | Backend con Spring Boot y Java | CONFIRMADA |
 | VD-005 | Monolito modular: un backend y un despliegue | CONFIRMADA |
 | VD-006 | Spring Modulith y organización de paquetes por funcionalidad | BASE DE DISEÑO |
-| VD-007 | Seis módulos de negocio con contratos públicos | BASE DE DISEÑO |
+| VD-007 | Seis módulos de negocio con contratos públicos | SUSTITUIDA por VD-024 |
 | VD-008 | Contratos públicos y eventos internos para comunicar módulos | BASE DE DISEÑO |
-| VD-009 | Multiempresa en PostgreSQL compartido con aislamiento por organización | BASE DE DISEÑO |
-| VD-010 | Identidad global y RBAC por membresía (admin, agente, cliente) | CONFIRMADA |
+| VD-009 | Multiempresa en PostgreSQL compartido con aislamiento por organización | BASE DE DISEÑO; SUSTITUIDA PARCIALMENTE por VD-025 y VD-026 |
+| VD-010 | Identidad global y RBAC por membresía (admin, agente, cliente) | CONFIRMADA; roles SUSTITUIDOS por VD-021 |
 | VD-011 | Clientes por invitación, sin autorregistro público | CONFIRMADA |
 | VD-012 | Gestión de tickets: estados, prioridades, comentarios y adjuntos | CONFIRMADA |
 | VD-013 | Email entrante crea tickets; respuesta en portal; notificaciones salientes | CONFIRMADA |
@@ -47,6 +51,17 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-018 | Sesiones HTTP con cookie y CSRF en vez de JWT propio | RECOMENDADA |
 | VD-019 | Maven, Flyway, JPA, Docker Compose, Testcontainers | RECOMENDADA |
 | VD-020 | Entregas incrementales: Hitos 0 a 5 y pruebas desde el inicio | BASE DE DISEÑO |
+| VD-021 | Roles organizacionales: Propietario, Administrador, Agente y Cliente | CONFIRMADA |
+| VD-022 | RBAC con catálogo de roles y permisos separados por ámbito | CONFIRMADA |
+| VD-023 | Roles y permisos globales de plataforma, independientes de los organizacionales | CONFIRMADA |
+| VD-024 | Nueve módulos de dominio (sustituye los seis de VD-007) | CONFIRMADA |
+| VD-025 | Aislamiento multitenant en PostgreSQL con Row-Level Security | CONFIRMADA |
+| VD-026 | Esquemas PostgreSQL separados por dominio | CONFIRMADA |
+| VD-027 | UUID v7 para las entidades principales | CONFIRMADA |
+| VD-028 | Procesamiento asíncrono y notificaciones con persistencia, reintentos e idempotencia | CONFIRMADA |
+| VD-029 | Trazabilidad y auditoría de las acciones relevantes | CONFIRMADA |
+| VD-030 | Diseño de base de datos v1.0 (`docs/database/`) como referencia del modelo de datos | CONFIRMADA como referencia; alcance MVP PENDIENTE |
+| VD-031 | Application Shell: alternativa D, sidebar colapsable, experiencia por rol y panel IA bajo demanda | CONFIRMADA |
 
 ---
 
@@ -133,7 +148,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 
 ### VD-007 — Seis módulos y responsabilidades
 
-**Estado:** BASE DE DISEÑO
+**Estado:** SUSTITUIDA por [VD-024](#vd-024--nueve-módulos-de-dominio) (registrado el 09-12-2026). Se conserva como historial. Los seis módulos siguen siendo los **implementados** en el código; VD-024 añade `audit`, `governance` y `storage`.
 
 | Módulo | Responsabilidad | API pública esperada |
 |---|---|---|
@@ -164,7 +179,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Ejemplo:** `tickets` guarda un ticket y publica `TicketCreated`; `communications` procesa la notificación sin que `tickets` dependa del proveedor de correo.
 
-**Recomendaciones de implementación:** eventos después de confirmar la operación, consumo idempotente, persistencia/reintentos para envíos críticos mediante mecanismos de Spring Modulith u outbox. No añadir RabbitMQ, Kafka ni un servicio worker independiente al arrancar.
+**Recomendaciones de implementación:** eventos después de confirmar la operación, consumo idempotente, persistencia/reintentos para envíos críticos mediante mecanismos de Spring Modulith u outbox. No añadir RabbitMQ, Kafka ni un servicio worker independiente al arrancar. La persistencia, los reintentos y la idempotencia pasan a ser decisión confirmada en [VD-028](#vd-028--procesamiento-asíncrono-fiable).
 
 ### VD-014 — Frontend Angular + TypeScript (sustituye React)
 
@@ -188,7 +203,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ### VD-009 — Multiempresa de base de datos compartida
 
-**Estado:** BASE DE DISEÑO
+**Estado:** BASE DE DISEÑO · **SUSTITUIDA PARCIALMENTE** (09-12-2026): el «esquema lógico compartido» se sustituye por esquemas por dominio ([VD-026](#vd-026--esquemas-postgresql-por-dominio)) y la cuestión pendiente sobre RLS queda resuelta por [VD-025](#vd-025--row-level-security-en-postgresql). La base compartida, `organization_id` y las invariantes siguen vigentes.
 
 **Decisión:** una **base de datos PostgreSQL compartida**, con esquema lógico compartido, y un `organization_id` para los recursos empresariales.
 
@@ -203,15 +218,15 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Usar restricciones relacionales e índices/foreign keys compuestos donde ayuden a reforzar relaciones dentro de una misma organización.
 - Mantener pruebas de acceso cruzado **entre organizaciones**.
 
-**Pendiente:** diseño físico exacto, restricciones específicas y si más adelante se incorpora PostgreSQL Row-Level Security. RLS **no** es requisito del Hito 0.
+**Pendiente (histórico, resuelto):** diseño físico exacto, restricciones específicas y si más adelante se incorpora PostgreSQL Row-Level Security. RLS **no** es requisito del Hito 0. → Resuelto por VD-025, VD-026 y VD-030: RLS aprobado; el Sprint 0 se cerró sin él y su fundación se planifica en el Sprint 1 (`VD-S1-08`).
 
 ### VD-010 — Cuenta global, membresías y roles
 
-**Estado:** CONFIRMADA
+**Estado:** CONFIRMADA · La lista de roles queda **SUSTITUIDA** por [VD-021](#vd-021--roles-organizacionales-propietario-administrador-agente-y-cliente) (09-12-2026), que añade `OWNER`. El resto de la decisión sigue vigente.
 
 **Decisión:** una cuenta global `User` puede pertenecer a varias organizaciones mediante `OrganizationMembership`; cada membresía tiene **un rol y un estado independientes**.
 
-**Roles del MVP:** `ADMIN`, `AGENT`, `CUSTOMER` dentro de cada organización. Un operador global puede provisionar organizaciones, pero **no** debe acceder automáticamente a información privada de clientes.
+**Roles del MVP (histórico):** `ADMIN`, `AGENT`, `CUSTOMER` dentro de cada organización. Un operador global puede provisionar organizaciones, pero **no** debe acceder automáticamente a información privada de clientes.
 
 **Restricciones conceptuales:** correo de usuario único/normalizado globalmente; membresía única por pareja `(user_id, organization_id)`; agentes asignados y creadores de tickets pertenecen a la misma organización que el ticket.
 
@@ -260,6 +275,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Reglas:** asignación manual a agentes de la misma organización; comentarios `PUBLIC`/`INTERNAL`; descargas autorizadas; clientes solo gestionan sus propias solicitudes. La máquina exacta de transiciones y acciones permitidas se define en el Hito 2.
 
+**Conflicto abierto (09-12-2026):** el diseño de datos v1.0 ([`database/modules/TICKETS.md`](./database/modules/TICKETS.md)) propone prioridad `URGENT`, tipos de ticket, asignación obligatoria a equipo, categorías/subcategorías, etiquetas, relaciones/duplicados y estados en catálogo. Hasta que el responsable lo confirme (pendiente P-11 de la sección 9), **VD-012 sigue siendo el alcance vigente del MVP**.
+
 ### VD-013 — Alcance del correo
 
 **Estado:** CONFIRMADA
@@ -283,6 +300,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Modelo de visibilidad:** `SHARED_WITH_CUSTOMERS` y `INTERNAL`; el asistente para clientes solo recupera contenido compartido con clientes. Los fragmentos deben retener identificación de la organización y de su fuente documental.
 
 **Recomendación:** almacenamiento privado compatible con S3 para PDFs y adjuntos; proveedor y configuración aún pendientes.
+
+**Conflicto abierto (09-12-2026):** el diseño de datos v1.0 añade la visibilidad `TEAM_RESTRICTED` (además de compartido con clientes e interno), versiones, traducciones y colecciones. Hasta su confirmación (P-11), el MVP mantiene las dos visibilidades de esta decisión. pgvector **no** está instalado todavía en el entorno local (imagen `postgres:17.12-alpine3.23`).
 
 ### VD-016 — RAG dentro del monolito
 
@@ -327,6 +346,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Regla:** no incorporar dependencias porque sean habituales en otros proyectos; cada nueva tecnología debe resolver una necesidad concreta.
 
+**Estado real (09-12-2026, `backend/pom.xml`):** implementados Maven (wrapper), Flyway con módulo PostgreSQL, Testcontainers, Spring Modulith, Actuator y Docker Compose. **Spring Data JPA y Spring Security aún no están incorporados**: el backend usa `spring-boot-starter-jdbc`. Se añadirán con la primera historia que los necesite.
+
 ### VD-020 — Plan incremental y definición de terminado
 
 **Estado:** BASE DE DISEÑO
@@ -344,9 +365,129 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ---
 
+## 6b. Decisiones registradas en la versión 0.3 (09-12-2026)
+
+> Origen: instrucciones explícitas del responsable del proyecto y paquete de diseño de datos [`database/`](./database/README.md) (decisiones de sus fases 1–8 y ADR-001 a ADR-006 de ese paquete). **Ninguna de estas decisiones está implementada todavía**; el código actual solo contiene la base del Sprint 0.
+
+### VD-021 — Roles organizacionales: Propietario, Administrador, Agente y Cliente
+
+**Estado:** CONFIRMADA · **Sustituye:** la lista de roles de VD-010
+
+**Contexto:** VD-010 definía `ADMIN`, `AGENT` y `CUSTOMER`. El diseño de datos y el responsable añaden un propietario por organización.
+
+**Decisión:** roles organizacionales predefinidos `OWNER` (Propietario), `ADMIN` (Administrador), `AGENT` (Agente) y `CUSTOMER` (Cliente). Una membresía tiene un único rol. Debe existir **un solo propietario activo por organización**. No hay roles personalizados en el MVP.
+
+**Justificación:** separar la propiedad (responsable último, transferencia) de la administración operativa.
+
+**Consecuencias:** VD-S1-01 debe modelar la unicidad del propietario (por ejemplo, índice único parcial sobre la membresía `OWNER` activa) sin duplicar la fuente de verdad en `organizations.owner_user_id`. La transferencia de propiedad figura en el diseño de datos, pero su planificación en el MVP está pendiente (P-11). El rol `OWNER` de una organización **no** concede privilegios de plataforma.
+
+### VD-022 — RBAC con catálogo de roles y permisos por ámbito
+
+**Estado:** CONFIRMADA
+
+**Decisión:** autorización basada en roles con catálogo de roles, permisos y su relación, separados por ámbito `PLATFORM` u `ORGANIZATION` ([`database/RBAC.md`](./database/RBAC.md)). Los permisos siguen el formato `resource:action`. Roles y permisos se validan siempre en el backend (VD-017).
+
+**Justificación:** permisos explícitos y comprobables por rol; preparación para una futura personalización sin cambiar el modelo.
+
+**Consecuencias:** hay que cerrar una **matriz de permisos versionada** antes de implementar la autorización (P-13). Un rol y sus permisos deben pertenecer al mismo ámbito. RLS (VD-025) filtra filas; RBAC decide acciones; ambos son necesarios. **ADR recomendado** en `docs/adr/`.
+
+### VD-023 — Roles globales de plataforma independientes
+
+**Estado:** CONFIRMADA
+
+**Decisión:** existen roles y permisos de plataforma (operador de VernuDesk), asignados globalmente e independientes de las membresías. El operador crea organizaciones e invita a su primer propietario o administrador, pero **no** obtiene acceso automático a tickets, documentos ni datos privados de las organizaciones.
+
+**Consecuencias:** resuelve en parte la decisión abierta sobre el alta de organizaciones (el flujo); el mecanismo concreto (seed, CLI o administración interna) sigue pendiente para VD-S1-06. Los nombres y permisos de los roles de plataforma deben definirse en la matriz de P-13.
+
+### VD-024 — Nueve módulos de dominio
+
+**Estado:** CONFIRMADA · **Sustituye:** VD-007
+
+**Decisión:** el monolito modular tendrá los módulos `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance` y `storage`. Sigue siendo **un solo despliegue** (VD-005) verificado con Spring Modulith (VD-006).
+
+| Módulo | Responsabilidad | Estado en código |
+|---|---|---|
+| `identity` | Identidad global, credenciales, sesiones | Paquete vacío (Sprint 0) |
+| `organizations` | Organizaciones, membresías, invitaciones, propiedad | Paquete vacío (Sprint 0) |
+| `tickets` | Tickets, comentarios, adjuntos, indicadores | Paquete vacío (Sprint 0) |
+| `knowledge` | Artículos, PDF, fragmentos, visibilidad | Paquete vacío (Sprint 0) |
+| `assistant` | Orquestación RAG, respuestas y citas | Paquete vacío (Sprint 0) |
+| `communications` | Correo entrante, notificaciones, outbox | Paquete vacío (Sprint 0) |
+| `audit` | Auditoría transversal append-only | No creado |
+| `governance` | Retención, privacidad, eliminación, exportación | No creado |
+| `storage` | Metadatos de objetos privados | No creado |
+
+**Consecuencias:** crear cada módulo nuevo cuando lo necesite su primera historia, actualizar `ApplicationModulesTests` (hoy exige exactamente seis módulos) y definir sus dependencias permitidas sin ciclos (P-14). La ubicación de las tablas RBAC (módulo/esquema) está pendiente (P-12).
+
+### VD-025 — Row-Level Security en PostgreSQL
+
+**Estado:** CONFIRMADA · **Resuelve:** el pendiente de RLS de VD-009
+
+**Decisión:** las tablas empresariales con `organization_id` tendrán RLS desde su creación, como **defensa en profundidad** que se suma a la autorización del backend ([`database/MULTI_TENANCY.md`](./database/MULTI_TENANCY.md)). El contexto de organización se fija **por transacción** (`set_config('app.current_organization_id', …, true)`); sin contexto, las consultas no devuelven filas.
+
+**Consecuencias:**
+- La aplicación debe conectarse con un rol sin `SUPERUSER` ni `BYPASSRLS`, distinto del rol propietario de las migraciones. **Hoy el backend usa el usuario creado por la imagen de PostgreSQL, que es superusuario**; corregirlo es parte de VD-S1-08.
+- Las pruebas de RLS se ejecutan con el rol de la aplicación, nunca como superusuario.
+- Workers y tareas de sistema procesan un tenant por transacción; no usar un rol con `BYPASSRLS` por comodidad.
+- **ADR recomendado** en `docs/adr/` (estrategia de roles de BD y contexto de tenant).
+
+### VD-026 — Esquemas PostgreSQL por dominio
+
+**Estado:** CONFIRMADA · **Sustituye:** el «esquema lógico compartido» de VD-009
+
+**Decisión:** un esquema PostgreSQL por dominio dentro de la misma base compartida (por ejemplo `identity`, `organizations`, `tickets`). No implica microservicios ni bases separadas.
+
+**Consecuencias:** cada módulo es propietario de su esquema; las referencias entre esquemas deben ser explícitas. El diseño de datos propone un esquema llamado `authorization`, que es **palabra reservada en PostgreSQL** y obligaría a citarlo siempre entre comillas: su nombre o ubicación debe decidirse (P-12).
+
+### VD-027 — UUID v7 para entidades principales
+
+**Estado:** CONFIRMADA
+
+**Decisión:** las entidades principales usan identificadores UUID v7; las relaciones dentro de una organización usan `UNIQUE (organization_id, id)` y claves foráneas compuestas cuando aporten integridad.
+
+**Consecuencias:** PostgreSQL 17 (la versión del entorno local y de las pruebas) no incluye una función nativa `uuidv7()`. El mecanismo de generación (aplicación o actualización de PostgreSQL) debe fijarse en la primera historia que cree tablas (P-15).
+
+### VD-028 — Procesamiento asíncrono fiable
+
+**Estado:** CONFIRMADA · **Complementa:** VD-008
+
+**Decisión:** notificaciones y procesamiento asíncrono (correo, indexación RAG, exportaciones) se persisten, admiten reintentos y son idempotentes. Los eventos de negocio que deban salir del proceso usan **Transactional Outbox** en la misma transacción que el cambio de negocio.
+
+**Consecuencias:** sin brokers externos (Kafka/RabbitMQ siguen fuera del MVP). Consumidores idempotentes y estados de fallo/reintento. Se implementará en las historias de comunicaciones y conocimiento.
+
+### VD-029 — Trazabilidad y auditoría
+
+**Estado:** CONFIRMADA
+
+**Decisión:** las acciones relevantes (cambios de roles y permisos, invitaciones, transferencias de propiedad, accesos denegados relevantes, operaciones de plataforma) quedan registradas en una auditoría transversal append-only, sin secretos ni datos sensibles ([`database/modules/AUDIT.md`](./database/modules/AUDIT.md)).
+
+**Consecuencias:** el rol de la aplicación no puede modificar ni borrar registros de auditoría. El sprint en que se implementa el módulo `audit` y su alcance mínimo están pendientes de planificar (P-16).
+
+### VD-030 — Diseño de base de datos v1.0 como referencia
+
+**Estado:** CONFIRMADA como referencia de diseño · **Alcance MVP:** PENDIENTE
+
+**Decisión:** el paquete [`docs/database/`](./database/README.md) (88 decisiones de diseño, ERD, diccionario de datos, multitenancy, RBAC, migraciones, índices, retención y backups) es la referencia del modelo de datos. Su catálogo de 99 tablas es una **visión completa**, no una lista de tablas a crear en el MVP; cada historia implementa solo las tablas que necesita.
+
+**Conflictos que impiden adoptarlo sin matices:**
+- Amplía el alcance de VD-003, VD-012 y VD-015 (equipos, empresas externas, tipos y categorías de ticket, prioridad `URGENT`, visibilidad por equipo, versiones y traducciones, conversaciones IA persistentes, límites de consumo, múltiples bandejas, resúmenes, gobierno de datos). Requiere confirmación (P-11).
+- Su ejemplo de migraciones `V001__…` es incompatible con la migración existente `V1__bootstrap.sql` (Flyway las trataría como la misma versión). Las nuevas migraciones continúan desde `V2__`.
+- Sus ADR (`database/adr/ADR-001` a `ADR-006`) usan una numeración distinta de `docs/adr/NNNN-…`; conviene consolidarlos (ver sección 10).
+- El paquete aún no está versionado en Git (pendiente de commit).
+
+### VD-031 — Application Shell
+
+**Estado:** CONFIRMADA
+
+**Decisión:** la estructura principal de la aplicación Angular usa la **alternativa visual D**, con **sidebar colapsable**, **experiencia adaptada según el rol** del usuario en la organización activa y el **asistente IA como panel lateral que se abre bajo demanda**.
+
+**Consecuencias:** la adaptación por rol en la interfaz es solo de navegación y presentación; la autorización sigue en el backend (VD-017). El panel IA no tiene funcionalidad hasta el Sprint 4. **La descripción gráfica de la alternativa D no existe en el repositorio**; debe incorporarse a `docs/` antes de implementar el shell (P-17). No implementado.
+
+---
+
 ## 7. Entidades principales acordadas conceptualmente
 
-> **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado.
+> **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
 
 | Módulo | Entidades / conceptos |
 |---|---|
@@ -371,24 +512,36 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | Prompt injection en PDFs | Tratar texto extraído como datos, no instrucciones |
 | Duplicación de tickets por email | Idempotencia por identificador del evento/mensaje |
 | Envíos perdidos o duplicados | Outbox/reintentos e idempotencia |
-| Sobreingeniería | Un despliegue, seis módulos, ninguna plataforma adicional sin justificación |
+| Sobreingeniería | Un despliegue, nueve módulos creados solo cuando los necesite una historia (VD-024), ninguna plataforma adicional sin justificación |
 | Costos de IA | Límites de entrada, tamaño de archivo, consultas y uso por organización |
 | Riesgo de marca | VernuDesk provisional; no confundir nombre interno con registro comercial |
+| RLS ineficaz por rol privilegiado | Rol de aplicación sin `SUPERUSER`/`BYPASSRLS`; pruebas de RLS con ese rol (VD-025) |
+| Fuga de contexto de tenant entre conexiones del pool | `set_config(..., true)` por transacción; prueba de que el contexto no persiste |
+| Ampliación de alcance por el catálogo de 99 tablas | Implementar solo las tablas de cada historia; confirmar alcance MVP (P-11) |
 
 ---
 
 ## 9. Decisiones abiertas: NO inventar respuestas
 
-1. **Autenticación web definitiva:** sesiones recomendadas, pero elección pendiente de ratificación técnica.
-2. **Proveedor LLM/embeddings:** servicio, modelos, presupuesto, límites y políticas de datos.
-3. **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos.
-4. **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos.
-5. **Alta de organizaciones:** herramienta o flujo del operador de la plataforma.
-6. **Esquema de BD final:** tablas, constraints, índices y reglas precisas de transición de tickets.
-7. **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado.
-8. **Configuración Angular:** versión de Angular/Node, librería de UI, manejo de estado y estrategia concreta de pruebas frontend (decidir antes de generar la aplicación).
-9. **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad.
-10. **Registro de marca:** investigación final de VernuDesk/VERNU y similares antes de uso público comercial.
+| ID | Decisión pendiente | Bloquea |
+|---|---|---|
+| P-1 | **Autenticación web definitiva:** sesiones recomendadas (VD-018), pendiente de ratificación técnica. El diseño de datos prevé sesiones, dispositivos e historial de accesos, pero no fija cookie frente a token. | VD-S1-02 |
+| P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
+| P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
+| P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
+| P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). | VD-S1-06 |
+| P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets. | Cada historia con persistencia |
+| P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-03 en adelante |
+| P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-07 |
+| P-9 | **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad. | Sprint 6 |
+| P-10 | **Registro de marca:** investigación final de VernuDesk/VERNU y similares antes de uso público comercial. | Uso comercial |
+| P-11 | **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
+| P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. | VD-S1-09 |
+| P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. | VD-S1-04, VD-S1-09 |
+| P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |
+| P-15 | **Generación de UUID v7:** en la aplicación o actualizando PostgreSQL a una versión con función nativa; fijar versión de PostgreSQL y pgvector. | VD-S1-01, VD-S1-08 |
+| P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
+| P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. | VD-S1-10 |
 
 **Criterio para resolverlas:** tomar decisiones justo antes del hito que las necesite y documentar la solución en `docs/adr/`.
 
@@ -420,4 +573,8 @@ Ubicar nuevos ADRs como `docs/adr/NNNN-titulo-corto.md`.
 4. `VERNUDESK_CONTEXT.md` como contexto completo del producto.
 5. Recomendaciones de documentación de frameworks, aplicadas solo si son compatibles con el proyecto.
 
-**Instrucción operativa:** empezar por el Hito 0. No crear módulos funcionales completos ni integrar un proveedor de IA antes de contar con aplicación, migraciones y prueba de modularidad ejecutables.
+### ADR recomendados a partir de la v0.3
+
+Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por dominio) y VD-027 (UUID v7) tienen alcance arquitectónico suficiente para un ADR. El paquete `docs/database/adr/` ya contiene ADR-001 a ADR-006 con estas decisiones, pero con una numeración distinta de `docs/adr/NNNN-…`. Recomendación: consolidarlos en `docs/adr/` (por ejemplo `0003-…` en adelante) o referenciarlos explícitamente desde allí, sin duplicar contenido. No se han creado ADR nuevos en esta actualización.
+
+**Instrucción operativa:** el Hito 0 (Sprint 0) está completado. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): primero la fundación de base de datos (VD-S1-08), después el modelo de identidad y organizaciones (VD-S1-01). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

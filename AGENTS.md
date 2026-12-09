@@ -1,131 +1,174 @@
 # VernuDesk — Instrucciones para agentes de desarrollo
 
-> **Propósito:** instrucciones operativas para cualquier agente de programación que trabaje en este repositorio.  
+> **Propósito:** instrucciones permanentes para cualquier agente de programación que trabaje en este repositorio.  
 > **Proyecto:** VernuDesk (nombre provisional; no implica disponibilidad comercial).  
-> **Estado inicial documentado:** planificación terminada; la existencia de archivos o código debe comprobarse en el repositorio actual.
+> **Última revisión:** 2026-12-09 · Sprint 0 completado; Sprint 1 planificado. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
 
 ## 1. Lecturas obligatorias y prioridades
 
 Antes de modificar código (rutas relativas a la raíz `vernudesk/`):
 
-1. Lee `docs/VERNUDESK_CONTEXT.md` para comprender producto, usuarios y alcance.
-2. Lee `docs/VERNUDESK_DECISIONES_TECNICAS.md` para conocer decisiones **CONFIRMADAS**, **BASE DE DISEÑO**, **RECOMENDADAS** y **PENDIENTES**.
-3. Lee `docs/VERNUDESK_SPRINTS.md` e identifica el sprint, historia y criterios de aceptación aplicables.
-4. Lee `CURRENT_SPRINT.md` para saber qué tarea ejecutar y revisa los ADR existentes en `docs/adr/` y el código real antes de proponer cambios.
+1. [`CURRENT_SPRINT.md`](CURRENT_SPRINT.md): sprint activo, historia siguiente, bloqueos.
+2. [`docs/VERNUDESK_CONTEXT.md`](docs/VERNUDESK_CONTEXT.md): producto, usuarios, alcance y estado real.
+3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-031) y pendientes (P-1…P-17).
+4. [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md): historia y criterios de aceptación aplicables.
+5. ADR en [`docs/adr/`](docs/adr/) y, si la tarea toca persistencia, el diseño de datos en [`docs/database/`](docs/database/README.md).
 
-**Orden para resolver discrepancias:** instrucción explícita actual del responsable del proyecto → decisiones confirmadas y ADR vigentes → bases de diseño → alcance en documento de contexto → plan de sprints → recomendaciones. Si las fuentes se contradicen, **señala el conflicto**; no cambies silenciosamente decisiones ni reescribas grandes áreas sin acordarlo.
+**Orden para resolver discrepancias:** instrucción explícita actual del responsable del proyecto → decisiones confirmadas y ADR vigentes → implementación real del código → documentación vigente → planes y propuestas anteriores. Una decisión marcada **SUSTITUIDA** no se aplica. Si las fuentes se contradicen, **señala el conflicto**; no cambies silenciosamente decisiones ni reescribas grandes áreas sin acordarlo.
 
-No asumas que estos documentos, rutas, comandos, servicios o funcionalidades existen en el repositorio: **verifícalo**. Si falta un archivo, repórtalo y trabaja con la evidencia disponible.
+No asumas que documentos, rutas, comandos, servicios o funcionalidades existen: **verifícalo**. Distingue siempre entre **aprobado**, **implementado**, **en progreso**, **planificado**, **propuesto** y **descartado**.
 
 ## 2. Misión y límites del producto
 
-Construimos un **SaaS B2B horizontal de soporte**, principalmente como proyecto de aprendizaje y portafolio.
+VernuDesk es un **SaaS B2B multitenant de Helpdesk**, principalmente proyecto de aprendizaje y portafolio.
 
 **MVP aprobado:**
 
-- Una identidad global y membresías por organización; usuarios clientes invitados, agentes y administradores.
+- Identidad global y membresías por organización con roles `OWNER`, `ADMIN`, `AGENT` y `CUSTOMER` (un solo `OWNER` activo por organización); clientes por invitación.
+- RBAC con roles y permisos por ámbito `PLATFORM`/`ORGANIZATION`; roles de plataforma sin acceso automático a datos privados.
 - Aislamiento multiempresa: recursos, permisos y base de conocimientos separados por organización.
 - Tickets creados en portal o desde email, con estados, prioridad, asignación, comentarios públicos/internos y adjuntos.
-- Email de entrada **solo para crear tickets**, notificaciones salientes; respuestas de clientes/agentes en el portal.
+- Email de entrada **solo para crear tickets**, notificaciones salientes; respuestas en el portal.
 - Artículos y PDF con visibilidad interna o compartida con clientes.
 - Asistentes RAG para agentes y clientes, con fuentes y recuperación limitada por acceso.
-- Dashboard elemental sobre solicitudes.
+- Dashboard elemental sobre solicitudes; auditoría de acciones relevantes.
+
+**Alcance en conflicto:** [`docs/database/`](docs/database/README.md) describe una visión más amplia (equipos, empresas externas, tipos/categorías de ticket, prioridad `URGENT`, visibilidad por equipo, gobierno de datos, etc.). **No la implementes** hasta que el responsable resuelva el pendiente P-11; mientras tanto rigen VD-003, VD-012 y VD-015.
 
 **Fuera del MVP salvo aprobación expresa:** microservicios, Kubernetes, Kafka, RabbitMQ, correo bidireccional/hilos, WhatsApp, SLA configurables, roles personalizados, facturación, agentes IA que actúan sobre tickets, automatizaciones complejas o nuevos canales.
 
 La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introducir tecnologías o abstracciones únicamente para exhibirlas.
 
-## 3. Arquitectura acordada
+## 3. Arquitectura y tecnologías obligatorias
 
-- **Backend confirmado:** Java + Spring Boot, **un único monolito modular**.
-- **Base de diseño:** Spring Modulith; paquetes por dominio y APIs públicas explícitas.
-- **Módulos previstos:** `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`.
-- **Frontend confirmado:** Angular + TypeScript (sustituye React; decisión VD-014).
-- **Persistencia prevista:** PostgreSQL compartido y pgvector para RAG; entidades empresariales aisladas por `organization_id`.
-- **Prácticas recomendadas:** Spring Security, Spring Data JPA, Flyway, Maven, Docker Compose, JUnit y Testcontainers.
-- **RAG previsto:** Spring AI integrado en el backend; no agregar otro backend Python sin justificar y acordar.
-- **Versiones objetivo discutidas:** Java 21 LTS, Spring Boot 4.2.0, Spring Modulith 2.2.x y Spring AI 2.1.0. **Verificar dependencias, BOM y compatibilidad real antes de fijarlas.** No declarar compatibles versiones no probadas.
-- **Aún por decidir:** autenticación web definitiva (sesión con cookie/CSRF es recomendación, no decisión cerrada), proveedor de IA/embeddings, correo, almacenamiento y hosting.
+| Área | Decisión | Estado en el código |
+|---|---|---|
+| Backend | Java 21 + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
+| Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
+| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros como paquetes vacíos; los tres últimos sin crear |
+| Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |
+| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12 y Flyway `V1`; sin esquemas, RLS ni pgvector |
+| Persistencia | Spring Data JPA recomendado; Flyway obligatorio para el esquema | Hoy `spring-boot-starter-jdbc`; JPA no incorporado |
+| Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
+| Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
+| IA | Spring AI dentro del backend; sin backend Python | No implementado |
 
-**Reglas entre módulos:**
+**Pendientes que no debes decidir por tu cuenta:** autenticación web (P-1; sesión con cookie + CSRF es solo recomendación), alcance MVP del diseño de datos (P-11), esquema RBAC (P-12), matriz de permisos (P-13), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 
-1. Cada módulo posee sus reglas de negocio, repositorios y tablas relevantes.
-2. No importar ni utilizar `otro_modulo.internal.*` desde módulos distintos.
-3. Compartir solo contratos públicos, DTOs mínimos y eventos del dominio; evitar dependencias circulares.
-4. Preferir llamada directa a un contrato público para consultas sincrónicas y eventos internos para efectos secundarios.
-5. No abrir APIs HTTP entre módulos del mismo monolito.
-6. Mantener y ejecutar la prueba de límites de Spring Modulith cuando corresponda.
+### Organización del repositorio
 
-### Convenciones para el frontend Angular
+```text
+backend/    Spring Boot (Maven Wrapper); módulos en backend/src/main/java/com/vernudesk/<módulo>/
+frontend/   Angular (src/app, public/brand, src/styles/brand-tokens.css)
+docs/       contexto, decisiones, sprints, adr/, database/, arranque local y marca
+compose.yaml, .env.example   PostgreSQL local
+CURRENT_SPRINT.md, AGENTS.md, README.md
+```
 
-- Implementar **una sola aplicación Angular** para clientes, agentes y administradores; usar rutas/áreas por rol cuando corresponda. No crear varias aplicaciones desplegables sin decisión expresa.
-- **Sugerencias de diseño, no obligaciones irrevocables:** componentes *standalone*, Angular Router, `HttpClient`, formularios reactivos, TypeScript estricto y carpetas por funcionalidad (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`).
-- Consumir los contratos REST existentes con servicios y tipos definidos; no replicar reglas de dominio o permisos como fuente de autoridad en el frontend.
-- Los *guards* de rutas ayudan a la navegación, pero **no reemplazan** autorización en Spring Boot. No confiar en `organizationId`, roles o recursos aportados por el navegador.
-- La estrategia de autenticación (cookies de sesión + CSRF recomendadas, no ratificadas) debe decidirse antes de configurar interceptores, credenciales, proxy o despliegue.
-- Mantener UI y gestión de estado simples; evitar librerías de estado, generadores de código o frameworks de componentes por defecto.
-- Confirmar versión compatible de Angular/Node al crear `frontend/`. No inventar comandos de prueba o afirmar que Angular existe antes de inspeccionar el repositorio.
-- Al modificar Angular, ejecutar las comprobaciones de compilación y pruebas que el proyecto realmente tenga configuradas; documentar los resultados.
+## 4. Reglas para el backend Spring Boot
 
-## 4. Seguridad: requisitos no negociables
+1. Cada módulo posee sus reglas de negocio, entidades, repositorios y su esquema de BD.
+2. Entidades JPA, repositorios e implementaciones en `<módulo>/internal/...`; contratos, DTOs mínimos y eventos en el paquete raíz.
+3. Nunca importar `otro_modulo.internal.*`; evitar dependencias circulares; declarar `allowedDependencies` en `package-info.java`.
+4. Llamada directa a un contrato público para consultas síncronas; eventos internos para efectos secundarios. No abrir APIs HTTP entre módulos.
+5. Al crear un módulo nuevo (`audit`, `governance`, `storage`), actualizar `ApplicationModulesTests` (hoy espera exactamente seis) y documentar sus dependencias.
+6. DTOs en los límites HTTP; no exponer entidades JPA. Validación de entrada y errores consistentes, sin trazas internas.
+7. Ejecutar `ApplicationModules.verify()` en cada cambio que toque módulos.
+
+## 5. Reglas para el frontend Angular
+
+- **Una sola aplicación Angular** para clientes, agentes, administradores y propietarios; áreas por rol con el Router. No crear varias aplicaciones desplegables.
+- **Application Shell (VD-031):** alternativa visual D, sidebar colapsable, navegación adaptada al rol en la organización activa y asistente IA como panel lateral bajo demanda. No cambiar estas decisiones sin aprobación. La descripción de la alternativa D aún no está en el repositorio (P-17): pídela antes de implementar el shell.
+- Sugerencias, no obligaciones: componentes *standalone*, `HttpClient` con tipos, formularios reactivos, TypeScript estricto, carpetas por funcionalidad (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`).
+- Los *guards* y la adaptación por rol solo mejoran la navegación; **no** sustituyen la autorización en Spring Boot. No confiar en `organizationId`, roles o recursos enviados por el navegador.
+- No configurar interceptores, credenciales ni proxy hasta resolver P-1.
+- Evitar librerías de estado, generadores y frameworks de componentes por defecto. Usar los tokens de [`frontend/src/styles/brand-tokens.css`](frontend/src/styles/brand-tokens.css) y [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
+
+## 6. Reglas de PostgreSQL, multitenancy y RLS
+
+- **Esquemas por dominio** (`identity`, `organizations`, `tickets`, …). No usar `authorization` como nombre de esquema sin resolver P-12 (es palabra reservada).
+- Toda tabla propiedad de una organización lleva `organization_id UUID NOT NULL`, `UNIQUE (organization_id, id)` cuando otras tablas la referencien, y claves foráneas compuestas `(organization_id, parent_id)` para impedir relaciones entre organizaciones.
+- Toda tabla empresarial nueva tiene **RLS** (`ENABLE` y `FORCE ROW LEVEL SECURITY`) con política basada en `current_setting('app.current_organization_id', true)`. Sin contexto, no devuelve filas.
+- Fijar el contexto con `set_config('app.current_organization_id', :id, true)` **por transacción** y solo tras validar membresía en el backend. Nunca `SET` de sesión con conexiones del pool.
+- La aplicación se conecta con un rol **sin `SUPERUSER` ni `BYPASSRLS`**, distinto del propietario de las migraciones. Hoy el entorno local usa el superusuario de la imagen: corregirlo es parte de `VD-S1-08`. No crear workers con `BYPASSRLS` por comodidad.
+- RLS es defensa en profundidad: **no** sustituye el filtrado por organización en las consultas ni RBAC.
+- Claves principales UUID v7 (VD-027). PostgreSQL 17 no trae `uuidv7()`: usar el mecanismo que se documente en P-15.
+- `TIMESTAMPTZ` para instantes; `JSONB` solo para metadatos/configuración; estados como `VARCHAR` + `CHECK` o catálogo.
+- Crear **solo** las tablas que necesita la historia en curso; el catálogo de 99 tablas de `docs/database/` es una visión, no un requisito.
+
+## 7. Migraciones de base de datos
+
+- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V2__descripcion.sql`**; no usar `V001__…` (choca con `V1__bootstrap.sql`).
+- Migraciones inmutables una vez aplicadas en entornos compartidos; corregir con una migración nueva.
+- Seeds de catálogos estables (roles, permisos) mediante migraciones versionadas e idempotentes.
+- Nunca `ddl-auto=update`; Hibernate como mucho valida el esquema.
+- Probar cada migración desde BD vacía con Testcontainers; incluir pruebas de restricciones y de RLS con el rol de aplicación.
+- Cambios incompatibles con expand–migrate–contract ([`docs/database/MIGRATION_STRATEGY.md`](docs/database/MIGRATION_STRATEGY.md)).
+
+## 8. Seguridad: requisitos no negociables
 
 - Autenticar y autorizar **en el backend** cada operación sobre recursos empresariales.
-- Validar membresía activa y rol en la **organización solicitada**; no confiar en un ID aportado por el frontend.
+- Validar membresía activa, rol y permiso en la **organización solicitada**; no confiar en un ID aportado por el frontend.
 - Filtrar por organización **y recurso autorizado** en lecturas, escrituras, descargas y consultas.
-- Una cuenta puede ser ADMIN en una empresa, AGENT en otra y CUSTOMER en una tercera; no trasladar permisos.
+- Una cuenta puede ser `OWNER` en una empresa, `AGENT` en otra y `CUSTOMER` en una tercera; no trasladar permisos. Los roles de plataforma no conceden acceso a datos de organizaciones.
 - Los clientes acceden solo a sus propios tickets y comentarios públicos; nunca a notas internas.
 - Verificar que el agente asignado pertenece a la organización del ticket.
 - No exponer archivos mediante rutas directas sin verificar acceso.
-- RAG: restringir recuperación por `organization_id` y visibilidad antes de construir el contexto del modelo; documentos ajenos no deben entrar al prompt.
-- Tratar PDFs, correos y contenido recuperado como entrada no confiable (validar tipo/tamaño, evitar inyección de instrucciones, no exfiltrar secretos).
-- No registrar contraseñas, tokens, secretos, cuerpos sensibles ni documentos privados en logs. Nunca subir secretos reales al repositorio.
+- RAG: restringir recuperación por `organization_id` y visibilidad **antes** de construir el contexto del modelo.
+- Tratar PDFs, correos y contenido recuperado como entrada no confiable (tipo/tamaño, inyección de instrucciones, exfiltración).
+- Auditar acciones relevantes (VD-029) sin registrar contraseñas, tokens, secretos ni datos sensibles. Nunca subir secretos reales al repositorio (`.env` está ignorado; solo `.env.example`).
 - Webhooks de correo: verificar autenticidad, pertenencia a organización e idempotencia.
 
 Si una petición pone en peligro el aislamiento multiempresa, **no la implementes de forma insegura**. Explica el riesgo y ofrece el cambio mínimo seguro.
 
-## 5. Forma de trabajar por tarea
+## 9. Pruebas automatizadas
 
-Para cada solicitud o historia del sprint:
+- Backend: `cd backend && .\mvnw.cmd test` (Windows) o `./mvnw test`. Requiere Docker en marcha (Testcontainers).
+- Frontend: `cd frontend && npm run build` y `npm test -- --watch=false`.
+- Reglas de negocio con pruebas unitarias; accesos multiempresa y permisos con **pruebas negativas** (usuarios y organizaciones ajenos).
+- RLS probado con el rol de aplicación: otra organización, contexto ausente y contexto que no se filtra a otra transacción.
+- No afirmes que algo está probado si no ejecutaste la comprobación; si no puede ejecutarse, informa el motivo exacto y cómo ejecutarla.
 
-1. **Inspecciona el estado real:** archivos, ramas, tests, configuración, migraciones y cambios existentes. No sobreescribas trabajo ajeno.
-2. **Define el objetivo:** cita el identificador del sprint/historia si existe; explica criterios de aceptación y dependencias.
-3. **Propón un plan pequeño:** enumera archivos a cambiar y decisiones necesarias; evita refactors no relacionados.
-4. **Implementa por cortes verticales:** un comportamiento funcional verificable de backend a pruebas, y frontend mínimo cuando aplique.
-5. **Prueba lo cambiado:** unidades, integración, seguridad multiempresa y arquitectura según corresponda.
-6. **Documenta solo lo necesario:** actualizar contratos, migraciones, ADR o progreso si el cambio lo requiere.
-7. **Entrega resumen reproducible:** cambios, comandos ejecutados, resultados reales, bloqueos, limitaciones y próximo paso.
+## 10. Convenciones de implementación
 
-Si una decisión técnica sigue **PENDIENTE**, pregunta por ella solo si bloquea de verdad el avance; de lo contrario, realiza la mínima implementación reversible, etiquétala como provisional y documenta la hipótesis.
+- Código, clases, paquetes y API en **inglés**; documentación de producto y explicaciones al responsable en **español**.
+- Paquetes `com.vernudesk.<módulo>`; tablas y columnas en `snake_case` dentro del esquema de su módulo; códigos de rol y permiso en mayúsculas (`OWNER`) y `resource:action`.
+- Primero la solución directa y segura; abstraer al aparecer un segundo caso real.
+- Configuración por variables de entorno para secretos y direcciones; documentar solo valores de desarrollo **no sensibles**.
+- No introducir librerías, servicios externos, patrones o capas sin necesidad concreta. No cambiar de framework ni convertir el proyecto en microservicios.
 
-Evita introducir nuevas librerías, servicios externos, patrones o capas sin una necesidad concreta. No cambiar de framework ni convertir el proyecto en microservicios.
+## 11. Forma de trabajar por tarea
 
-## 6. Calidad y pruebas
+1. **Inspecciona el estado real:** archivos, Git, tests, configuración y migraciones. No sobrescribas trabajo ajeno.
+2. **Define el objetivo:** cita la historia del sprint y sus criterios de aceptación.
+3. **Propón un plan pequeño:** archivos a cambiar y decisiones necesarias; evita refactors no relacionados.
+4. **Implementa por cortes verticales** verificables.
+5. **Prueba lo cambiado** (unidades, integración, multiempresa, RLS y arquitectura según corresponda).
+6. **Documenta lo necesario** (sección 12).
+7. **Entrega un resumen reproducible** (sección 14).
 
-**Definition of Done por historia:**
+## 12. Documentación obligatoria y actualización de decisiones y sprints
+
+- **Al terminar una sesión:** actualizar en `CURRENT_SPRINT.md` el estado de las historias (solo con evidencia), el registro (fecha, trabajo, verificación real, siguiente acción), los bloqueos y la siguiente acción única.
+- **Al cambiar una decisión:** añadir una entrada nueva en `docs/VERNUDESK_DECISIONES_TECNICAS.md` con el siguiente identificador libre `VD-NNN` (fecha, contexto, decisión, justificación, consecuencias) y marcar la anterior como **SUSTITUIDA** sin borrar su texto. Nunca convertir una recomendación o propuesta en decisión sin la aprobación del responsable.
+- **Decisiones de alcance arquitectónico** (seguridad, persistencia, módulos, autenticación, proveedores): crear un ADR en `docs/adr/NNNN-titulo.md` usando la plantilla del registro de decisiones.
+- **Al cambiar la planificación:** actualizar `docs/VERNUDESK_SPRINTS.md` y mantener `CURRENT_SPRINT.md` sincronizado. No modificar el alcance de sprints cerrados; al cerrar un sprint, registrar el cierre (plantilla de la sección 7 de los sprints) y crear el nuevo `CURRENT_SPRINT.md`.
+- **Al cambiar comandos, variables o arranque:** actualizar `README.md` y `docs/ARRANQUE_LOCAL.md`.
+- **Al cambiar persistencia:** documentar la migración y, si se desvía del diseño de `docs/database/`, explicar por qué.
+
+## 13. Definition of Done por historia
 
 - [ ] El caso de uso funciona y cumple los criterios de aceptación.
-- [ ] Compila y las pruebas pertinentes pasan, con comandos/resultados reportados.
-- [ ] Nuevas reglas de negocio tienen pruebas unitarias relevantes.
-- [ ] Acceso multiempresa y permisos tienen pruebas negativas (usuarios y organizaciones ajenos).
-- [ ] Cambios de persistencia incluyen migración Flyway versionada, reversible cuando sea viable, y prueba desde BD vacía.
-- [ ] Los cambios entre módulos respetan interfaces y verificación de Spring Modulith.
-- [ ] Si cambió Angular, se verificaron las rutas y la compilación/pruebas frontend disponibles; autorización sensible comprobada en el backend.
-- [ ] Contratos HTTP, errores y validaciones están documentados cuando cambian.
-- [ ] No se añadieron secretos ni se amplió el alcance aprobado.
+- [ ] Compila y las pruebas pertinentes pasan, con comandos y resultados reportados.
+- [ ] Nuevas reglas de negocio con pruebas unitarias relevantes.
+- [ ] Acceso multiempresa y permisos con pruebas negativas.
+- [ ] Persistencia: migración Flyway versionada, RLS en tablas empresariales y prueba desde BD vacía.
+- [ ] Los cambios entre módulos respetan interfaces y la verificación de Spring Modulith.
+- [ ] Si cambió Angular: rutas, build y pruebas verificadas; autorización sensible comprobada en el backend.
+- [ ] Contratos HTTP, errores y validaciones documentados cuando cambian.
+- [ ] Sin secretos añadidos ni alcance ampliado.
 
-**No afirmes que algo está probado o funcionando si no ejecutaste sus comprobaciones.** Cuando una prueba no pueda ejecutarse, informa el motivo exacto y cómo ejecutarla manualmente.
-
-## 7. Convenciones de implementación
-
-- Código y nombres de clases/paquetes/API en **inglés**; documentación de producto y explicaciones al responsable preferentemente en **español**.
-- Usar nombres de dominio claros y DTOs para los límites HTTP y de módulo; no exponer directamente entidades JPA como respuestas públicas.
-- Aplicar validación de entrada y respuestas de error consistentes; no devolver trazas internas al cliente.
-- Las migraciones se versionan y no se editan retroactivamente si ya fueron aplicadas en entornos compartidos.
-- Mantener controlada la complejidad: primero solución directa y segura; abstraer al aparecer un segundo caso real.
-- Preferir configuración por variables de entorno para secretos y direcciones; documentar valores de desarrollo **no sensibles**.
-- Evitar archivos masivos, funciones con muchas responsabilidades y duplicación entre módulos.
-
-## 8. Contrato de entrega para el agente
+## 14. Contrato de entrega para el agente
 
 Al finalizar cada tarea, responde con este formato breve:
 
@@ -137,20 +180,16 @@ Al finalizar cada tarea, responde con este formato breve:
 
 Si solo estás diseñando, separa expresamente **propuesta** de **implementación** y no marques historias completadas.
 
-## 9. Ruta recomendada
+## 15. Ruta del proyecto
 
-Seguir el plan de `docs/VERNUDESK_SPRINTS.md`:
+| Sprint | Contenido | Estado |
+|---|---|---|
+| 0 | Proyecto Spring, modularidad, PostgreSQL, Flyway, tests, arranque | Completado (2026-12-01) |
+| 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | Planificado (activo) |
+| 2 | Tickets, comentarios, asignación y adjuntos | Planificado |
+| 3 | Artículos, PDF, permisos e indexación | Planificado |
+| 4 | RAG de agentes/clientes y fuentes | Planificado |
+| 5 | Entrada de email, notificaciones y dashboard mínimo | Planificado |
+| 6 | Endurecimiento, pruebas integrales, despliegue y demo | Planificado |
 
-- **Sprint 0:** proyecto Spring, modularidad, PostgreSQL, Flyway, tests, documentación de arranque.
-- **Sprint 1:** identidad, organizaciones, invitaciones y autorización.
-- **Sprint 2:** tickets, comentarios, asignación y adjuntos.
-- **Sprint 3:** artículos, PDF, permisos e indexación.
-- **Sprint 4:** RAG de agentes/clientes y fuentes.
-- **Sprint 5:** entrada de email, notificaciones y dashboard mínimo.
-- **Sprint 6:** endurecimiento, pruebas integrales, despliegue y demo.
-
-No adelantar integraciones complejas de sprints futuros sin una dependencia real. Los sprints son un plan adaptable, no autorización para implementar todo de una vez.
-
-## 10. Primera instrucción útil al iniciar el repositorio
-
-> Lee `AGENTS.md`, `CURRENT_SPRINT.md`, `docs/VERNUDESK_CONTEXT.md`, `docs/VERNUDESK_DECISIONES_TECNICAS.md` y `docs/VERNUDESK_SPRINTS.md`. Inspecciona el repositorio y determina el estado real del Sprint 0. Propón el próximo cambio mínimo con los archivos afectados y las pruebas esperadas. No implementes funcionalidades de otros sprints ni asumas decisiones pendientes.
+No adelantar integraciones de sprints futuros sin una dependencia real. Los sprints son un plan adaptable, no autorización para implementar todo de una vez. La siguiente acción concreta está siempre en `CURRENT_SPRINT.md`.

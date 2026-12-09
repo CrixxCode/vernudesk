@@ -1,11 +1,24 @@
 # VernuDesk — Contexto maestro del proyecto
 
 > **Documento de referencia para un agente de IA de desarrollo**  
-> **Versión:** 0.2 · **Fecha de referencia:** 30 de noviembre de 2026  
-> **Estado:** Diseño concluido en sus fundamentos; aplicaciones base inicializadas el 2026-12-01. Ver `CURRENT_SPRINT.md` para la implementación efectiva.
+> **Versión:** 0.3 · **Fecha de referencia:** 9 de diciembre de 2026  
+> **Estado:** Sprint 0 completado (2026-12-01); Sprint 1 planificado. Ver [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) para la implementación efectiva.
 > **Nombre del producto:** VernuDesk (**provisional**, no confirmado para uso comercial)
-> **Documentación:** `docs/VERNUDESK_CONTEXT.md`; consultar también `docs/VERNUDESK_DECISIONES_TECNICAS.md`, `docs/VERNUDESK_SPRINTS.md` y el `CURRENT_SPRINT.md` de la raíz.  
-> **Actualización v0.2:** frontend **Angular + TypeScript** confirmado por el responsable del proyecto; reemplaza React + TypeScript. Backend, módulos, seguridad y alcance del MVP se mantienen.
+> **Documentación:** `docs/VERNUDESK_CONTEXT.md`; consultar también [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md) (registro oficial de decisiones), [`VERNUDESK_SPRINTS.md`](./VERNUDESK_SPRINTS.md), el diseño de datos [`database/`](./database/README.md) y el `CURRENT_SPRINT.md` de la raíz.  
+> **Actualización v0.2:** frontend **Angular + TypeScript** confirmado por el responsable del proyecto; reemplaza React + TypeScript.  
+> **Actualización v0.3:** roles con Propietario, RBAC por ámbito y roles de plataforma, nueve módulos de dominio, RLS, esquemas por dominio, UUID v7, procesamiento asíncrono fiable, auditoría, diseño de datos v1.0 como referencia y Application Shell (VD-021 a VD-031). El alcance funcional del MVP **no** se amplía mientras no se resuelva el pendiente P-11.
+
+## Estado actual del proyecto (09-12-2026)
+
+| Área | Implementado | En progreso | Planificado / pendiente |
+|---|---|---|---|
+| Backend | Spring Boot 4.2.0 (Java 21), Spring Modulith 2.2.0 con seis paquetes de módulo vacíos y verificación de límites; Actuator `/actuator/health` | — | Identidad, organizaciones, RBAC, autenticación (Sprint 1); módulos `audit`, `governance`, `storage` |
+| Base de datos | PostgreSQL 17.12 en Docker Compose; Flyway con `V1__bootstrap.sql` (sin tablas de negocio); prueba con Testcontainers | — | Esquemas por dominio, roles de BD, RLS y UUID v7 (`VD-S1-08`); pgvector (Sprint 3) |
+| Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-07`); Application Shell (`VD-S1-10`) |
+| Seguridad | — | — | Spring Security, RBAC, contexto de organización, RLS (Sprint 1) |
+| Documentación | Contexto, decisiones, sprints, ADR-0001/0002, arranque local, marca, diseño de datos v1.0 | — | ADR de autenticación web, RLS/RBAC; matriz de permisos |
+
+Ninguna funcionalidad de negocio está implementada todavía.
 
 ## 0. Instrucciones para el agente
 
@@ -23,7 +36,9 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 
 ## 1. Visión del producto
 
-**[DECIDIDO]** VernuDesk es una **plataforma SaaS B2B multiempresa de gestión de soporte y solicitudes**, que centraliza tickets provenientes de un portal web y correo electrónico. Cada organización dispone de sus clientes, agentes, tickets y base de conocimientos aislados. Incluye un asistente de inteligencia artificial con **RAG** (Retrieval-Augmented Generation) para agentes y clientes, que responde sobre la documentación autorizada de esa organización.
+**[DECIDIDO]** VernuDesk es una **plataforma SaaS B2B multiempresa (multitenant) de Helpdesk**, que centraliza tickets provenientes de un portal web y correo electrónico. Cada organización dispone de sus clientes, agentes, tickets y base de conocimientos aislados. El diseño de datos v1.0 contempla además equipos de soporte y empresas externas de clientes; su inclusión en el MVP está **[PENDIENTE]** (P-11).
+
+**Problema que resuelve:** las organizaciones reciben solicitudes por varios canales sin un lugar común para registrarlas, asignarlas, resolverlas y reutilizar el conocimiento; VernuDesk las centraliza por organización y apoya a clientes y agentes con respuestas basadas en documentación autorizada. Incluye un asistente de inteligencia artificial con **RAG** (Retrieval-Augmented Generation) para agentes y clientes, que responde sobre la documentación autorizada de esa organización.
 
 **Funcionalidad central en una palabra:** **soporte**.
 
@@ -53,15 +68,18 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 - **[DECIDIDO]** Un único correo y una sola cuenta pueden usarse, por ejemplo, como agente en Empresa A y cliente en Empresa B.
 - **[DECIDIDO]** Las organizaciones comparten infraestructura y base de datos, **pero no deben compartir información empresarial**.
 
-### Roles por organización
+### Roles por organización — [DECIDIDO] (VD-021)
 
-- **Administrador:** gestiona membresías e invitaciones, tickets y base de conocimientos de su organización.
-- **Agente:** atiende tickets, asigna solicitudes, comenta, modifica estados/prioridades y consulta IA/documentos autorizados.
-- **Cliente:** crea tickets, ve y comenta únicamente **sus propios tickets**, y utiliza el asistente de autoservicio.
+- **Propietario (`OWNER`):** responsable último de la organización; **uno solo activo por organización**. Tiene las capacidades del administrador.
+- **Administrador (`ADMIN`):** gestiona membresías e invitaciones, tickets y base de conocimientos de su organización.
+- **Agente (`AGENT`):** atiende tickets, asigna solicitudes, comenta, modifica estados/prioridades y consulta IA/documentos autorizados.
+- **Cliente (`CUSTOMER`):** crea tickets, ve y comenta únicamente **sus propios tickets**, y utiliza el asistente de autoservicio.
 
-**[DECIDIDO]** Una membresía tiene **un solo rol** en el MVP. No se implementan roles personalizados ni permisos configurables por empresa.
+**[DECIDIDO]** Una membresía tiene **un solo rol** en el MVP. Los roles son predefinidos; no se implementan roles personalizados ni permisos configurables por empresa.
 
-**[RECOMENDADO]** Existirá un **operador de plataforma** para el alta de organizaciones; este operador **no** debe tener acceso automático al contenido privado de tickets y documentos. El flujo concreto para provisionar nuevas organizaciones está **[PENDIENTE]**.
+**[DECIDIDO] RBAC (VD-022):** catálogo de roles y permisos (`resource:action`) separado por ámbito `PLATFORM` u `ORGANIZATION`. La matriz exacta de permisos está **[PENDIENTE]** (P-13).
+
+**[DECIDIDO] Roles de plataforma (VD-023):** el **operador de plataforma** tiene roles globales independientes de las membresías; crea organizaciones e invita a su primer propietario o administrador, pero **no** tiene acceso automático al contenido privado de tickets y documentos. El mecanismo concreto de alta (seed, CLI o administración interna) está **[PENDIENTE]** (P-5).
 
 ### Altas e invitaciones
 
@@ -73,6 +91,8 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 ---
 
 ## 3. Alcance funcional del MVP
+
+> **Conflicto abierto (P-11):** el diseño de datos v1.0 ([`database/`](./database/README.md)) describe una visión más amplia (equipos, tipos y categorías de ticket, prioridad urgente, visibilidad por equipo, conversaciones IA persistentes, gobierno de datos, etc.). Hasta que el responsable confirme qué entra en el MVP, rige el alcance de esta sección.
 
 ### 3.1 Gestión de tickets — [DECIDIDO]
 
@@ -136,31 +156,35 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 - **[DECIDIDO] Monolito modular**: una aplicación backend Spring Boot desplegada como **una unidad**.
 - **[DECIDIDO]** Spring Modulith para definir, documentar y probar límites entre módulos.
 - **[DECIDIDO]** Organización **package-by-feature** y contratos públicos para comunicación entre módulos.
-- **[DECIDIDO]** Una base de datos PostgreSQL compartida, con esquema lógico compartido y recursos empresariales identificados por `organization_id`.
+- **[DECIDIDO]** Una base de datos PostgreSQL compartida, con **un esquema por dominio** (VD-026) y recursos empresariales identificados por `organization_id`.
+- **[DECIDIDO]** **Row-Level Security** en las tablas empresariales como defensa en profundidad, con contexto de organización por transacción y un rol de aplicación sin `SUPERUSER`/`BYPASSRLS` (VD-025).
+- **[DECIDIDO]** **UUID v7** para las entidades principales y claves compuestas `(organization_id, id)` en relaciones dentro de una organización (VD-027).
 - **[RECOMENDADO]** Cada módulo es propietario de sus entidades, repositorios y tablas; otros módulos acceden mediante interfaces públicas y eventos, no mediante repositorios ajenos.
-- **[RECOMENDADO]** Procesamiento asíncrono inicialmente en el mismo despliegue usando eventos y mecanismos persistentes para tareas críticas. No desplegar workers separados por defecto.
+- **[DECIDIDO]** Procesamiento asíncrono en el mismo despliegue con persistencia, reintentos, idempotencia y Transactional Outbox (VD-028). No desplegar workers separados ni brokers por defecto.
+- **[DECIDIDO]** Auditoría append-only de las acciones relevantes (VD-029).
 
 ### Stack elegido
 
-| Componente | Selección | Estado |
-|---|---|---|
-| Lenguaje backend | Java 21 LTS | DECIDIDO |
-| Backend | Spring Boot 4.2.0 | DECIDIDO como versión objetivo inicial |
-| Arquitectura modular | Spring Modulith 2.2.x | DECIDIDO |
-| IA/RAG | Spring AI 2.1.0 | DECIDIDO |
-| API | Spring Web MVC / REST | RECOMENDADO |
-| Seguridad | Spring Security | DECIDIDO |
-| Persistencia | Spring Data JPA / Hibernate | RECOMENDADO |
-| Migraciones | Flyway | RECOMENDADO |
-| Base de datos | PostgreSQL | DECIDIDO |
-| Búsqueda vectorial | pgvector | DECIDIDO |
-| Frontend | Angular + TypeScript | DECIDIDO (30-11-2026) |
-| Compilación | Maven | RECOMENDADO |
-| Contenedores locales | Docker Compose | RECOMENDADO |
-| Pruebas | JUnit, Spring Security Test, Testcontainers, Spring Modulith Test | RECOMENDADO |
-| Observabilidad | Spring Boot Actuator + Micrometer | RECOMENDADO |
-| Archivos | Objeto privado compatible con S3 | RECOMENDADO |
-| Envío/recepción de correo | Proveedor externo por definir | PENDIENTE |
+| Componente | Selección | Estado | En el código |
+|---|---|---|---|
+| Lenguaje backend | Java 21 LTS | DECIDIDO | Sí (`java.version` 21) |
+| Backend | Spring Boot 4.2.0 | DECIDIDO | Sí |
+| Arquitectura modular | Spring Modulith 2.2.x | DECIDIDO | Sí (2.2.0) |
+| IA/RAG | Spring AI 2.1.0 | DECIDIDO | No (Sprint 4) |
+| API | Spring Web MVC / REST | RECOMENDADO | Starter presente; sin endpoints de negocio |
+| Seguridad | Spring Security + RBAC + RLS | DECIDIDO | No (Sprint 1) |
+| Persistencia | Spring Data JPA / Hibernate | RECOMENDADO | No; hoy `spring-boot-starter-jdbc` |
+| Migraciones | Flyway | RECOMENDADO | Sí (`V1__bootstrap.sql`) |
+| Base de datos | PostgreSQL con esquemas por dominio y RLS | DECIDIDO | PostgreSQL 17.12; sin esquemas ni RLS todavía |
+| Identificadores | UUID v7 | DECIDIDO | No (P-15) |
+| Búsqueda vectorial | pgvector | DECIDIDO | No instalado (Sprint 3) |
+| Frontend | Angular + TypeScript | DECIDIDO (30-11-2026) | Sí (Angular 22.3.0, Node 24.20.0) |
+| Compilación | Maven | RECOMENDADO | Sí (Maven Wrapper) |
+| Contenedores locales | Docker Compose | RECOMENDADO | Sí (`compose.yaml`) |
+| Pruebas | JUnit, Spring Security Test, Testcontainers, Spring Modulith Test; Vitest en Angular | RECOMENDADO | JUnit, Testcontainers, Modulith Test y Vitest presentes |
+| Observabilidad | Spring Boot Actuator + Micrometer | RECOMENDADO | Actuator (salud) |
+| Archivos | Objeto privado compatible con S3 | RECOMENDADO | No (P-4) |
+| Envío/recepción de correo | Proveedor externo por definir | PENDIENTE | No (P-3) |
 
 ### Diseño del frontend Angular
 
@@ -168,8 +192,9 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 - **[RECOMENDADO]** Una sola aplicación Angular con rutas y áreas funcionales diferenciadas por rol y organización, sin crear frontends desplegables separados para clientes y agentes.
 - **[RECOMENDADO]** Usar componentes *standalone*, Angular Router, `HttpClient`, formularios reactivos y organización por funcionalidades (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`). Son convenciones sugeridas, no decisiones irrevocables.
 - El frontend gestiona experiencia de usuario, estados de carga y errores, pero **nunca decide permisos**: cada acceso empresarial se valida de nuevo en Spring Boot.
-- **[PENDIENTE]** Versión concreta de Angular/Node, biblioteca de componentes, estrategia de estado y configuración final de autenticación web. Comprobar requisitos oficiales y compatibilidad antes de crear `frontend/`.
-- **Planificación:** el Sprint 0 continúa centrado en el backend; el esqueleto Angular y las primeras vistas mínimas se desarrollan cuando las historias del Sprint 1 lo necesiten. No adelantar UI completa.
+- **[DECIDIDO] Application Shell (VD-031):** alternativa visual **D**, **sidebar colapsable**, experiencia **adaptada al rol** del usuario en la organización activa y **asistente IA como panel lateral bajo demanda**. La descripción gráfica de la alternativa D aún no está en el repositorio (P-17). No implementado.
+- **[DECIDIDO]** Angular 22.3.0 con Node 24.20.0 (ADR-0002). **[PENDIENTE]** biblioteca de componentes, estrategia de estado y configuración final de autenticación web (P-1, P-8).
+- **Estado:** existe solo el esqueleto Angular; las primeras vistas (login, organización, invitación, shell) corresponden al Sprint 1. No adelantar UI completa. Identidad visual en [`BRAND_GUIDELINES.md`](./BRAND_GUIDELINES.md) (propuesta pendiente de aprobación final).
 
 **Nota de compatibilidad (24-11-2026):** Spring Boot 4.2.0 y Spring AI 2.1.0 fueron publicados oficialmente en noviembre de 2026; Spring AI 2.1 se basa en Spring Boot 4.2. Spring Modulith 2.2 también se alinea con Spring Boot 4.2. Al generar el proyecto, verificar coordenadas concretas, BOM y starters en documentación oficial y ejecutar una prueba de arranque antes de incorporar más dependencias.
 
@@ -208,7 +233,12 @@ Los nombres indicados a continuación se utilizan como **límites de dominio**, 
 | `tickets` | Tickets, comentarios, adjuntos, indicadores básicos | Casos de uso, lecturas autorizadas y eventos de tickets |
 | `knowledge` | Artículos, PDFs, documentos y fragmentos | Recuperación documental autorizada |
 | `assistant` | Orquestación RAG, prompts y generación de respuestas | Consulta del asistente con contexto seguro |
-| `communications` | Ingreso de emails y notificaciones | Adaptadores de correo y consumidores de eventos |
+| `communications` | Ingreso de emails, notificaciones y outbox | Adaptadores de correo y consumidores de eventos |
+| `audit` | Auditoría transversal append-only | Registro de acciones relevantes |
+| `governance` | Retención, privacidad, eliminación y exportación | Solicitudes y procesos de gobierno de datos |
+| `storage` | Metadatos de objetos privados | Registro y acceso autorizado a objetos |
+
+**[DECIDIDO] (VD-024):** nueve módulos. **Implementados como paquetes vacíos:** los seis primeros. `audit`, `governance` y `storage` se crearán con su primera historia; su planificación y alcance MVP están pendientes (P-11, P-14, P-16). La ubicación de las tablas RBAC está pendiente (P-12).
 
 ### Dependencias recomendadas (sin ciclos)
 
@@ -220,45 +250,51 @@ assistant     -> organizations, knowledge
 communications-> organizations, tickets
 ```
 
+Así están declaradas hoy en los `package-info.java`. Las dependencias de `audit`, `governance` y `storage` están **[PENDIENTES]** (P-14).
+
 - Comunicación **síncrona** mediante servicios/contratos públicos cuando se necesita una respuesta inmediata (ej. validar membresía).
 - Comunicación **por eventos** cuando una acción completada debe provocar efectos secundarios (ej. `TicketCreated` -> notificación).
 - Los eventos deben contener identificadores mínimos y datos no sensibles cuando sea posible. Los consumidores deben ser idempotentes.
 - Evitar que `tickets` dependa del proveedor de correo o de un proveedor de IA.
 
-### Organización sugerida del repositorio
+### Estructura real del repositorio (09-12-2026)
 
 ```text
 vernudesk/
-├── backend/
+├── backend/                        # Spring Boot 4.2.0, Maven Wrapper
 │   ├── pom.xml
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/vernudesk/
 │       │   │   ├── VernuDeskApplication.java
-│       │   │   ├── identity/
+│       │   │   ├── identity/        # package-info.java + internal/
 │       │   │   ├── organizations/
 │       │   │   ├── tickets/
 │       │   │   ├── knowledge/
 │       │   │   ├── assistant/
 │       │   │   └── communications/
 │       │   └── resources/
-│       │       ├── application.yml
-│       │       └── db/migration/
-│       └── test/
-├── frontend/
+│       │       ├── application.properties
+│       │       ├── application-local.properties
+│       │       └── db/migration/V1__bootstrap.sql
+│       └── test/                    # ApplicationModulesTests, PostgreSqlIntegrationTests, VernuDeskApplicationTests
+├── frontend/                       # Angular 22.3.0 (src/app, public/brand, src/styles)
 ├── docs/
 │   ├── VERNUDESK_CONTEXT.md
 │   ├── VERNUDESK_DECISIONES_TECNICAS.md
 │   ├── VERNUDESK_SPRINTS.md
-│   ├── architecture/
-│   └── adr/
-│       └── 0001-adopcion-angular.md
-├── .github/
+│   ├── SPRINT_0_CIERRE.md
+│   ├── ARRANQUE_LOCAL.md
+│   ├── BRAND_GUIDELINES.md, BRAND_CONTRAST.md, brand-tokens.json
+│   ├── adr/                         # 0001-adopcion-angular, 0002-inicializacion-de-aplicaciones
+│   └── database/                    # diseño de datos v1.0 (aún sin versionar en Git)
+├── .github/                         # solo .gitkeep; sin CI configurado
+├── .env.example
 ├── .gitignore
 ├── AGENTS.md
 ├── CURRENT_SPRINT.md
 ├── README.md
-└── compose.yaml                # A crear durante Sprint 0
+└── compose.yaml
 ```
 
 Estructura sugerida para un módulo:
@@ -286,9 +322,12 @@ tickets/
 ### Identidad y organización
 
 - `User`: cuenta global; email normalizado y único, credenciales y estado.
-- `Organization`: empresa, nombre, estado.
-- `OrganizationMembership`: `user_id`, `organization_id`, rol, estado; unicidad `(user_id, organization_id)`.
-- `OrganizationInvitation`: organización, email de invitado, rol, hash/token seguro, expiración, estado.
+- `Organization`: empresa, slug, nombre, estado (el diseño de datos propone `PENDING`, `ACTIVE`, `SUSPENDED`, `ARCHIVED`, `PENDING_DELETION`).
+- `OrganizationMembership`: `user_id`, `organization_id`, rol, estado; unicidad `(user_id, organization_id)`; un solo `OWNER` activo por organización.
+- `OrganizationInvitation`: organización, email de invitado, rol, hash del token seguro, expiración, estado.
+- Catálogo RBAC (VD-022/VD-023): roles y permisos por ámbito, relación rol–permiso y asignaciones de roles de plataforma.
+
+Referencia detallada de columnas y restricciones: [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) y [`database/modules/`](./database/modules/). Solo se implementan las tablas que requiere cada historia.
 
 ### Tickets
 
@@ -309,8 +348,8 @@ tickets/
 
 ### Reglas de integridad
 
-1. Usar identificadores UUID como opción preferida.
-2. Todo recurso empresarial tiene un vínculo inequívoco con su `organization_id`.
+1. Usar UUID v7 en las entidades principales (VD-027).
+2. Todo recurso empresarial tiene un vínculo inequívoco con su `organization_id` y una política RLS (VD-025).
 3. La membresía autora y la membresía asignada a un ticket pertenecen a su **misma organización**; validar también al cambiar la asignación.
 4. Aplicar claves foráneas e índices/constraints compuestos cuando permitan reforzar el aislamiento a nivel relacional.
 5. No exponer rutas internas de archivos ni URLs públicas permanentes como mecanismo de autorización.
@@ -328,6 +367,8 @@ tickets/
 - Resolver la organización de la solicitud a partir de un identificador recibido **que aún no es confiable**.
 - Verificar **membresía activa** y rol en esa organización.
 - Aplicar filtros por `organization_id` al cargar cada recurso y luego reglas particulares de propiedad/visibilidad.
+- Fijar el contexto RLS de la organización ya validada en cada transacción; RLS complementa, no sustituye, las comprobaciones anteriores. El rol de BD de la aplicación no puede tener `SUPERUSER` ni `BYPASSRLS`.
+- Los roles de plataforma no conceden acceso a datos privados de las organizaciones.
 - Para clientes, verificar además que el ticket sea **propio**.
 - Las autorizaciones se validan siempre en el **backend**, independientemente de lo que oculte la UI.
 - Un usuario no puede acceder a documentos, adjuntos, tickets, métricas ni embeddings de otra organización alterando IDs en la URL o el cuerpo.
@@ -390,11 +431,12 @@ POST   /api/organizations/{organizationId}/assistant/query
 - Crear los seis paquetes de módulos y prueba de modularidad.
 - Arranque local y ejecución de pruebas documentados.
 
-**Aceptación:** la aplicación arranca, conecta a PostgreSQL, aplica migraciones y la verificación de límites modulares pasa.
+**Aceptación:** la aplicación arranca, conecta a PostgreSQL, aplica migraciones y la verificación de límites modulares pasa. **Estado: COMPLETADO (Sprint 0, 2026-12-01).**
 
-### Hito 1 — Identidad y organizaciones
+### Hito 1 — Identidad y organizaciones (Sprint 1, planificado)
 
-- Cuentas globales, autenticación, membresías, roles, invitaciones.
+- Fundación de BD: esquemas por dominio, roles de BD, contexto de organización y RLS (`VD-S1-08`).
+- Cuentas globales, autenticación, membresías, roles (`OWNER`, `ADMIN`, `AGENT`, `CUSTOMER`), catálogo RBAC, roles de plataforma, invitaciones.
 - Autorización por contexto organizacional y pruebas de aislamiento.
 
 **Aceptación:** la misma cuenta pertenece a dos organizaciones con roles distintos y no accede a una tercera.
@@ -428,6 +470,7 @@ POST   /api/organizations/{organizationId}/assistant/query
 - Unitarias: reglas de estado, prioridad y permisos.
 - Integración: JPA y migraciones sobre PostgreSQL real con Testcontainers.
 - Seguridad: intentos de acceso cruzado entre organizaciones, acceso de clientes a tickets ajenos y RAG privado.
+- RLS: aislamiento entre organizaciones, ausencia de contexto y no filtración del contexto entre transacciones, siempre con el rol de aplicación.
 - Arquitectura: `ApplicationModules.of(VernuDeskApplication.class).verify()` y/o tests específicos de módulos.
 - Integración de correo: webhook repetido, remitente no autorizado, falla/reintento.
 - E2E: cliente → ticket → agente → resolución; cliente/agente → RAG con citas.
@@ -436,16 +479,15 @@ POST   /api/organizations/{organizationId}/assistant/query
 
 ## 10. Decisiones aún abiertas
 
-No presentarlas al usuario como si ya estuvieran resueltas:
+No presentarlas al usuario como si ya estuvieran resueltas. La lista oficial, con identificadores P-1 a P-17 y la historia a la que bloquea cada una, está en [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md#9-decisiones-abiertas-no-inventar-respuestas). Las más relevantes ahora:
 
-1. Proveedor de IA y de embeddings; presupuesto y límites por organización.
-2. Proveedor de correo, gestión exacta de bandejas por empresa y política para remitentes no invitados.
-3. Proveedor de storage de objetos y límites máximos para archivos.
-4. Modelo exacto de provisionamiento de organizaciones por el operador.
-5. Estrategia final de autenticación web (sesión recomendada, pendiente de ratificación técnica).
-6. Diseño físico de tablas, constraints, migraciones y DTOs.
-7. Estrategia de despliegue y dominio para la demo; el nombre comercial sigue provisional.
-8. Alcance exacto del historial de respuestas del asistente y nivel de telemetría aceptable.
+1. Estrategia final de autenticación web (P-1; sesión recomendada, pendiente de ratificación técnica).
+2. Alcance MVP del diseño de datos v1.0 frente al MVP vigente (P-11).
+3. Nombre/ubicación del esquema RBAC y matriz de permisos (P-12, P-13).
+4. Mecanismo de UUID v7 y versión de PostgreSQL/pgvector (P-15).
+5. Mecanismo de alta de organizaciones por el operador (P-5).
+6. Proveedores de IA/embeddings, correo y almacenamiento (P-2 a P-4); despliegue de la demo (P-9).
+7. Alcance exacto del historial de respuestas del asistente y nivel de telemetría aceptable (parte de P-11).
 
 Resolverlas cuando sean **bloqueantes para el siguiente hito**, no antes por perfeccionismo.
 
@@ -485,10 +527,12 @@ El proyecto debe seguir siendo **un monolito modular de un solo despliegue** mie
 
 ---
 
-## 12. Primer encargo sugerido al agente
+## 12. Encargo vigente sugerido al agente
 
-> **Hito 0.** Inspecciona el repositorio y crea, si aún no existe, el esqueleto de VernuDesk con Spring Boot 4.2, Java 21, Maven, Spring Modulith, Spring Security, PostgreSQL, Flyway y Docker Compose. Define los seis paquetes de módulos sin implementar funcionalidades fuera de este hito. Incluye un `README` reproducible, una primera migración segura y un test de límites modulares. Verifica que la aplicación arranca y que los tests pasan. Si alguna dependencia no es compatible, informa el hallazgo y propón el ajuste mínimo con referencias oficiales.
+> **Sprint 1 · VD-S1-08.** Lee `AGENTS.md`, `CURRENT_SPRINT.md`, este documento, el registro de decisiones y `docs/database/MULTI_TENANCY.md`. Inspecciona la configuración real de PostgreSQL, Flyway y Testcontainers. Propón el cambio mínimo para separar el rol de migraciones del rol de aplicación, crear los esquemas del Sprint 1, fijar el contexto de organización por transacción, decidir el mecanismo UUID v7 y demostrar RLS entre dos organizaciones con Testcontainers. No implementes historias posteriores ni asumas decisiones pendientes.
+
+(El encargo original del Hito 0 se completó en el Sprint 0; ver [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md).)
 
 ---
 
-**Regla final:** este documento describe el estado de **planificación** de VernuDesk. Los hitos no deben marcarse como implementados hasta revisar el repositorio, ejecutar los comandos y comprobar sus resultados.
+**Regla final:** este documento describe el contexto y las decisiones de VernuDesk. Los hitos no deben marcarse como implementados hasta revisar el repositorio, ejecutar los comandos y comprobar sus resultados.

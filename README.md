@@ -1,18 +1,69 @@
 # VernuDesk
 
-Base de desarrollo de VernuDesk: un backend Spring Boot y una aplicación Angular. El producto y su alcance se describen en [docs/VERNUDESK_CONTEXT.md](docs/VERNUDESK_CONTEXT.md). El [Sprint 0 está cerrado](docs/SPRINT_0_CIERRE.md); el trabajo vigente se registra en [CURRENT_SPRINT.md](CURRENT_SPRINT.md).
+VernuDesk es una plataforma SaaS de Helpdesk **multitenant** en desarrollo. Su propósito es que distintas organizaciones gestionen, en una misma plataforma y con sus datos aislados, sus solicitudes de soporte, clientes, agentes, tickets, base de conocimientos y asistentes de IA. Es principalmente un proyecto de aprendizaje y portafolio; el nombre es provisional.
 
-Para iniciar PostgreSQL, el backend y Angular en Windows, sigue la [guía de arranque local](docs/ARRANQUE_LOCAL.md).
+> **Estado actual (2026-12-09):** el [Sprint 0](docs/SPRINT_0_CIERRE.md) está completado: base técnica de backend, frontend, PostgreSQL y pruebas. El Sprint 1 (identidad, organizaciones y autorización) está planificado; seguimiento en [CURRENT_SPRINT.md](CURRENT_SPRINT.md). **Todavía no hay funcionalidades de negocio implementadas.**
 
-## Requisitos locales
+## Funcionalidades previstas del MVP
 
-- JDK 21 y Maven Wrapper (incluido en `backend/`). El proyecto compila para Java 21.
+Estas funcionalidades están aprobadas, pero **aún no implementadas**:
+
+- Organizaciones aisladas, con identidad global de usuario y membresías por organización (roles Propietario, Administrador, Agente y Cliente) y clientes por invitación.
+- Roles y permisos (RBAC) de organización y de plataforma.
+- Tickets desde portal web y correo entrante, con estados, prioridades, asignación, comentarios públicos/internos y adjuntos.
+- Notificaciones por correo; las respuestas se gestionan en el portal.
+- Base de conocimientos con artículos y PDF, con visibilidad interna o compartida con clientes.
+- Asistentes de IA con RAG para clientes y agentes, con fuentes citadas y acceso limitado a documentación autorizada.
+- Indicadores básicos de tickets y auditoría de acciones relevantes.
+
+El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONTEXT.md](docs/VERNUDESK_CONTEXT.md).
+
+## Stack tecnológico
+
+| Capa | Tecnología | Estado |
+|---|---|---|
+| Backend | Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
+| Frontend | Angular 22.3.0 + TypeScript | Implementado (esqueleto) |
+| Base de datos | PostgreSQL 17.12, Flyway | Implementado (sin tablas de negocio) |
+| Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
+| Seguridad | Spring Security, RBAC, Row-Level Security en PostgreSQL | Aprobado, no implementado |
+| IA | Spring AI con RAG sobre pgvector | Aprobado, no implementado |
+
+## Arquitectura
+
+- **Monolito modular**: una sola aplicación Spring Boot con módulos de dominio cuyos límites verifica Spring Modulith. Módulos aprobados: `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance` y `storage`. Hoy existen los seis primeros como paquetes vacíos.
+- **Multitenancy**: base PostgreSQL compartida con `organization_id`, esquemas por dominio, Row-Level Security y UUID v7 (aprobado; se implementa desde el Sprint 1).
+- **Frontend**: una sola aplicación Angular para todos los roles; la autorización siempre se valida en el backend.
+
+Detalle en [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md) y en el diseño de datos [docs/database/](docs/database/README.md).
+
+## Estructura del repositorio
+
+```text
+vernudesk/
+├── backend/          # Spring Boot (Maven Wrapper incluido)
+├── frontend/         # Aplicación Angular
+├── docs/             # Contexto, decisiones, sprints, ADR, diseño de datos, arranque local y marca
+├── .github/          # Reservado; todavía sin CI configurado
+├── compose.yaml      # PostgreSQL local
+├── .env.example      # Plantilla de variables locales (sin contraseña)
+├── AGENTS.md         # Instrucciones para agentes de IA
+└── CURRENT_SPRINT.md # Sprint activo
+```
+
+## Requisitos previos
+
+- JDK 21 (el proyecto compila para Java 21) y el Maven Wrapper incluido en `backend/`.
 - Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`) y npm.
-- Docker Engine con Docker Compose para PostgreSQL local.
+- Docker Engine con Docker Compose (PostgreSQL local y Testcontainers).
 
-## PostgreSQL local
+## Instalación y ejecución
 
-Desde la raíz del repositorio, crear un archivo local de variables y definir una contraseña propia en `DB_PASSWORD` (sin comillas):
+La guía paso a paso para Windows está en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md). Resumen:
+
+### PostgreSQL local
+
+Desde la raíz, crear un archivo local de variables y escribir una contraseña propia en `DB_PASSWORD` (sin comillas):
 
 ```powershell
 Copy-Item .env.example .env
@@ -20,11 +71,11 @@ Copy-Item .env.example .env
 docker compose up -d --wait
 ```
 
-Compose usa PostgreSQL 17.12 y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker. `.env` está excluido de Git; `.env.example` no contiene contraseña. La extensión pgvector se incorporará cuando se implemente la indexación RAG. Para detener la base sin borrar datos: `docker compose stop`. No usar `down -v` si se quieren conservar los datos.
+Compose usa PostgreSQL 17.12 y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker. `.env` está excluido de Git. Para detener la base sin borrar datos: `docker compose stop`. No usar `down -v` si se quieren conservar los datos.
 
-## Backend
+### Backend
 
-En PowerShell, desde la raíz, importar las variables de `.env` al proceso actual y arrancar el backend con el perfil `local`:
+En PowerShell, desde la raíz, importar las variables de `.env` al proceso y arrancar con el perfil `local`:
 
 ```powershell
 Get-Content .env | ForEach-Object {
@@ -48,17 +99,15 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica automáticamente `V1__bootstrap.sql`. Para comprobar su historial con los nombres de base y usuario predeterminados, desde la raíz:
+La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica `V1__bootstrap.sql`, que solo comprueba el mecanismo de migraciones. Para ver su historial con los valores predeterminados:
 
 ```powershell
 docker compose exec -T database psql -U vernudesk -d vernudesk -c 'SELECT version, description, success FROM flyway_schema_history'
 ```
 
-La migración inicial solo comprueba el mecanismo; no crea tablas de negocio. Para ejecutar `mvnw test` basta con Docker Engine en marcha: Testcontainers inicia un PostgreSQL efímero, por lo que los tests no necesitan Compose ni `.env`. Las pruebas de arranque usan el perfil `test` sin base de datos; `PostgreSqlIntegrationTests` comprueba Flyway sobre el contenedor nuevo.
+`mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero, sin Compose ni `.env`. El backend expone únicamente la salud técnica; no hay endpoints de negocio, tablas de negocio ni autenticación.
 
-El backend contiene seis módulos: `identity`, `organizations`, `tickets`, `knowledge`, `assistant` y `communications`. El paquete raíz de cada módulo es su API pública; `internal` reserva la implementación privada. Spring Modulith verifica los límites y las dependencias permitidas. Todavía no hay contratos ni endpoints de negocio, tablas de negocio ni autenticación.
-
-## Frontend
+### Frontend
 
 Desde `frontend/`:
 
@@ -67,11 +116,29 @@ npm ci
 npm start
 ```
 
-Abrir `http://localhost:4200/`. Para comprobar la base Angular:
+Abrir `http://localhost:4200/`. Para comprobar la aplicación:
 
 ```powershell
 npm run build
 npm test -- --watch=false
 ```
 
-La aplicación es una sola y todavía no consume la API. La estrategia de autenticación web sigue pendiente; por ello no se ha configurado un proxy, interceptor ni envío de credenciales.
+La aplicación todavía no consume la API. No hay proxy, interceptor ni envío de credenciales porque la estrategia de autenticación web está pendiente.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/VERNUDESK_CONTEXT.md](docs/VERNUDESK_CONTEXT.md) | Contexto del producto, alcance, arquitectura y estado |
+| [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md) | Registro oficial de decisiones y pendientes |
+| [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md) | Plan de sprints |
+| [CURRENT_SPRINT.md](CURRENT_SPRINT.md) | Sprint activo |
+| [docs/database/](docs/database/README.md) | Diseño de base de datos v1.0 (referencia) |
+| [docs/adr/](docs/adr/) | Decisiones arquitectónicas registradas |
+| [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md) | Arranque local paso a paso |
+| [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) | Identidad visual (propuesta) |
+| [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
+
+## Pendiente
+
+Autenticación web, proveedores de IA, correo y almacenamiento, despliegue de la demo y CI siguen sin decidir o sin configurar. La lista completa está en el [registro de decisiones](docs/VERNUDESK_DECISIONES_TECNICAS.md#9-decisiones-abiertas-no-inventar-respuestas).
