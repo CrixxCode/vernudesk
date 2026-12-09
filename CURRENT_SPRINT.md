@@ -1,7 +1,7 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01 completada)
+> **Estado:** EN CURSO (VD-S1-01, VD-S1-02 y VD-S1-05 completadas)
 > **Última actualización:** 2026-12-09
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
@@ -16,7 +16,7 @@
 - RBAC con catálogo de roles y permisos por ámbito `PLATFORM`/`ORGANIZATION` (VD-022); roles de plataforma independientes, sin acceso automático a datos privados (VD-023).
 - PostgreSQL compartido con esquemas por dominio, RLS en tablas empresariales y UUID v7 (VD-025 a VD-027). Referencia de modelo: [docs/database/](docs/database/README.md) (VD-030); solo se crean las tablas de este sprint.
 - La autorización se verifica en Spring Boot por identidad, organización, membresía activa, permiso y recurso; RLS es defensa en profundidad, no sustituto.
-- La estrategia de autenticación web sigue **pendiente** para VD-S1-05 (P-1). Sesión con cookie y CSRF es una recomendación, no una decisión ratificada.
+- Autenticación web: sesión de servidor con cookie y CSRF (VD-033, [ADR-0005](docs/adr/0005-autenticacion-web-con-sesion-y-csrf.md)); persistencia con Spring Data JPA (VD-032).
 - Application Shell aprobado (VD-031): alternativa D, sidebar colapsable, experiencia por rol y panel IA bajo demanda.
 
 **Fuera de este sprint salvo confirmación (P-11):** equipos, clientes y empresas externas, transferencia de propiedad, feature flags, perfiles extendidos, sesiones/dispositivos persistentes y módulo `audit` (P-16).
@@ -28,11 +28,11 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
 | `VD-S1-01` | P0 | BD, INFRA, BE | Fundación de BD: esquemas, rol de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de tenant por transacción, UUID v7 y prueba de RLS entre dos organizaciones | Sprint 0; P-15 | **Completado** (2026-12-09; ADR-0003) |
-| `VD-S1-02` | P0 | BD, BE | `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migración y restricciones; roles `OWNER/ADMIN/AGENT/CUSTOMER`; propietario único | VD-S1-01 ✔ | Pendiente; desbloqueada |
+| `VD-S1-02` | P0 | BD, BE | `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migración y restricciones; roles `OWNER/ADMIN/AGENT/CUSTOMER`; propietario único | VD-S1-01 ✔ | **Completado** (2026-12-09; ADR-0004, entidades JPA) |
 | `VD-S1-03` | P0 | BD, BE, DOC | Catálogo RBAC por ámbito, seeds de roles predefinidos y roles de plataforma | VD-S1-02; P-12, P-13 | Pendiente; bloqueada por P-12/P-13 |
 | `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02, VD-S1-03; P-5 | Pendiente |
-| `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02; P-1 | Pendiente; bloqueada por P-1 |
-| `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 | Pendiente |
+| `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
+| `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | Pendiente; desbloqueada |
 | `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01, VD-S1-03, VD-S1-05 | Pendiente |
 | `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02, VD-S1-07 | Pendiente |
 | `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05, VD-S1-06, VD-S1-08 | Pendiente; esqueleto Angular creado |
@@ -43,7 +43,9 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 ### Base de datos
 
 - ✔ `V2__database_foundation.sql` (VD-S1-01): esquemas `identity` y `organizations`, permisos por defecto del rol de aplicación, `public.uuid_generate_v7()` y `public.current_organization_id()`.
-- Migraciones siguientes desde `V3__…`; **no** usar `V001__…` (Flyway lo trataría como la versión de `V1__bootstrap.sql`).
+- ✔ `V3__identity_and_organizations.sql` (VD-S1-02): `identity.users`, `organizations.organizations`, `organization_memberships` e `organization_invitations` con restricciones, propietario único, RLS y contexto de usuario de solo lectura ([ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md)).
+- ✔ `V4__password_credentials.sql` (VD-S1-05): `identity.user_password_credentials`, solo hashes con prefijo de `DelegatingPasswordEncoder`.
+- Migraciones siguientes desde `V5__…`; **no** usar `V001__…` (Flyway lo trataría como la versión de `V1__bootstrap.sql`).
 - Esquema RBAC cuando se resuelva P-12 (`authorization` es palabra reservada); concederle permisos al rol de aplicación como en `V2`.
 - `UNIQUE (organization_id, id)` en entidades de organización; membresía única `(organization_id, user_id)`; correo global normalizado y único; `token_hash` de invitación único y como máximo una invitación pendiente por correo y organización.
 - Políticas RLS (`ENABLE` + `FORCE`) en tablas con `organization_id`; pruebas con el rol de aplicación.
@@ -52,7 +54,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 ### Backend
 
 - Entidades y repositorios dentro de `identity/internal` y `organizations/internal`; contratos públicos mínimos en el paquete raíz.
-- Incorporar las dependencias que las historias requieran (Spring Data JPA, Spring Security) verificando compatibilidad con Spring Boot 4.2.0; hoy el backend usa `spring-boot-starter-jdbc`.
+- ✔ Spring Data JPA (VD-032; Hibernate 7.4 solo valida el esquema), Spring Security 7.2 y Bean Validation incorporados.
+- ✔ Autenticación (VD-S1-05): `identity.internal.SecurityConfiguration` y `AuthenticationController` (`/api/auth/csrf`, `/login`, `/me`, `/logout`); denegación por defecto.
 - ✔ Contexto de organización por transacción: `organizations.internal.OrganizationDatabaseContext` (VD-S1-01). VD-S1-07 debe usarlo tras validar la membresía; denegar por defecto.
 - Mantener `ApplicationModules.verify()`; si se crea un módulo nuevo, actualizar `ApplicationModulesTests`.
 
@@ -69,8 +72,9 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 
 ### Documentación
 
-- ADR de estrategia de autenticación web (VD-S1-05).
+- ✔ [ADR-0005](docs/adr/0005-autenticacion-web-con-sesion-y-csrf.md) — autenticación web con sesión, cookie y CSRF.
 - ✔ [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md) — roles de BD, contexto de organización y RLS.
+- ✔ [ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md) — modelo de identidad y organizaciones (aceptado).
 - Matriz de permisos versionada (P-13) y descripción de la alternativa D (P-17).
 - Actualizar README y [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md) si cambian variables o pasos de arranque.
 
@@ -79,14 +83,15 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Bloqueo | Afecta | Situación |
 |---|---|---|
 | P-15 — mecanismo UUID v7 | VD-S1-02 | Resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003) |
+| Aprobación de ADR-0004 y uso de Spring Data JPA | Cierre de VD-S1-02 | Resuelto el 2026-12-09 (ADR-0004 aceptado; VD-032) |
 | P-12 — nombre/ubicación del esquema RBAC | VD-S1-03 | Requiere decisión del responsable |
 | P-13 — matriz de permisos | VD-S1-03, VD-S1-07 | Requiere decisión del responsable |
-| P-1 — estrategia de autenticación web | VD-S1-05 y siguientes | Requiere decisión antes de VD-S1-05 |
+| P-1 — estrategia de autenticación web | VD-S1-05 y siguientes | Resuelto el 2026-12-09 (VD-033, ADR-0005) |
 | P-5 — mecanismo de alta de organizaciones | VD-S1-04 | Flujo decidido (VD-023); falta el mecanismo |
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo para empezar:** VD-S1-02.
+**Sin bloqueo para empezar:** VD-S1-06. VD-S1-07 necesita además VD-S1-03 (P-12/P-13).
 
 ## 5. Criterios de aceptación del sprint
 
@@ -117,6 +122,10 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-01 | Actualizadas en [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) las referencias de marca a `frontend/public/brand/` y `/brand/` | Búsqueda sin rutas antiguas; build Angular y copia de `brand/favicon.svg`: PASÓ | VD-S1-02 |
 | 2026-12-09 | Documentación central actualizada con las decisiones VD-021 a VD-031 y el diseño de datos v1.0; Sprint 1 replanificado (VD-S1-01, VD-S1-03, VD-S1-10) | Solo documentación; sin cambios de código. Pruebas: NO EJECUTADO (no aplica) | VD-S1-01 |
 | 2026-12-09 | **VD-S1-01 completada** (antes VD-S1-08). Roles `vernudesk_owner`/`vernudesk_app` (script `docker/postgres/initdb/10-create-roles.sh`, Compose y `.env.example`); Flyway como dueño y backend como rol de aplicación; `V2__database_foundation.sql`; `OrganizationDatabaseContext`; `TestDatabase` para pruebas con los mismos roles; smoke tests pasan a usar PostgreSQL y se elimina el perfil `test`; ADR-0003 | Ver tabla de evidencias | VD-S1-02 |
+| 2026-12-09 | **VD-S1-02 en validación.** `V3__identity_and_organizations.sql`: usuarios globales (correo normalizado único), organizaciones (slug único), membresías (rol con `CHECK` provisional, membresía única, un solo `OWNER` activo) e invitaciones (`token_hash` único, una pendiente por correo y organización, invitador de la misma organización); RLS `FORCE` en las tablas de `organizations` y contexto de usuario de solo lectura (`public.current_user_id()`); ADR-0004 propuesto con las desviaciones respecto a `docs/database/` | Ver evidencias de VD-S1-02 | Aprobar ADR-0004 y decidir JPA; resolver P-1 o P-12/P-13 |
+| 2026-12-09 | Decisiones del responsable: ADR-0004 aceptado, Spring Data JPA (VD-032) y sesión con cookie y CSRF (VD-033, resuelve P-1). **VD-S1-02 completada**: entidades y repositorios JPA de `identity` y `organizations` (UUID v7 con `@UuidGenerator`), Hibernate en modo `validate` | Ver evidencias de VD-S1-02 | VD-S1-05 |
+| 2026-12-09 | **VD-S1-05 completada**: `V4__password_credentials.sql`, Spring Security con sesión de servidor, cookie `HttpOnly`/`SameSite=Lax`/`Secure`, CSRF con `XSRF-TOKEN`, endpoints `/api/auth/csrf`, `/login`, `/me`, `/logout`, denegación por defecto y respuestas *problem details*; ADR-0005 | Ver evidencias de VD-S1-05 | VD-S1-06 |
+| 2026-12-09 | Incidencia: una herramienta externa de modernización creó la rama `modernize/java-20261209212411`, guardó el trabajo sin commit en un *stash* y subió el proyecto a Java 25 (commit `cfb4903`). Por decisión del responsable, el trabajo se restauró en `main` sobre Java 21; la subida a Java 25 se hará aparte, con su propia decisión, tras instalar el JDK 25. La rama se conserva sin fusionar para revisarla | Pruebas repetidas tras restaurar: PASÓ (JDK 24 y 21) | Decidir Java 25 (VD-034) |
 
 ### Evidencias de VD-S1-01
 
@@ -131,6 +140,35 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Arranque local real | Proyecto Compose aislado `vernudesk-s108` (puerto 55433, `.env` temporal) + `spring-boot:run` perfil `local` en puerto 18080; consultas `psql` | PASÓ | Script de roles ejecutado; salud `UP` con `db: UP`; Flyway V1/V2 por `vernudesk_owner`; conexión del backend como `vernudesk_app`; esquemas del dueño. Entorno aislado eliminado después |
 | Volumen local del responsable | — | NO EJECUTADO | No se modificó; requiere actualizar `.env` y `docker compose down -v` (ver README) |
 
+### Evidencias de VD-S1-02
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Pruebas backend JDK 24 | `cd backend && .\mvnw.cmd -q test` | PASÓ | Al cerrar la historia, junto con VD-S1-05: 56 pruebas, 0 fallos (módulos 1, BD 8, arranque 2, autenticación 12, usuarios 5, contexto RLS 7, persistencia JPA 4, organizaciones 17) |
+| Pruebas backend JDK 21 | `tar` de las fuentes a `maven:3.9.12-eclipse-temurin-21` + `mvn -q test` (el montaje directo del repositorio falló al leer archivos nuevos) | PASÓ | Java 21.0.10; 56 pruebas, 0 fallos |
+| Entidades JPA frente al esquema | Arranque con `spring.jpa.hibernate.ddl-auto=validate` en todas las pruebas | PASÓ | Las 7 entidades coinciden con `V3`/`V4` |
+| JPA bajo RLS | `OrganizationPersistenceIntegrationTests` (4) | PASÓ | UUID v7 asignado al persistir y contexto fijado antes del *flush*; los repositorios solo ven la organización enlazada; contexto de usuario con JPA; desactivar una membresía conserva la cuenta global |
+| Migraciones desde BD vacía | `PostgreSqlIntegrationTests.flywayAppliesMigrationsAsOwnerRole` | PASÓ | V1, V2 y V3 aplicadas por `vernudesk_owner` |
+| Propiedad, permisos y RLS | `sprintOneTablesBelongToOwnerAndCannotBeTruncatedByApplicationRole`, `everyOrganizationsTableEnforcesRowLevelSecurity` | PASÓ | Tablas del dueño, sin `TRUNCATE` para la aplicación, `ENABLE` + `FORCE` en todo `organizations` |
+| Restricciones de usuarios | `UserSchemaIntegrationTests` (5) | PASÓ | UUID v7, correo único y normalizado, estado y nombre válidos |
+| Membresías e invitaciones | `OrganizationSchemaIntegrationTests` (17) | PASÓ | Misma cuenta `AGENT` en A y `CUSTOMER` en B; un solo `OWNER` activo; slug, token e invitación pendiente únicos; FK compuesta del invitador; aislamiento A/B, sin contexto 0 filas, escrituras ajenas rechazadas; contexto de usuario solo lectura y limitado a lo propio |
+| Arranque local real | — | NO EJECUTADO | Sin cambios de configuración; la migración se aplicará al arrancar con un volumen actualizado |
+
+### Evidencias de VD-S1-05
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Inicio de sesión y sesión | `AuthenticationIntegrationTests` (12, MockMvc y HTTP real) | PASÓ | Sesión utilizable tras el login, correo normalizado, nuevo identificador de sesión |
+| Respuesta única ante fallos | `rejectedSignInsAllLookTheSameAndCreateNoSession` | PASÓ | Contraseña incorrecta, correo desconocido, cuenta desactivada, sin contraseña y más de 72 bytes: mismo `401`, sin sesión |
+| CSRF | `signInWithoutCsrfTokenIsForbidden`, `signOutWithoutCsrfTokenIsForbidden`, flujo HTTP real | PASÓ | `403` sin token; el token se rota tras el login y el anterior deja de valer (criterio del sprint sobre CSRF) |
+| Cookies | `browserFlowUsesHttpOnlySessionCookieAndRotatesTheCsrfToken` | PASÓ | `JSESSIONID` con `HttpOnly`, `SameSite=Lax` y `Secure` |
+| Cierre de sesión | `signOutInvalidatesTheSession` y flujo HTTP real | PASÓ | `204`; después, `401` |
+| Denegación por defecto | `apiRequiresAuthenticationAndAnswersWithProblemDetails`, `pathsOutsideTheApiAreDeniedByDefault` | PASÓ | `401` *problem details* sin sesión; rutas fuera de `/api` rechazadas |
+| Almacenamiento de contraseñas | `passwordsAreStoredAsDelegatingEncoderHashes` | PASÓ | Prefijo `{bcrypt}`; `CHECK` rechaza texto plano |
+| Arranque local real | — | NO EJECUTADO | Aún no hay forma de crear cuentas con contraseña (VD-S1-08) |
+
 ## 8. Siguiente acción única
 
-**VD-S1-02 — modelar identidad y organizaciones.** Revisar [docs/database/modules/IDENTITY.md](docs/database/modules/IDENTITY.md), [docs/database/modules/ORGANIZATIONS.md](docs/database/modules/ORGANIZATIONS.md), el diccionario de datos y [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md). Proponer `V3__…` con `identity.users` (correo normalizado y único), `organizations.organizations`, `organizations.organization_memberships` (rol `OWNER/ADMIN/AGENT/CUSTOMER` con `CHECK`, estado, `UNIQUE (organization_id, user_id)`, `UNIQUE (organization_id, id)` y un solo `OWNER` activo) y `organizations.organization_invitations` (`token_hash` único, expiración, estado y una invitación pendiente por correo y organización). Claves `DEFAULT public.uuid_generate_v7()` y RLS en las tablas con `organization_id`. Pruebas de restricciones y RLS desde BD vacía, y `ApplicationModules.verify()`. Decidir si se incorpora Spring Data JPA en esta historia. Las tablas RBAC (VD-S1-03) dependen de P-12/P-13 y no entran aquí.
+**VD-S1-06 — organizaciones y rol de la cuenta autenticada.** Exponer en el módulo `organizations` una consulta (`GET /api/organizations` o similar) que, con la identidad de la sesión, fije el contexto de usuario de solo lectura (`app.current_user_id`, ADR-0004) y devuelva las organizaciones con membresía activa y el rol en cada una, sin trasladar permisos entre organizaciones. Requiere publicar en el paquete raíz de `identity` un contrato mínimo para obtener la cuenta autenticada (los demás módulos no pueden usar `identity.internal`). Pruebas negativas: otra cuenta, membresía desactivada y organización ajena.
+
+En paralelo, a cargo del responsable: P-12/P-13 (desbloquea VD-S1-03 y VD-S1-07) e instalar el JDK 25 si se aprueba la subida de versión.

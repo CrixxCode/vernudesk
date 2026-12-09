@@ -24,15 +24,15 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
 | Frontend | Angular 22.3.0 + TypeScript | Implementado (esqueleto) |
-| Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, base de RLS y UUID v7 | Implementado (sin tablas de negocio) |
+| Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, RLS y UUID v7; usuarios, organizaciones, membresías e invitaciones | Implementado (esquema y entidades JPA) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
-| Seguridad | Spring Security y RBAC | Aprobado, no implementado |
+| Seguridad | Spring Security: sesión con cookie y CSRF (ADR-0005); RBAC | Autenticación implementada; RBAC pendiente |
 | IA | Spring AI con RAG sobre pgvector | Aprobado, no implementado |
 
 ## Arquitectura
 
 - **Monolito modular**: una sola aplicación Spring Boot con módulos de dominio cuyos límites verifica Spring Modulith. Módulos aprobados: `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance` y `storage`. Hoy existen los seis primeros como paquetes vacíos.
-- **Multitenancy**: base PostgreSQL compartida con `organization_id`, esquemas por dominio, Row-Level Security y UUID v7. La base (roles, esquemas, contexto de organización por transacción y patrón RLS probado) está implementada desde `VD-S1-01`; las tablas de negocio llegan con las siguientes historias.
+- **Multitenancy**: base PostgreSQL compartida con `organization_id`, esquemas por dominio, Row-Level Security y UUID v7. La base (roles, esquemas, contexto de organización por transacción y patrón RLS probado) está implementada desde `VD-S1-01`, y `VD-S1-02` añade usuarios, organizaciones, membresías e invitaciones con RLS ([ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md)).
 - **Frontend**: una sola aplicación Angular para todos los roles; la autorización siempre se valida en el backend.
 
 Detalle en [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md) y en el diseño de datos [docs/database/](docs/database/README.md).
@@ -104,13 +104,15 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica las migraciones pendientes con el rol dueño: `V1__bootstrap.sql` (comprobación del mecanismo) y `V2__database_foundation.sql` (esquemas `identity` y `organizations`, permisos del rol de aplicación, `uuid_generate_v7()` y `current_organization_id()`). Para ver el historial:
+La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica las migraciones pendientes con el rol dueño: `V1__bootstrap.sql` (comprobación del mecanismo), `V2__database_foundation.sql` (esquemas `identity` y `organizations`, permisos del rol de aplicación, `uuid_generate_v7()` y `current_organization_id()`) `V3__identity_and_organizations.sql` (usuarios, organizaciones, membresías, invitaciones y sus políticas RLS) y `V4__password_credentials.sql` (contraseñas, solo como hash). Para ver el historial:
 
 ```powershell
 docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version, description, installed_by, success FROM flyway_schema_history"'
 ```
 
-`mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero con el mismo script de roles, sin Compose ni `.env`. Se ejecuta desde `backend/`, porque las pruebas leen el script en `../docker/postgres/initdb/`. El backend expone únicamente la salud técnica; todavía no hay endpoints de negocio, tablas de negocio ni autenticación.
+`mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero con el mismo script de roles, sin Compose ni `.env`. Se ejecuta desde `backend/`, porque las pruebas leen el script en `../docker/postgres/initdb/`. El backend expone la salud técnica y la autenticación ([ADR-0005](docs/adr/0005-autenticacion-web-con-sesion-y-csrf.md)): `GET /api/auth/csrf`, `POST /api/auth/login`, `GET /api/auth/me` y `POST /api/auth/logout`. Todo lo demás exige sesión o se rechaza. Todavía no hay endpoints de negocio ni forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08).
+
+La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva porque usa HTTP. Fuera de local, sirve el backend detrás de HTTPS y no definas `SESSION_COOKIE_SECURE=false`.
 
 ### Frontend
 
@@ -128,7 +130,7 @@ npm run build
 npm test -- --watch=false
 ```
 
-La aplicación todavía no consume la API. No hay proxy, interceptor ni envío de credenciales porque la estrategia de autenticación web está pendiente.
+La aplicación todavía no consume la API. El proxy de desarrollo y el soporte XSRF de `HttpClient` se configurarán con la interfaz de login (VD-S1-09), siguiendo la sesión con cookie y CSRF de ADR-0005.
 
 ## Documentación
 

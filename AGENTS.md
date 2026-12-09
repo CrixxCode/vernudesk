@@ -2,7 +2,7 @@
 
 > **Propósito:** instrucciones permanentes para cualquier agente de programación que trabaje en este repositorio.  
 > **Proyecto:** VernuDesk (nombre provisional; no implica disponibilidad comercial).  
-> **Última revisión:** 2026-12-09 · Sprint 0 completado; Sprint 1 planificado. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
+> **Última revisión:** 2026-12-09 · Sprint 0 completado; Sprint 1 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
 
 ## 1. Lecturas obligatorias y prioridades
 
@@ -10,7 +10,7 @@ Antes de modificar código (rutas relativas a la raíz `vernudesk/`):
 
 1. [`CURRENT_SPRINT.md`](CURRENT_SPRINT.md): sprint activo, historia siguiente, bloqueos.
 2. [`docs/VERNUDESK_CONTEXT.md`](docs/VERNUDESK_CONTEXT.md): producto, usuarios, alcance y estado real.
-3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-031) y pendientes (P-1…P-17).
+3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-033) y pendientes (P-1…P-17).
 4. [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md): historia y criterios de aceptación aplicables.
 5. ADR en [`docs/adr/`](docs/adr/) y, si la tarea toca persistencia, el diseño de datos en [`docs/database/`](docs/database/README.md).
 
@@ -45,15 +45,16 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 |---|---|---|
 | Backend | Java 21 + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
-| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros como paquetes vacíos; los tres últimos sin crear |
+| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` y `organizations` con entidades y autenticación; el resto vacíos); los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |
-| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); sin tablas de negocio ni pgvector |
-| Persistencia | Spring Data JPA recomendado; Flyway obligatorio para el esquema | Hoy `spring-boot-starter-jdbc`; JPA no incorporado |
+| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); sin pgvector |
+| Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
+| Autenticación | Sesión de servidor con cookie y CSRF (VD-033, ADR-0005) | Implementado: `/api/auth/csrf`, `/login`, `/me`, `/logout` en `identity.internal` |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
 | IA | Spring AI dentro del backend; sin backend Python | No implementado |
 
-**Pendientes que no debes decidir por tu cuenta:** autenticación web (P-1; sesión con cookie + CSRF es solo recomendación), alcance MVP del diseño de datos (P-11), esquema RBAC (P-12), matriz de permisos (P-13), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
+**Pendientes que no debes decidir por tu cuenta:** alcance MVP del diseño de datos (P-11), esquema RBAC (P-12), matriz de permisos (P-13), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 
 ### Organización del repositorio
 
@@ -82,7 +83,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 - **Application Shell (VD-031):** alternativa visual D, sidebar colapsable, navegación adaptada al rol en la organización activa y asistente IA como panel lateral bajo demanda. No cambiar estas decisiones sin aprobación. La descripción de la alternativa D aún no está en el repositorio (P-17): pídela antes de implementar el shell.
 - Sugerencias, no obligaciones: componentes *standalone*, `HttpClient` con tipos, formularios reactivos, TypeScript estricto, carpetas por funcionalidad (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`).
 - Los *guards* y la adaptación por rol solo mejoran la navegación; **no** sustituyen la autorización en Spring Boot. No confiar en `organizationId`, roles o recursos enviados por el navegador.
-- No configurar interceptores, credenciales ni proxy hasta resolver P-1.
+- Autenticación (VD-033, ADR-0005): sesión con cookie; Angular usa el soporte XSRF de `HttpClient` (cookie `XSRF-TOKEN`, cabecera `X-XSRF-TOKEN`) y llama a la API desde el mismo origen mediante el proxy de desarrollo. No guardar tokens ni datos de sesión en `localStorage`.
 - Evitar librerías de estado, generadores y frameworks de componentes por defecto. Usar los tokens de [`frontend/src/styles/brand-tokens.css`](frontend/src/styles/brand-tokens.css) y [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
 
 ## 6. Reglas de PostgreSQL, multitenancy y RLS
@@ -91,6 +92,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 - Toda tabla propiedad de una organización lleva `organization_id UUID NOT NULL`, `UNIQUE (organization_id, id)` cuando otras tablas la referencien, y claves foráneas compuestas `(organization_id, parent_id)` para impedir relaciones entre organizaciones.
 - Toda tabla empresarial nueva tiene **RLS** (`ENABLE` y `FORCE ROW LEVEL SECURITY`) con una política `USING (organization_id = public.current_organization_id()) WITH CHECK (organization_id = public.current_organization_id())`. Sin contexto, no devuelve filas.
 - Fijar el contexto **por transacción** y solo tras validar membresía en el backend, mediante `organizations.internal.OrganizationDatabaseContext` (ejecuta `set_config('app.current_organization_id', id, true)` y exige transacción activa). Nunca `SET` de sesión con conexiones del pool. No exponer ese componente fuera del módulo `organizations`.
+- Contexto de usuario ([ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md)): `app.current_user_id`, leído por `public.current_user_id()`, solo habilita **lecturas** de las membresías propias y de las organizaciones con membresía activa. Fijarlo por transacción y únicamente con la identidad autenticada; nunca permite escribir.
 - Roles ([ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md)): el backend se conecta como `DB_APP_USER` (sin `SUPERUSER`, `BYPASSRLS` ni permiso para crear objetos); Flyway migra como `DB_OWNER_USER`; el superusuario solo inicializa el volumen. No crear workers con `BYPASSRLS` por comodidad.
 - Cada migración que cree un esquema debe conceder `USAGE` y los permisos por defecto `SELECT, INSERT, UPDATE, DELETE` a `${app-role}`, como `V2__database_foundation.sql`. No conceder `TRUNCATE` (RLS no lo filtra).
 - RLS es defensa en profundidad: **no** sustituye el filtrado por organización en las consultas ni RBAC.
@@ -100,7 +102,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 
 ## 7. Migraciones de base de datos
 
-- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V2__descripcion.sql`**; no usar `V001__…` (choca con `V1__bootstrap.sql`).
+- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V5__descripcion.sql`** (existen `V1` a `V4`); no usar `V001__…` (choca con `V1__bootstrap.sql`).
 - Migraciones inmutables una vez aplicadas en entornos compartidos; corregir con una migración nueva.
 - Seeds de catálogos estables (roles, permisos) mediante migraciones versionadas e idempotentes.
 - Nunca `ddl-auto=update`; Hibernate como mucho valida el esquema.
@@ -188,7 +190,7 @@ Si solo estás diseñando, separa expresamente **propuesta** de **implementació
 | Sprint | Contenido | Estado |
 |---|---|---|
 | 0 | Proyecto Spring, modularidad, PostgreSQL, Flyway, tests, arranque | Completado (2026-12-01) |
-| 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | Planificado (activo) |
+| 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | En curso |
 | 2 | Tickets, comentarios, asignación y adjuntos | Planificado |
 | 3 | Artículos, PDF, permisos e indexación | Planificado |
 | 4 | RAG de agentes/clientes y fuentes | Planificado |

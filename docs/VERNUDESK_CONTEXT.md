@@ -12,11 +12,11 @@
 
 | Área | Implementado | En progreso | Planificado / pendiente |
 |---|---|---|---|
-| Backend | Spring Boot 4.2.0 (Java 21), Spring Modulith 2.2.0 con seis paquetes de módulo vacíos y verificación de límites; Actuator `/actuator/health` | — | Identidad, organizaciones, RBAC, autenticación (Sprint 1); módulos `audit`, `governance`, `storage` |
-| Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` y `V2` (esquemas `identity` y `organizations`, `uuid_generate_v7()`, contexto RLS); RLS probado con Testcontainers; sin tablas de negocio | — | Tablas de identidad y organizaciones (`VD-S1-02`); pgvector (Sprint 3) |
+| Backend | Spring Boot 4.2.0 (Java 21), Spring Modulith 2.2.0 con seis módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
+| Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` a `V4`: esquemas `identity` y `organizations`, `uuid_generate_v7()`, contextos RLS de organización y usuario, `identity.users`, organizaciones, membresías e invitaciones (`VD-S1-02`, ADR-0004) y credenciales de contraseña (`VD-S1-05`); restricciones y RLS probadas con Testcontainers | — | Catálogo RBAC (`VD-S1-03`); pgvector (Sprint 3) |
 | Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-09`); Application Shell (`VD-S1-10`) |
-| Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`) | — | Spring Security, RBAC, autenticación y validación de membresía (Sprint 1) |
-| Documentación | Contexto, decisiones, sprints, ADR-0001/0002, arranque local, marca, diseño de datos v1.0 | — | ADR de autenticación web, RLS/RBAC; matriz de permisos |
+| Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`); Spring Security con sesión de servidor, cookie `HttpOnly`/`SameSite=Lax`/`Secure`, CSRF y denegación por defecto (`VD-S1-05`, ADR-0005) | — | RBAC y validación de membresía (Sprint 1); limitación de intentos (Sprint 6) |
+| Documentación | Contexto, decisiones, sprints, ADR-0001 a ADR-0005, arranque local, marca, diseño de datos v1.0 | — | ADR de RBAC; matriz de permisos |
 
 Ninguna funcionalidad de negocio está implementada todavía.
 
@@ -172,8 +172,8 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 | Arquitectura modular | Spring Modulith 2.2.x | DECIDIDO | Sí (2.2.0) |
 | IA/RAG | Spring AI 2.1.0 | DECIDIDO | No (Sprint 4) |
 | API | Spring Web MVC / REST | RECOMENDADO | Starter presente; sin endpoints de negocio |
-| Seguridad | Spring Security + RBAC + RLS | DECIDIDO | No (Sprint 1) |
-| Persistencia | Spring Data JPA / Hibernate | RECOMENDADO | No; hoy `spring-boot-starter-jdbc` |
+| Seguridad | Spring Security + RBAC + RLS | DECIDIDO | Parcial: autenticación y RLS; RBAC pendiente (Sprint 1) |
+| Persistencia | Spring Data JPA / Hibernate | DECIDIDO (VD-032) | Sí; Hibernate solo valida el esquema de Flyway |
 | Migraciones | Flyway | RECOMENDADO | Sí (`V1__bootstrap.sql`) |
 | Base de datos | PostgreSQL con esquemas por dominio y RLS | DECIDIDO | PostgreSQL 17.12; esquemas `identity`/`organizations` y base de RLS (ADR-0003) |
 | Identificadores | UUID v7 | DECIDIDO | `public.uuid_generate_v7()` (provisional, P-15) |
@@ -193,7 +193,7 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 - **[RECOMENDADO]** Usar componentes *standalone*, Angular Router, `HttpClient`, formularios reactivos y organización por funcionalidades (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`). Son convenciones sugeridas, no decisiones irrevocables.
 - El frontend gestiona experiencia de usuario, estados de carga y errores, pero **nunca decide permisos**: cada acceso empresarial se valida de nuevo en Spring Boot.
 - **[DECIDIDO] Application Shell (VD-031):** alternativa visual **D**, **sidebar colapsable**, experiencia **adaptada al rol** del usuario en la organización activa y **asistente IA como panel lateral bajo demanda**. La descripción gráfica de la alternativa D aún no está en el repositorio (P-17). No implementado.
-- **[DECIDIDO]** Angular 22.3.0 con Node 24.20.0 (ADR-0002). **[PENDIENTE]** biblioteca de componentes, estrategia de estado y configuración final de autenticación web (P-1, P-8).
+- **[DECIDIDO]** Angular 22.3.0 con Node 24.20.0 (ADR-0002). **[PENDIENTE]** biblioteca de componentes, estrategia de estado y configuración del proxy y del soporte XSRF de Angular (VD-S1-09, P-8). Autenticación web decidida: sesión con cookie y CSRF (VD-033).
 - **Estado:** existe solo el esqueleto Angular; las primeras vistas (login, organización, invitación, shell) corresponden al Sprint 1. No adelantar UI completa. Identidad visual en [`BRAND_GUIDELINES.md`](./BRAND_GUIDELINES.md) (propuesta pendiente de aprobación final).
 
 **Nota de compatibilidad (24-11-2026):** Spring Boot 4.2.0 y Spring AI 2.1.0 fueron publicados oficialmente en noviembre de 2026; Spring AI 2.1 se basa en Spring Boot 4.2. Spring Modulith 2.2 también se alinea con Spring Boot 4.2. Al generar el proyecto, verificar coordenadas concretas, BOM y starters en documentación oficial y ejecutar una prueba de arranque antes de incorporar más dependencias.
@@ -276,7 +276,7 @@ vernudesk/
 │       │   └── resources/
 │       │       ├── application.properties
 │       │       ├── application-local.properties
-│       │       └── db/migration/        # V1__bootstrap.sql, V2__database_foundation.sql
+│       │       └── db/migration/        # V1__bootstrap.sql … V4__password_credentials.sql
 │       └── test/                    # TestDatabase, pruebas de módulos, BD, RLS y arranque
 ├── frontend/                       # Angular 22.3.0 (src/app, public/brand, src/styles)
 ├── docs/
@@ -482,7 +482,7 @@ POST   /api/organizations/{organizationId}/assistant/query
 
 No presentarlas al usuario como si ya estuvieran resueltas. La lista oficial, con identificadores P-1 a P-17 y la historia a la que bloquea cada una, está en [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md#9-decisiones-abiertas-no-inventar-respuestas). Las más relevantes ahora:
 
-1. Estrategia final de autenticación web (P-1; sesión recomendada, pendiente de ratificación técnica).
+1. ~~Estrategia de autenticación web (P-1)~~: resuelta por VD-033 (sesión con cookie y CSRF, ADR-0005).
 2. Alcance MVP del diseño de datos v1.0 frente al MVP vigente (P-11).
 3. Nombre/ubicación del esquema RBAC y matriz de permisos (P-12, P-13).
 4. Mecanismo de UUID v7 y versión de PostgreSQL/pgvector (P-15).
@@ -530,7 +530,7 @@ El proyecto debe seguir siendo **un monolito modular de un solo despliegue** mie
 
 ## 12. Encargo vigente sugerido al agente
 
-> **Sprint 1 · VD-S1-02.** Lee `AGENTS.md`, `CURRENT_SPRINT.md`, este documento, el registro de decisiones, [ADR-0003](./adr/0003-roles-de-base-de-datos-y-rls.md) y `docs/database/modules/IDENTITY.md` y `ORGANIZATIONS.md`. Propón la migración `V3__…` mínima para usuarios, organizaciones, membresías e invitaciones, con RLS en las tablas de organización, UUID v7 y propietario único, y sus pruebas desde BD vacía. No implementes historias posteriores ni asumas decisiones pendientes.
+> **Sprint 1 · VD-S1-06.** Lee `AGENTS.md`, `CURRENT_SPRINT.md`, este documento, el registro de decisiones y los ADR 0003 a 0005. Implementa la consulta de las organizaciones y el rol de la cuenta autenticada usando el contexto de usuario de solo lectura (ADR-0004), sin trasladar permisos entre organizaciones. El catálogo RBAC (`VD-S1-03`) sigue bloqueado por P-12/P-13; no asumas esas decisiones.
 
 (VD-S1-01, la fundación de base de datos, se completó el 2026-12-09.)
 

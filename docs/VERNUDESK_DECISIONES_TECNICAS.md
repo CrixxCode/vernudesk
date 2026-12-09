@@ -2,7 +2,7 @@
 
 > **Versión del documento:** 0.3  
 > **Fecha de corte:** 9 de diciembre de 2026  
-> **Estado del proyecto:** Sprint 0 completado (2026-12-01); Sprint 1 planificado. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
+> **Estado del proyecto:** Sprint 0 completado (2026-12-01); Sprint 1 en curso. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
 > **Documento complementario:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md)  
 > **Nombre de trabajo:** **VernuDesk** (provisional; no validado como marca)
 > **Ubicación:** `docs/VERNUDESK_DECISIONES_TECNICAS.md`. Es el **registro oficial de decisiones** del proyecto (equivale a `DECISIONS.md`). Las rutas `docs/...` citadas sin enlace se interpretan desde la raíz del repositorio.  
@@ -48,8 +48,8 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-015 | PostgreSQL + pgvector para datos relacionales y vectores | BASE DE DISEÑO |
 | VD-016 | RAG para agentes y clientes con controles de visibilidad | CONFIRMADA / BASE DE DISEÑO |
 | VD-017 | Spring Security y autorización siempre en backend | BASE DE DISEÑO |
-| VD-018 | Sesiones HTTP con cookie y CSRF en vez de JWT propio | RECOMENDADA |
-| VD-019 | Maven, Flyway, JPA, Docker Compose, Testcontainers | RECOMENDADA |
+| VD-018 | Sesiones HTTP con cookie y CSRF en vez de JWT propio | SUSTITUIDA por VD-033 |
+| VD-019 | Maven, Flyway, JPA, Docker Compose, Testcontainers | RECOMENDADA; persistencia CONFIRMADA por VD-032 |
 | VD-020 | Entregas incrementales: Hitos 0 a 5 y pruebas desde el inicio | BASE DE DISEÑO |
 | VD-021 | Roles organizacionales: Propietario, Administrador, Agente y Cliente | CONFIRMADA |
 | VD-022 | RBAC con catálogo de roles y permisos separados por ámbito | CONFIRMADA |
@@ -62,6 +62,8 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-029 | Trazabilidad y auditoría de las acciones relevantes | CONFIRMADA |
 | VD-030 | Diseño de base de datos v1.0 (`docs/database/`) como referencia del modelo de datos | CONFIRMADA como referencia; alcance MVP PENDIENTE |
 | VD-031 | Application Shell: alternativa D, sidebar colapsable, experiencia por rol y panel IA bajo demanda | CONFIRMADA |
+| VD-032 | Spring Data JPA / Hibernate para la persistencia; Flyway mantiene el esquema | CONFIRMADA |
+| VD-033 | Autenticación web con sesión de servidor, cookie y CSRF (resuelve P-1) | CONFIRMADA |
 
 ---
 
@@ -252,7 +254,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ### VD-018 — Estrategia concreta de autenticación web
 
-**Estado:** RECOMENDADA; **NO CONFIRMADA**
+**Estado:** **SUSTITUIDA** por VD-033 (09-12-2026). Texto original conservado:
 
 **Propuesta:** sesiones de servidor mediante cookies `HttpOnly`/`Secure` con protección CSRF; frontend y API bajo el mismo origen mediante proxy cuando sea posible.
 
@@ -346,7 +348,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Regla:** no incorporar dependencias porque sean habituales en otros proyectos; cada nueva tecnología debe resolver una necesidad concreta.
 
-**Estado real (09-12-2026, `backend/pom.xml`):** implementados Maven (wrapper), Flyway con módulo PostgreSQL, Testcontainers, Spring Modulith, Actuator y Docker Compose. **Spring Data JPA y Spring Security aún no están incorporados**: el backend usa `spring-boot-starter-jdbc`. Se añadirán con la primera historia que los necesite.
+**Estado real (09-12-2026, `backend/pom.xml`):** implementados Maven (wrapper), Flyway con módulo PostgreSQL, Testcontainers, Spring Modulith, Actuator y Docker Compose. Desde `VD-S1-02`/`VD-S1-05` también Spring Data JPA (VD-032), Spring Security con Spring Security Test (VD-033) y Bean Validation.
 
 ### VD-020 — Plan incremental y definición de terminado
 
@@ -485,6 +487,30 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ---
 
+## 6c. Decisiones registradas en el Sprint 1 (09-12-2026)
+
+### VD-032 — Spring Data JPA para la persistencia
+
+**Estado:** CONFIRMADA (aprobada por el responsable el 09-12-2026). Confirma la recomendación de persistencia de VD-019.
+
+**Contexto:** `VD-S1-02` creó las tablas de identidad y organizaciones; hacía falta elegir la capa Java de acceso a datos.
+
+**Decisión:** Spring Data JPA con Hibernate. Flyway sigue siendo el único dueño del esquema; Hibernate solo lo valida (`spring.jpa.hibernate.ddl-auto=validate`) y `open-in-view` está desactivado. Entidades y repositorios en `<módulo>/internal`; las referencias entre módulos se guardan como identificadores, sin asociaciones JPA entre módulos. Los identificadores generados por la aplicación son UUID v7 (`@UuidGenerator(style = VERSION_7)`, VD-027).
+
+**Justificación:** estándar en Spring, coherente con la recomendación previa y con valor de aprendizaje. El contexto RLS fijado con `JdbcTemplate` se aplica a la misma conexión que usa Hibernate dentro de la transacción (probado en `OrganizationPersistenceIntegrationTests`).
+
+**Consecuencias:** para insertar una organización hay que fijar el contexto con el identificador que Hibernate asigna al persistir y antes del *flush*. Las consultas complejas o masivas pueden usar SQL con `JdbcTemplate` cuando JPA no aporte valor.
+
+### VD-033 — Autenticación web con sesión de servidor, cookie y CSRF
+
+**Estado:** CONFIRMADA (aprobada por el responsable el 09-12-2026). **Sustituye a VD-018** y **resuelve P-1**.
+
+**Decisión:** sesión de servidor con cookie `HttpOnly`, `SameSite=Lax` y `Secure` por defecto; protección CSRF con la cookie `XSRF-TOKEN` y la cabecera `X-XSRF-TOKEN` (patrón de Angular); inicio de sesión con correo y contraseña mediante endpoints JSON; contraseñas con `DelegatingPasswordEncoder` (bcrypt). Detalle en [ADR-0005](./adr/0005-autenticacion-web-con-sesion-y-csrf.md).
+
+**Justificación:** evita emitir, rotar y revocar JWT propios; el navegador no maneja secretos de sesión; el cierre de sesión es inmediato.
+
+**Consecuencias:** sesiones en memoria hasta que se decidan las sesiones persistentes; sin limitación de intentos ni auditoría de accesos todavía; el despliegue requiere HTTPS.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -525,7 +551,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 | ID | Decisión pendiente | Bloquea |
 |---|---|---|
-| P-1 | **Autenticación web definitiva:** sesiones recomendadas (VD-018), pendiente de ratificación técnica. El diseño de datos prevé sesiones, dispositivos e historial de accesos, pero no fija cookie frente a token. | VD-S1-05 |
+| P-1 | **Autenticación web definitiva:** **RESUELTO** el 09-12-2026 por VD-033 (sesión de servidor con cookie y CSRF; ADR-0005). Siguen pendientes las sesiones persistentes y los dispositivos del diseño de datos (P-11). | VD-S1-05 |
 | P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
@@ -577,6 +603,10 @@ Ubicar nuevos ADRs como `docs/adr/NNNN-titulo-corto.md`.
 
 Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por dominio) y VD-027 (UUID v7) tienen alcance arquitectónico suficiente para un ADR. El paquete `docs/database/adr/` ya contiene ADR-001 a ADR-006 con estas decisiones, pero con una numeración distinta de `docs/adr/NNNN-…`. Recomendación: consolidarlos en `docs/adr/` o referenciarlos explícitamente desde allí, sin duplicar contenido.
 
-**Creado:** [ADR-0003 — Roles de base de datos, contexto de organización y RLS](./adr/0003-roles-de-base-de-datos-y-rls.md) (implementación de VD-025 a VD-027 en `VD-S1-01`). Pendiente: ADR de RBAC (VD-022) con VD-S1-03.
+**Creado:** [ADR-0003 — Roles de base de datos, contexto de organización y RLS](./adr/0003-roles-de-base-de-datos-y-rls.md) (implementación de VD-025 a VD-027 en `VD-S1-01`).
 
-**Instrucción operativa:** el Hito 0 (Sprint 0) y la fundación de base de datos (VD-S1-01) están completados. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): siguiente historia, el modelo de identidad y organizaciones (VD-S1-02). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Aceptado:** [ADR-0004 — Modelo de identidad, organizaciones, membresías e invitaciones](./adr/0004-modelo-de-identidad-y-organizaciones.md) (`VD-S1-02`): rol provisional como código con `CHECK` hasta el catálogo RBAC, propietario derivado de la membresía y contexto de usuario de solo lectura para RLS.
+
+**Aceptado:** [ADR-0005 — Autenticación web con sesión de servidor, cookie y CSRF](./adr/0005-autenticacion-web-con-sesion-y-csrf.md) (VD-033, `VD-S1-05`). Pendiente: ADR de RBAC (VD-022) con VD-S1-03.
+
+**Instrucción operativa:** el Hito 0 (Sprint 0) y la fundación de base de datos (VD-S1-01) están completados. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): VD-S1-02 y VD-S1-05 están completadas; la siguiente historia desbloqueada es VD-S1-06 (organizaciones y rol de la cuenta autenticada). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

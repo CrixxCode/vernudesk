@@ -137,10 +137,10 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Historias y tareas** (el número de cada historia coincide con su orden de ejecución recomendado; renumeradas el 2026-12-09, ver equivalencias abajo)
 
 - [x] **VD-S1-01 (P0) [BD][INFRA][BE]:** *(Completada el 2026-12-09; ADR-0003.)* fundación de base de datos: esquemas por dominio para Sprint 1, rol propietario de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de organización por transacción, mecanismo UUID v7 y prueba de RLS que demuestre aislamiento entre dos organizaciones. *(Nueva en v0.3; VD-025 a VD-027.)*
-- [ ] **VD-S1-02 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)*
+- [x] **VD-S1-02 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)* *(Completada el 2026-12-09: migración `V3`, entidades JPA y ADR-0004.)*
 - [ ] **VD-S1-03 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
 - [ ] **VD-S1-04 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
-- [ ] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia.
+- [x] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia. *(Completada el 2026-12-09: sesión con cookie y CSRF, VD-033, ADR-0005.)*
 - [ ] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
 - [ ] **VD-S1-07 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada.
 - [ ] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
@@ -405,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 1, `VD-S1-02` (modelo de identidad y organizaciones), sobre la fundación de BD ya completada en `VD-S1-01`. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** Sprint 1, `VD-S1-06` (organizaciones y rol de la cuenta autenticada). `VD-S1-03` sigue a la espera de P-12/P-13. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

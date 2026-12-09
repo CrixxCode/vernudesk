@@ -53,4 +53,4 @@ Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener Postgr
 docker compose stop
 ```
 
-La aplicación Angular aún es un esqueleto y no consume la API; el backend solo expone la salud técnica y la base de datos aún no tiene tablas de negocio. La interfaz de identidad corresponde al Sprint 1.
+La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), pero todavía no hay forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08). Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.

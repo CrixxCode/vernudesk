@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Database foundation (VD-S1-01): migrations, roles, privileges and UUID v7. */
+/** Database foundation (VD-S1-01): migrations, roles, privileges, row-level security and UUID v7. */
 @SpringBootTest
 class PostgreSqlIntegrationTests {
 
@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2"), versions);
+			assertEquals(List.of("1", "2", "3", "4"), versions);
 		}
 	}
 
@@ -70,6 +70,36 @@ class PostgreSqlIntegrationTests {
 				String.class);
 
 		assertEquals(List.of(TestDatabase.OWNER_USER, TestDatabase.OWNER_USER), owners);
+	}
+
+	@Test
+	void sprintOneTablesBelongToOwnerAndCannotBeTruncatedByApplicationRole() {
+		var tables = jdbcTemplate.queryForList("""
+				SELECT format('%I.%I', schemaname, tablename) FROM pg_tables
+				WHERE schemaname IN ('identity', 'organizations') AND tableowner = ?""", String.class,
+				TestDatabase.OWNER_USER);
+		var foreignOwned = jdbcTemplate.queryForObject("""
+				SELECT count(*) FROM pg_tables
+				WHERE schemaname IN ('identity', 'organizations') AND tableowner <> ?""", Integer.class,
+				TestDatabase.OWNER_USER);
+
+		assertTrue(tables.containsAll(List.of("identity.users", "organizations.organizations",
+				"organizations.organization_memberships", "organizations.organization_invitations")), tables.toString());
+		assertEquals(0, foreignOwned);
+		for (var table : tables) {
+			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),
+					"Application role can truncate " + table);
+		}
+	}
+
+	@Test
+	void everyOrganizationsTableEnforcesRowLevelSecurity() {
+		var unprotected = jdbcTemplate.queryForList("""
+				SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+				WHERE n.nspname = 'organizations' AND c.relkind = 'r'
+				  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)""", String.class);
+
+		assertEquals(List.of(), unprotected);
 	}
 
 	@Test
