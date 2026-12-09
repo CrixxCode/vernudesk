@@ -51,6 +51,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
 | Autenticación | Sesión de servidor con cookie y CSRF (VD-033, ADR-0005) | Implementado: `/api/auth/csrf`, `/login`, `/me`, `/logout` en `identity.internal` |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
+| Documentación API | springdoc-openapi 3.2.1 + Swagger UI (VD-035), solo con el perfil `local` | Implementado: `/swagger-ui.html`, `/v3/api-docs`; anotar los controladores nuevos |
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
 | IA | Spring AI dentro del backend; sin backend Python | No implementado |
 
@@ -61,7 +62,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 ```text
 backend/    Spring Boot (Maven Wrapper); módulos en backend/src/main/java/com/vernudesk/<módulo>/
 frontend/   Angular (src/app, public/brand, src/styles/brand-tokens.css)
-docker/     script de inicialización de roles de PostgreSQL (usado por Compose y Testcontainers)
+docker/     roles de PostgreSQL (initdb, usado por Compose y Testcontainers) y datos de demostración solo locales (postgres/dev-seed, probados por DemoSeedIntegrationTests; mantenerlos al día si cambia el esquema)
 docs/       contexto, decisiones, sprints, adr/, database/, arranque local y marca
 compose.yaml, .env.example   PostgreSQL local
 CURRENT_SPRINT.md, AGENTS.md, README.md

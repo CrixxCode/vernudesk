@@ -65,6 +65,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-032 | Spring Data JPA / Hibernate para la persistencia; Flyway mantiene el esquema | CONFIRMADA |
 | VD-033 | Autenticación web con sesión de servidor, cookie y CSRF (resuelve P-1) | CONFIRMADA |
 | VD-034 | Java 25 LTS como versión del backend (sustituye Java 21) | CONFIRMADA |
+| VD-035 | Documentación OpenAPI y Swagger UI con springdoc, solo en el perfil `local` | CONFIRMADA |
 
 ---
 
@@ -525,6 +526,18 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** soporte más largo que Java 21; compatible con Spring Boot 4.2, Hibernate 7.4, Spring Security 7.2 y Testcontainers 2; acceso a las novedades del lenguaje; valor de aprendizaje y portafolio.
 
 **Consecuencias:** cada entorno de desarrollo necesita el JDK 25; el *hosting* (P-9) y la futura CI deben ofrecer Java 25. No se reescribe código existente solo para usar nuevas características del lenguaje.
+
+### VD-035 — Documentación OpenAPI y Swagger UI con springdoc, solo en local
+
+**Estado:** CONFIRMADA (solicitada por el responsable el 09-12-2026). El alcance «solo en el perfil `local`» es la opción segura elegida al implementarla; ampliarlo requiere una decisión nueva.
+
+**Contexto:** para probar la API a mano había que encadenar con scripts el token CSRF, el inicio de sesión y la cookie de sesión. Faltaba además una descripción navegable de los contratos HTTP.
+
+**Decisión:** `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.1 (la línea compilada contra Spring Boot 4.2.0). El documento OpenAPI (`/v3/api-docs`) y Swagger UI (`/swagger-ui.html`) están **desactivados por defecto** (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`) y solo el perfil `local` los activa. `SecurityConfiguration` permite el `GET` anónimo a esas rutas únicamente cuando la documentación está activada; si no, siguen denegadas. Swagger UI reenvía la cookie `XSRF-TOKEN` en la cabecera `X-XSRF-TOKEN` (`springdoc.swagger-ui.csrf.enabled=true`), de modo que el flujo de ADR-0005 funciona desde el navegador. Cada módulo documenta sus endpoints con anotaciones de `io.swagger.v3.oas.annotations` en sus controladores; el cierre de sesión, que resuelve el filtro de seguridad, se documenta con un `OpenApiCustomizer` en `identity.internal`.
+
+**Justificación:** herramienta estándar en Spring, sin servicios externos; acelera las pruebas manuales y documenta los contratos (requisito de la Definition of Done). Desactivarla fuera de local evita publicar la superficie completa de la API.
+
+**Consecuencias:** nueva dependencia que hay que actualizar junto con Spring Boot. Swagger UI no sustituye las pruebas automatizadas (`ApiDocumentationIntegrationTests` y `ApiDocumentationDisabledIntegrationTests` comprueban ambos modos). Si algún día se publica la documentación fuera de local, habrá que decidir cómo protegerla.
 
 ## 7. Entidades principales acordadas conceptualmente
 

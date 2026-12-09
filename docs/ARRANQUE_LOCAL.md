@@ -33,6 +33,26 @@ Set-Location backend
 
 Deja esta terminal abierta. Comprueba `http://localhost:8080/actuator/health` en el navegador: el estado general y el componente `db` deben ser `UP`. Flyway aplica automáticamente las migraciones pendientes al iniciar, con el rol dueño; el backend se conecta con el rol de aplicación.
 
+Para explorar y probar la API, abre `http://localhost:8080/swagger-ui.html` (solo con el perfil `local`, VD-035). Ejecuta primero `GET /api/auth/csrf` y luego `POST /api/auth/login`; Swagger UI copia la cookie `XSRF-TOKEN` en la cabecera `X-XSRF-TOKEN`, y el navegador conserva la cookie de sesión para las llamadas siguientes.
+
+### Datos de demostración (opcional, solo local)
+
+Aún no hay forma de crear cuentas desde la aplicación (llegará con las invitaciones, VD-S1-08). Para probar el inicio de sesión, carga los datos de demostración en el PostgreSQL de Compose **después** de que el backend haya arrancado una vez (necesita las migraciones aplicadas). Desde la raíz del repositorio:
+
+```powershell
+Get-Content docker/postgres/dev-seed/demo-data.sql -Raw | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$DB_OWNER_USER" -d "$POSTGRES_DB"'
+```
+
+| Dato | Valor |
+|---|---|
+| Cuenta | `admin@demo.vernudesk.test` / `VernuDesk-Demo-2026` («Demo Admin») |
+| Organización | `demo` («Demo Organization»), activa |
+| Membresía | la cuenta es `ADMIN` de la organización (sin `OWNER` todavía) |
+
+El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Se puede repetir: conserva las mismas filas y restablece la contraseña, el rol y los estados. Si otra fila ya usa ese correo o ese *slug*, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
+
+Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me`.
+
 ## 3. Arrancar el frontend
 
 Abre **una tercera terminal PowerShell** en la raíz del repositorio:
@@ -53,4 +73,4 @@ Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener Postgr
 docker compose stop
 ```
 
-La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), pero todavía no hay forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08). Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.
+La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), pero todavía no hay forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08); para probar, usa los datos de demostración de la sección 2. Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.

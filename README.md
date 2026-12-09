@@ -45,7 +45,7 @@ vernudesk/
 ├── frontend/         # Aplicación Angular
 ├── docs/             # Contexto, decisiones, sprints, ADR, diseño de datos, arranque local y marca
 ├── .github/          # Reservado; todavía sin CI configurado
-├── docker/           # Script de inicialización de roles de PostgreSQL
+├── docker/           # Roles de PostgreSQL (initdb) y datos de demostración solo locales (dev-seed)
 ├── compose.yaml      # PostgreSQL local
 ├── .env.example      # Plantilla de variables locales (sin contraseña)
 ├── AGENTS.md         # Instrucciones para agentes de IA
@@ -111,6 +111,10 @@ docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 ```
 
 `mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero con el mismo script de roles, sin Compose ni `.env`. Se ejecuta desde `backend/`, porque las pruebas leen el script en `../docker/postgres/initdb/`. El backend expone la salud técnica y la autenticación ([ADR-0005](docs/adr/0005-autenticacion-web-con-sesion-y-csrf.md)): `GET /api/auth/csrf`, `POST /api/auth/login`, `GET /api/auth/me` y `POST /api/auth/logout`. Todo lo demás exige sesión o se rechaza. Todavía no hay endpoints de negocio ni forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08).
+
+Con el perfil `local`, la documentación de la API está en `http://localhost:8080/swagger-ui.html` (documento OpenAPI en `/v3/api-docs`, VD-035). Para probar endpoints con sesión, ejecuta primero `GET /api/auth/csrf` y después `POST /api/auth/login`: Swagger UI envía el token CSRF por ti. Fuera del perfil `local` la documentación está desactivada y sus rutas se rechazan.
+
+Para tener una cuenta con la que iniciar sesión en local, carga los datos de demostración (`docker/postgres/dev-seed/demo-data.sql`: cuenta `admin@demo.vernudesk.test`, `ADMIN` de la organización `demo`). El comando y las credenciales están en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md#datos-de-demostración-opcional-solo-local). Solo para desarrollo local.
 
 La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva porque usa HTTP. Fuera de local, sirve el backend detrás de HTTPS y no definas `SESSION_COOKIE_SECURE=false`.
 

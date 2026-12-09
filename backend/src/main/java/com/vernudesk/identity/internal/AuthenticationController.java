@@ -20,6 +20,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -32,6 +38,7 @@ import jakarta.validation.constraints.Size;
  */
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = AuthenticationApiDocumentation.TAG)
 class AuthenticationController {
 
 	/** Bcrypt only uses the first 72 bytes and Spring Security rejects longer passwords. */
@@ -51,11 +58,20 @@ class AuthenticationController {
 
 	/** Issues the CSRF token (also set in the {@code XSRF-TOKEN} cookie) before sign-in. */
 	@GetMapping("/csrf")
-	Map<String, String> csrf(CsrfToken token) {
+	@Operation(summary = "Get the CSRF token", description = "Also sets the `XSRF-TOKEN` cookie.")
+	Map<String, String> csrf(@Parameter(hidden = true) CsrfToken token) {
 		return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
 	}
 
 	@PostMapping("/login")
+	@Operation(summary = "Sign in with email and password",
+			description = "Requires the `X-XSRF-TOKEN` header. Starts a session and rotates the CSRF token.")
+	@ApiResponse(responseCode = "200", description = "Signed in.",
+			content = @Content(schema = @Schema(implementation = CurrentAccountResponse.class)))
+	@ApiResponse(responseCode = "401", description = "Invalid email or password.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "403", description = "Missing or invalid CSRF token.",
+			content = @Content(mediaType = "application/problem+json"))
 	ResponseEntity<?> login(@Valid @RequestBody LoginRequest login, HttpServletRequest request,
 			HttpServletResponse response) {
 		if (login.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
@@ -81,6 +97,10 @@ class AuthenticationController {
 	}
 
 	@GetMapping("/me")
+	@Operation(summary = "Get the signed-in account")
+	@ApiResponse(responseCode = "200", description = "The signed-in account.")
+	@ApiResponse(responseCode = "401", description = "No session.",
+			content = @Content(mediaType = "application/problem+json"))
 	CurrentAccountResponse me(@AuthenticationPrincipal AccountPrincipal principal) {
 		return CurrentAccountResponse.of(principal);
 	}

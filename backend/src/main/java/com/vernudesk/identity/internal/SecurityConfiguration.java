@@ -1,5 +1,6 @@
 package com.vernudesk.identity.internal;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,7 +35,8 @@ import java.util.List;
  * {@code HttpOnly} and {@code SameSite=Lax} (see application.properties).</li>
  * <li>CSRF: the token travels in the {@code XSRF-TOKEN} cookie, readable by the Angular client,
  * which echoes it in the {@code X-XSRF-TOKEN} header on every state-changing request.</li>
- * <li>Deny by default: only health, the CSRF token and sign-in are public.</li>
+ * <li>Deny by default: only health, the CSRF token and sign-in are public, plus the API
+ * documentation when it is enabled (local profile only, VD-035).</li>
  * </ul>
  */
 @Configuration
@@ -44,17 +46,26 @@ class SecurityConfiguration {
 	static final String LOGOUT_PATH = "/api/auth/logout";
 	static final String CSRF_PATH = "/api/auth/csrf";
 
+	/** OpenAPI document and Swagger UI (VD-035), public only while springdoc is enabled. */
+	static final String[] API_DOCUMENTATION_PATHS = { "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+			"/swagger-ui/**" };
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
-			SecurityContextRepository securityContextRepository) throws Exception {
+			SecurityContextRepository securityContextRepository,
+			@Value("${springdoc.api-docs.enabled:false}") boolean apiDocumentationEnabled) throws Exception {
 		http
-			.authorizeHttpRequests(requests -> requests
-				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-				.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-				.requestMatchers(HttpMethod.GET, CSRF_PATH).permitAll()
-				.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll()
-				.requestMatchers("/api/**").authenticated()
-				.anyRequest().denyAll())
+			.authorizeHttpRequests(requests -> {
+				requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+					.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+					.requestMatchers(HttpMethod.GET, CSRF_PATH).permitAll()
+					.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
+				if (apiDocumentationEnabled) {
+					requests.requestMatchers(HttpMethod.GET, API_DOCUMENTATION_PATHS).permitAll();
+				}
+				requests.requestMatchers("/api/**").authenticated()
+					.anyRequest().denyAll();
+			})
 			.csrf(csrf -> csrf
 				.csrfTokenRepository(csrfTokenRepository)
 				// Plain (unmasked) tokens: the client copies the cookie value into the header.
