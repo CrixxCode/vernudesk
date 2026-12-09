@@ -9,7 +9,7 @@
 > **Duración orientativa:** 5 días de trabajo efectivo (aprox. 4–6 h/día); no es un compromiso de calendario
 > **Objetivo principal:** disponer de un backend Spring Boot que arranque, se conecte a PostgreSQL, ejecute migraciones y valide los límites del monolito modular.
 > **Alcance:** exclusivamente Sprint 0. No implementar funcionalidades de negocio de sprints posteriores.
-> **Cambio de stack documentado:** Angular + TypeScript es el frontend confirmado (sustituye React). Por petición expresa del responsable se adelantó únicamente el esqueleto Angular; VD-S1-07 continúa pendiente.
+> **Cambio de stack documentado:** Angular + TypeScript es el frontend confirmado (sustituye React). Por petición expresa del responsable se adelantó únicamente el esqueleto Angular; VD-S1-09 continúa pendiente.
 
 ## 1. Antes de actuar: instrucciones para el agente
 
@@ -134,7 +134,7 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 ### Frontend Angular: esqueleto adelantado por petición del responsable
 
 - Registrar `Angular + TypeScript` como stack vigente en todas las referencias del proyecto.
-- Se creó una aplicación Angular 22.3.0 única, con Router y pruebas básicas; `VD-S1-07` continúa pendiente de la UI de identidad.
+- Se creó una aplicación Angular 22.3.0 única, con Router y pruebas básicas; `VD-S1-09` continúa pendiente de la UI de identidad.
 - Node 24.20.0 satisface la matriz oficial de Angular 22; build y tests ejecutados. Véase ADR-0002 y README.
 - La autorización multiempresa permanece exclusivamente en el backend; *guards* del frontend solo mejoran la navegación.
 
@@ -168,20 +168,20 @@ Completar **solo cuando se ejecute**; adaptar los comandos a la estructura efect
 |---|---|---|---|
 | 2026-11-25 | Verificar existencia y estado del código | Resuelto 2026-12-01 | Se inspeccionó estructura, Git y herramientas |
 | 2026-11-25 | Validar versiones Spring compatibles | Resuelto 2026-12-01 | Maven y pruebas con Boot 4.2.0 / Modulith 2.2.0 pasaron en JDK 24 y JDK 21 |
-| 2026-11-30 | Adoptar Angular en lugar de React | Esqueleto adelantado por petición expresa | Build y pruebas de Angular 22.3.0 pasaron; UI de VD-S1-07 pendiente |
+| 2026-11-30 | Adoptar Angular en lugar de React | Esqueleto adelantado por petición expresa | Build y pruebas de Angular 22.3.0 pasaron; UI de VD-S1-09 pendiente |
 
 ## 9. Registro de sesiones (actualizar en cada entrega)
 
 | Fecha | Historia(s) | Trabajo realizado | Verificación real | Bloqueos / siguiente paso |
 |---|---|---|---|---|
 | 2026-11-25 | — | Documento inicial de seguimiento creado; **no se ha escrito ni probado código en este paso** | NO EJECUTADO | Revisar el repositorio; empezar por `VD-S0-01` |
-| 2026-11-30 | Documentación / VD-014 | Actualizados documentos para Angular + TypeScript; **sin revisión o modificación del repositorio de aplicación** | NO EJECUTADO (solo documentación) | Inspeccionar repositorio; comenzar por `VD-S0-01`; Angular en `VD-S1-07` |
-| 2026-12-01 | VD-S0-01/02/03/06/07 y esqueleto de VD-S1-07 | Generados backend y frontend; seis módulos vacíos; salud HTTP, README y ADR-0002 | Maven: 3 pruebas PASÓ con JDK 24 y 21; Angular build PASÓ y 2 pruebas PASÓ | Siguiente: VD-S0-04, PostgreSQL con Compose; después Flyway/Testcontainers |
+| 2026-11-30 | Documentación / VD-014 | Actualizados documentos para Angular + TypeScript; **sin revisión o modificación del repositorio de aplicación** | NO EJECUTADO (solo documentación) | Inspeccionar repositorio; comenzar por `VD-S0-01`; Angular en `VD-S1-09` |
+| 2026-12-01 | VD-S0-01/02/03/06/07 y esqueleto de VD-S1-09 | Generados backend y frontend; seis módulos vacíos; salud HTTP, README y ADR-0002 | Maven: 3 pruebas PASÓ con JDK 24 y 21; Angular build PASÓ y 2 pruebas PASÓ | Siguiente: VD-S0-04, PostgreSQL con Compose; después Flyway/Testcontainers |
 | 2026-12-01 | VD-S0-03 | Declaradas API públicas por paquete, áreas `internal` y dependencias permitidas entre los seis módulos; test de nombres y límites reforzado | `cd backend && .\mvnw.cmd -q test`: PASÓ; `docker run ... maven:3.9.12-eclipse-temurin-21 mvn -q test`: PASÓ; 3 pruebas y 0 fallos en ambos | Sin bloqueo; VD-S0-04 sigue como siguiente acción |
 | 2026-12-01 | VD-S0-04 | Añadidos Compose con PostgreSQL 17.12, perfil `local`, configuración JDBC y plantilla `.env.example` sin contraseña; README de arranque actualizado | `docker compose config --quiet` y `up -d --wait`: PASÓ; `ps` saludable; `psql SELECT`: PASÓ; backend con perfil `local` y `/actuator/health` con `db: UP`: PASÓ; Maven JDK 24 y 21: 3 pruebas PASÓ en cada entorno; `git diff --check`: PASÓ; `.env` ignorado por Git | Sin bloqueo; siguiente VD-S0-05, Flyway desde BD vacía |
 | 2026-12-01 | VD-S0-05 | Integrados starter Flyway y módulo PostgreSQL; V1 técnica sin tablas de negocio; README actualizado | BD antes: 0 tablas; arranque backend local: PASÓ; `flyway_schema_history`: V1 SQL `success=true`; salud global y `db`: `UP`; Maven JDK 24 y 21: 3 pruebas PASÓ en cada entorno; `git diff --check`: PASÓ | Sin bloqueo; siguiente VD-S0-06, integración PostgreSQL/Testcontainers |
 | 2026-12-01 | VD-S0-06 | Añadida prueba de integración con PostgreSQL efímero y conexión gestionada por Spring Boot; verificación de Flyway V1 y de tabla de historial; README actualizado | `cd backend && .\mvnw.cmd -q test`: PASÓ, 4 pruebas en JDK 24; `docker run ... maven:3.9.12-eclipse-temurin-21 mvn -q test`: PASÓ, 4 pruebas en JDK 21; `ApplicationModules.verify()` incluido | Sin bloqueo técnico; validar arranque desde checkout limpio para cerrar Sprint 0 |
-| 2026-12-01 | Cierre Sprint 0 | Versionada la base técnica; corregido el lockfile Angular tras fallo de `npm ci`; reproducido el README en clon limpio con PostgreSQL aislado | Backend JDK 24: 4/4 PASÓ; JDK 21: `BUILD SUCCESS`, 4/4 PASÓ; Flyway V1 y salud `db: UP`: PASÓ; Angular `npm ci`, build y 2/2 pruebas: PASÓ | Sprint 0 completo; seguir con VD-S1-01 |
+| 2026-12-01 | Cierre Sprint 0 | Versionada la base técnica; corregido el lockfile Angular tras fallo de `npm ci`; reproducido el README en clon limpio con PostgreSQL aislado | Backend JDK 24: 4/4 PASÓ; JDK 21: `BUILD SUCCESS`, 4/4 PASÓ; Flyway V1 y salud `db: UP`: PASÓ; Angular `npm ci`, build y 2/2 pruebas: PASÓ | Sprint 0 completo; seguir con VD-S1-02 |
 
 ### Formato de cierre de cada sesión
 
@@ -199,7 +199,7 @@ Próxima acción concreta:
 
 ## 10. Siguiente acción única
 
-**Sprint 0 cerrado. Siguiente historia: VD-S1-01.**
+**Sprint 0 cerrado. Siguiente historia: VD-S1-02.**
 
 Diseñar y migrar el modelo de identidad global, organizaciones, membresías e invitaciones según el plan de Sprint 1. El trabajo operativo se detalla en `CURRENT_SPRINT.md`.
 

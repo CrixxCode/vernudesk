@@ -24,15 +24,15 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
 | Frontend | Angular 22.3.0 + TypeScript | Implementado (esqueleto) |
-| Base de datos | PostgreSQL 17.12, Flyway | Implementado (sin tablas de negocio) |
+| Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, base de RLS y UUID v7 | Implementado (sin tablas de negocio) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
-| Seguridad | Spring Security, RBAC, Row-Level Security en PostgreSQL | Aprobado, no implementado |
+| Seguridad | Spring Security y RBAC | Aprobado, no implementado |
 | IA | Spring AI con RAG sobre pgvector | Aprobado, no implementado |
 
 ## Arquitectura
 
 - **Monolito modular**: una sola aplicación Spring Boot con módulos de dominio cuyos límites verifica Spring Modulith. Módulos aprobados: `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance` y `storage`. Hoy existen los seis primeros como paquetes vacíos.
-- **Multitenancy**: base PostgreSQL compartida con `organization_id`, esquemas por dominio, Row-Level Security y UUID v7 (aprobado; se implementa desde el Sprint 1).
+- **Multitenancy**: base PostgreSQL compartida con `organization_id`, esquemas por dominio, Row-Level Security y UUID v7. La base (roles, esquemas, contexto de organización por transacción y patrón RLS probado) está implementada desde `VD-S1-01`; las tablas de negocio llegan con las siguientes historias.
 - **Frontend**: una sola aplicación Angular para todos los roles; la autorización siempre se valida en el backend.
 
 Detalle en [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md) y en el diseño de datos [docs/database/](docs/database/README.md).
@@ -45,6 +45,7 @@ vernudesk/
 ├── frontend/         # Aplicación Angular
 ├── docs/             # Contexto, decisiones, sprints, ADR, diseño de datos, arranque local y marca
 ├── .github/          # Reservado; todavía sin CI configurado
+├── docker/           # Script de inicialización de roles de PostgreSQL
 ├── compose.yaml      # PostgreSQL local
 ├── .env.example      # Plantilla de variables locales (sin contraseña)
 ├── AGENTS.md         # Instrucciones para agentes de IA
@@ -63,15 +64,19 @@ La guía paso a paso para Windows está en [docs/ARRANQUE_LOCAL.md](docs/ARRANQU
 
 ### PostgreSQL local
 
-Desde la raíz, crear un archivo local de variables y escribir una contraseña propia en `DB_PASSWORD` (sin comillas):
+Desde la raíz, crear un archivo local de variables y escribir contraseñas propias, distintas y sin comillas, en `DB_ADMIN_PASSWORD`, `DB_OWNER_PASSWORD` y `DB_APP_PASSWORD`:
 
 ```powershell
 Copy-Item .env.example .env
-# Editar .env y escribir DB_PASSWORD=<contraseña local>
+# Editar .env y completar las tres contraseñas
 docker compose up -d --wait
 ```
 
-Compose usa PostgreSQL 17.12 y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker. `.env` está excluido de Git. Para detener la base sin borrar datos: `docker compose stop`. No usar `down -v` si se quieren conservar los datos.
+Compose usa PostgreSQL 17.12 y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker; `.env` está excluido de Git. Al inicializar el volumen, [`docker/postgres/initdb/10-create-roles.sh`](docker/postgres/initdb/10-create-roles.sh) crea dos roles: `vernudesk_owner`, dueño de los objetos, con el que Flyway migra; y `vernudesk_app`, sin `SUPERUSER` ni `BYPASSRLS`, con el que se conecta el backend para que se aplique Row-Level Security. El superusuario `DB_ADMIN_USER` solo inicializa el volumen. Detalles en [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md).
+
+> **Volúmenes creados antes de VD-S1-01:** el script de roles solo se ejecuta sobre un volumen vacío y las variables `DB_USER`/`DB_PASSWORD` ya no se usan. Actualiza `.env` según `.env.example` y recrea la base con `docker compose down -v` seguido de `docker compose up -d --wait`. **`down -v` borra los datos locales**; antes de VD-S1-01 solo contenían el historial de la migración V1.
+
+Para detener la base sin borrar datos: `docker compose stop`. No usar `down -v` si se quieren conservar los datos.
 
 ### Backend
 
@@ -92,20 +97,20 @@ En macOS o Linux, después de crear `.env` y ejecutar `docker compose up -d --wa
 
 ```sh
 while IFS='=' read -r key value; do
-    case "$key" in DB_NAME|DB_USER|DB_PORT|DB_PASSWORD) export "$key=$value";; esac
+    case "$key" in DB_NAME|DB_PORT|DB_OWNER_USER|DB_OWNER_PASSWORD|DB_APP_USER|DB_APP_PASSWORD) export "$key=$value";; esac
 done < .env
 cd backend
 ./mvnw test
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica `V1__bootstrap.sql`, que solo comprueba el mecanismo de migraciones. Para ver su historial con los valores predeterminados:
+La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica las migraciones pendientes con el rol dueño: `V1__bootstrap.sql` (comprobación del mecanismo) y `V2__database_foundation.sql` (esquemas `identity` y `organizations`, permisos del rol de aplicación, `uuid_generate_v7()` y `current_organization_id()`). Para ver el historial:
 
 ```powershell
-docker compose exec -T database psql -U vernudesk -d vernudesk -c 'SELECT version, description, success FROM flyway_schema_history'
+docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version, description, installed_by, success FROM flyway_schema_history"'
 ```
 
-`mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero, sin Compose ni `.env`. El backend expone únicamente la salud técnica; no hay endpoints de negocio, tablas de negocio ni autenticación.
+`mvnw test` solo necesita Docker en marcha: Testcontainers inicia un PostgreSQL efímero con el mismo script de roles, sin Compose ni `.env`. Se ejecuta desde `backend/`, porque las pruebas leen el script en `../docker/postgres/initdb/`. El backend expone únicamente la salud técnica; todavía no hay endpoints de negocio, tablas de negocio ni autenticación.
 
 ### Frontend
 

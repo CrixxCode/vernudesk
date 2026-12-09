@@ -47,7 +47,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
 | Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros como paquetes vacíos; los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |
-| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12 y Flyway `V1`; sin esquemas, RLS ni pgvector |
+| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); sin tablas de negocio ni pgvector |
 | Persistencia | Spring Data JPA recomendado; Flyway obligatorio para el esquema | Hoy `spring-boot-starter-jdbc`; JPA no incorporado |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
@@ -60,6 +60,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 ```text
 backend/    Spring Boot (Maven Wrapper); módulos en backend/src/main/java/com/vernudesk/<módulo>/
 frontend/   Angular (src/app, public/brand, src/styles/brand-tokens.css)
+docker/     script de inicialización de roles de PostgreSQL (usado por Compose y Testcontainers)
 docs/       contexto, decisiones, sprints, adr/, database/, arranque local y marca
 compose.yaml, .env.example   PostgreSQL local
 CURRENT_SPRINT.md, AGENTS.md, README.md
@@ -88,11 +89,12 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 
 - **Esquemas por dominio** (`identity`, `organizations`, `tickets`, …). No usar `authorization` como nombre de esquema sin resolver P-12 (es palabra reservada).
 - Toda tabla propiedad de una organización lleva `organization_id UUID NOT NULL`, `UNIQUE (organization_id, id)` cuando otras tablas la referencien, y claves foráneas compuestas `(organization_id, parent_id)` para impedir relaciones entre organizaciones.
-- Toda tabla empresarial nueva tiene **RLS** (`ENABLE` y `FORCE ROW LEVEL SECURITY`) con política basada en `current_setting('app.current_organization_id', true)`. Sin contexto, no devuelve filas.
-- Fijar el contexto con `set_config('app.current_organization_id', :id, true)` **por transacción** y solo tras validar membresía en el backend. Nunca `SET` de sesión con conexiones del pool.
-- La aplicación se conecta con un rol **sin `SUPERUSER` ni `BYPASSRLS`**, distinto del propietario de las migraciones. Hoy el entorno local usa el superusuario de la imagen: corregirlo es parte de `VD-S1-08`. No crear workers con `BYPASSRLS` por comodidad.
+- Toda tabla empresarial nueva tiene **RLS** (`ENABLE` y `FORCE ROW LEVEL SECURITY`) con una política `USING (organization_id = public.current_organization_id()) WITH CHECK (organization_id = public.current_organization_id())`. Sin contexto, no devuelve filas.
+- Fijar el contexto **por transacción** y solo tras validar membresía en el backend, mediante `organizations.internal.OrganizationDatabaseContext` (ejecuta `set_config('app.current_organization_id', id, true)` y exige transacción activa). Nunca `SET` de sesión con conexiones del pool. No exponer ese componente fuera del módulo `organizations`.
+- Roles ([ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md)): el backend se conecta como `DB_APP_USER` (sin `SUPERUSER`, `BYPASSRLS` ni permiso para crear objetos); Flyway migra como `DB_OWNER_USER`; el superusuario solo inicializa el volumen. No crear workers con `BYPASSRLS` por comodidad.
+- Cada migración que cree un esquema debe conceder `USAGE` y los permisos por defecto `SELECT, INSERT, UPDATE, DELETE` a `${app-role}`, como `V2__database_foundation.sql`. No conceder `TRUNCATE` (RLS no lo filtra).
 - RLS es defensa en profundidad: **no** sustituye el filtrado por organización en las consultas ni RBAC.
-- Claves principales UUID v7 (VD-027). PostgreSQL 17 no trae `uuidv7()`: usar el mecanismo que se documente en P-15.
+- Claves principales UUID v7 (VD-027) con `DEFAULT public.uuid_generate_v7()` (provisional hasta disponer de `uuidv7()` nativo; P-15). Si la aplicación genera el identificador, también debe ser UUID v7.
 - `TIMESTAMPTZ` para instantes; `JSONB` solo para metadatos/configuración; estados como `VARCHAR` + `CHECK` o catálogo.
 - Crear **solo** las tablas que necesita la historia en curso; el catálogo de 99 tablas de `docs/database/` es una visión, no un requisito.
 
@@ -123,7 +125,8 @@ Si una petición pone en peligro el aislamiento multiempresa, **no la implemente
 
 ## 9. Pruebas automatizadas
 
-- Backend: `cd backend && .\mvnw.cmd test` (Windows) o `./mvnw test`. Requiere Docker en marcha (Testcontainers).
+- Backend: `cd backend && .\mvnw.cmd test` (Windows) o `./mvnw test`. Requiere Docker en marcha (Testcontainers) y ejecutarse desde `backend/`.
+- Las pruebas con base de datos usan `com.vernudesk.TestDatabase` (contenedor compartido, inicializado con el script real de roles; datasource como rol de aplicación y Flyway como dueño). Registrar sus propiedades con `@DynamicPropertySource`; no usar `@ServiceConnection`, que conectaría como superusuario.
 - Frontend: `cd frontend && npm run build` y `npm test -- --watch=false`.
 - Reglas de negocio con pruebas unitarias; accesos multiempresa y permisos con **pruebas negativas** (usuarios y organizaciones ajenos).
 - RLS probado con el rol de aplicación: otra organización, contexto ausente y contexto que no se filtra a otra transacción.

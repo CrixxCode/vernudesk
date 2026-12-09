@@ -2,7 +2,7 @@
 
 > **Documento de referencia para un agente de IA de desarrollo**  
 > **Versión:** 0.3 · **Fecha de referencia:** 9 de diciembre de 2026  
-> **Estado:** Sprint 0 completado (2026-12-01); Sprint 1 planificado. Ver [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) para la implementación efectiva.
+> **Estado:** Sprint 0 completado (2026-12-01); Sprint 1 en curso (VD-S1-01 completada). Ver [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) para la implementación efectiva.
 > **Nombre del producto:** VernuDesk (**provisional**, no confirmado para uso comercial)
 > **Documentación:** `docs/VERNUDESK_CONTEXT.md`; consultar también [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md) (registro oficial de decisiones), [`VERNUDESK_SPRINTS.md`](./VERNUDESK_SPRINTS.md), el diseño de datos [`database/`](./database/README.md) y el `CURRENT_SPRINT.md` de la raíz.  
 > **Actualización v0.2:** frontend **Angular + TypeScript** confirmado por el responsable del proyecto; reemplaza React + TypeScript.  
@@ -13,9 +13,9 @@
 | Área | Implementado | En progreso | Planificado / pendiente |
 |---|---|---|---|
 | Backend | Spring Boot 4.2.0 (Java 21), Spring Modulith 2.2.0 con seis paquetes de módulo vacíos y verificación de límites; Actuator `/actuator/health` | — | Identidad, organizaciones, RBAC, autenticación (Sprint 1); módulos `audit`, `governance`, `storage` |
-| Base de datos | PostgreSQL 17.12 en Docker Compose; Flyway con `V1__bootstrap.sql` (sin tablas de negocio); prueba con Testcontainers | — | Esquemas por dominio, roles de BD, RLS y UUID v7 (`VD-S1-08`); pgvector (Sprint 3) |
-| Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-07`); Application Shell (`VD-S1-10`) |
-| Seguridad | — | — | Spring Security, RBAC, contexto de organización, RLS (Sprint 1) |
+| Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` y `V2` (esquemas `identity` y `organizations`, `uuid_generate_v7()`, contexto RLS); RLS probado con Testcontainers; sin tablas de negocio | — | Tablas de identidad y organizaciones (`VD-S1-02`); pgvector (Sprint 3) |
+| Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-09`); Application Shell (`VD-S1-10`) |
+| Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`) | — | Spring Security, RBAC, autenticación y validación de membresía (Sprint 1) |
 | Documentación | Contexto, decisiones, sprints, ADR-0001/0002, arranque local, marca, diseño de datos v1.0 | — | ADR de autenticación web, RLS/RBAC; matriz de permisos |
 
 Ninguna funcionalidad de negocio está implementada todavía.
@@ -175,8 +175,8 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 | Seguridad | Spring Security + RBAC + RLS | DECIDIDO | No (Sprint 1) |
 | Persistencia | Spring Data JPA / Hibernate | RECOMENDADO | No; hoy `spring-boot-starter-jdbc` |
 | Migraciones | Flyway | RECOMENDADO | Sí (`V1__bootstrap.sql`) |
-| Base de datos | PostgreSQL con esquemas por dominio y RLS | DECIDIDO | PostgreSQL 17.12; sin esquemas ni RLS todavía |
-| Identificadores | UUID v7 | DECIDIDO | No (P-15) |
+| Base de datos | PostgreSQL con esquemas por dominio y RLS | DECIDIDO | PostgreSQL 17.12; esquemas `identity`/`organizations` y base de RLS (ADR-0003) |
+| Identificadores | UUID v7 | DECIDIDO | `public.uuid_generate_v7()` (provisional, P-15) |
 | Búsqueda vectorial | pgvector | DECIDIDO | No instalado (Sprint 3) |
 | Frontend | Angular + TypeScript | DECIDIDO (30-11-2026) | Sí (Angular 22.3.0, Node 24.20.0) |
 | Compilación | Maven | RECOMENDADO | Sí (Maven Wrapper) |
@@ -276,8 +276,8 @@ vernudesk/
 │       │   └── resources/
 │       │       ├── application.properties
 │       │       ├── application-local.properties
-│       │       └── db/migration/V1__bootstrap.sql
-│       └── test/                    # ApplicationModulesTests, PostgreSqlIntegrationTests, VernuDeskApplicationTests
+│       │       └── db/migration/        # V1__bootstrap.sql, V2__database_foundation.sql
+│       └── test/                    # TestDatabase, pruebas de módulos, BD, RLS y arranque
 ├── frontend/                       # Angular 22.3.0 (src/app, public/brand, src/styles)
 ├── docs/
 │   ├── VERNUDESK_CONTEXT.md
@@ -286,8 +286,9 @@ vernudesk/
 │   ├── SPRINT_0_CIERRE.md
 │   ├── ARRANQUE_LOCAL.md
 │   ├── BRAND_GUIDELINES.md, BRAND_CONTRAST.md, brand-tokens.json
-│   ├── adr/                         # 0001-adopcion-angular, 0002-inicializacion-de-aplicaciones
-│   └── database/                    # diseño de datos v1.0 (aún sin versionar en Git)
+│   ├── adr/                         # 0001-adopcion-angular, 0002-inicializacion-de-aplicaciones, 0003-roles-de-base-de-datos-y-rls
+│   └── database/                    # diseño de datos v1.0
+├── docker/postgres/initdb/          # script de creación de roles (Compose y Testcontainers)
 ├── .github/                         # solo .gitkeep; sin CI configurado
 ├── .env.example
 ├── .gitignore
@@ -435,7 +436,7 @@ POST   /api/organizations/{organizationId}/assistant/query
 
 ### Hito 1 — Identidad y organizaciones (Sprint 1, planificado)
 
-- Fundación de BD: esquemas por dominio, roles de BD, contexto de organización y RLS (`VD-S1-08`).
+- Fundación de BD: esquemas por dominio, roles de BD, contexto de organización y RLS (`VD-S1-01`).
 - Cuentas globales, autenticación, membresías, roles (`OWNER`, `ADMIN`, `AGENT`, `CUSTOMER`), catálogo RBAC, roles de plataforma, invitaciones.
 - Autorización por contexto organizacional y pruebas de aislamiento.
 
@@ -529,7 +530,9 @@ El proyecto debe seguir siendo **un monolito modular de un solo despliegue** mie
 
 ## 12. Encargo vigente sugerido al agente
 
-> **Sprint 1 · VD-S1-08.** Lee `AGENTS.md`, `CURRENT_SPRINT.md`, este documento, el registro de decisiones y `docs/database/MULTI_TENANCY.md`. Inspecciona la configuración real de PostgreSQL, Flyway y Testcontainers. Propón el cambio mínimo para separar el rol de migraciones del rol de aplicación, crear los esquemas del Sprint 1, fijar el contexto de organización por transacción, decidir el mecanismo UUID v7 y demostrar RLS entre dos organizaciones con Testcontainers. No implementes historias posteriores ni asumas decisiones pendientes.
+> **Sprint 1 · VD-S1-02.** Lee `AGENTS.md`, `CURRENT_SPRINT.md`, este documento, el registro de decisiones, [ADR-0003](./adr/0003-roles-de-base-de-datos-y-rls.md) y `docs/database/modules/IDENTITY.md` y `ORGANIZATIONS.md`. Propón la migración `V3__…` mínima para usuarios, organizaciones, membresías e invitaciones, con RLS en las tablas de organización, UUID v7 y propietario único, y sus pruebas desde BD vacía. No implementes historias posteriores ni asumas decisiones pendientes.
+
+(VD-S1-01, la fundación de base de datos, se completó el 2026-12-09.)
 
 (El encargo original del Hito 0 se completó en el Sprint 0; ver [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md).)
 

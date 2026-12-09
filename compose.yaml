@@ -3,12 +3,19 @@ services:
     image: postgres:17.12-alpine3.23
     environment:
       POSTGRES_DB: ${DB_NAME:-vernudesk}
-      POSTGRES_USER: ${DB_USER:-vernudesk}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD in the local .env file}
+      # Bootstrap superuser: only initialises the volume; the backend never uses it.
+      POSTGRES_USER: ${DB_ADMIN_USER:-vernudesk_admin}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Define DB_ADMIN_PASSWORD in the local .env file}
+      # Roles created by docker/postgres/initdb/10-create-roles.sh on the first start.
+      DB_OWNER_USER: ${DB_OWNER_USER:-vernudesk_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Define DB_OWNER_PASSWORD in the local .env file}
+      DB_APP_USER: ${DB_APP_USER:-vernudesk_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD in the local .env file}
     ports:
       - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - database_data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s

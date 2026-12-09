@@ -4,7 +4,9 @@ Estas instrucciones usan PowerShell en Windows. Ejecuta cada bloque desde la ra�
 
 ## 1. Preparar y arrancar PostgreSQL
 
-La primera vez, crea `.env` a partir de la plantilla y escribe una contraseña local en `DB_PASSWORD`, sin comillas. Si ya tienes `.env`, conserva ese archivo y su contraseña: está excluido de Git.
+La primera vez, crea `.env` a partir de la plantilla y escribe tres contraseñas locales distintas, sin comillas: `DB_ADMIN_PASSWORD` (superusuario que solo inicializa el volumen), `DB_OWNER_PASSWORD` (rol dueño, usado por Flyway) y `DB_APP_PASSWORD` (rol sin privilegios del backend). `.env` está excluido de Git.
+
+**Si tu volumen se creó antes de VD-S1-01** (tu `.env` tiene `DB_USER`/`DB_PASSWORD`): añade a `.env` las variables nuevas de `.env.example` y recrea la base con `docker compose down -v`. Ese comando **borra los datos locales**; hasta VD-S1-01 solo contenían el historial de la migración V1. El script que crea los roles solo se ejecuta sobre un volumen vacío.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -13,7 +15,7 @@ docker compose up -d --wait
 docker compose ps
 ```
 
-La base de datos se ejecuta en segundo plano y escucha en `127.0.0.1:5433` por defecto. `docker compose ps` debe mostrar el servicio `database` como `healthy`. No cambies la contraseña del archivo `.env` después de crear el volumen sin actualizar también la contraseña almacenada en PostgreSQL.
+La base de datos se ejecuta en segundo plano y escucha en `127.0.0.1:5433` por defecto. `docker compose ps` debe mostrar el servicio `database` como `healthy`. En el primer arranque, `docker/postgres/initdb/10-create-roles.sh` crea los roles `vernudesk_owner` y `vernudesk_app` ([ADR-0003](adr/0003-roles-de-base-de-datos-y-rls.md)). No cambies las contraseñas de `.env` después de crear el volumen sin actualizar también las almacenadas en PostgreSQL.
 
 ## 2. Arrancar el backend
 
@@ -29,7 +31,7 @@ Set-Location backend
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
 
-Deja esta terminal abierta. Comprueba `http://localhost:8080/actuator/health` en el navegador: el estado general y el componente `db` deben ser `UP`. Flyway aplica automáticamente las migraciones pendientes al iniciar.
+Deja esta terminal abierta. Comprueba `http://localhost:8080/actuator/health` en el navegador: el estado general y el componente `db` deben ser `UP`. Flyway aplica automáticamente las migraciones pendientes al iniciar, con el rol dueño; el backend se conecta con el rol de aplicación.
 
 ## 3. Arrancar el frontend
 
@@ -51,4 +53,4 @@ Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener Postgr
 docker compose stop
 ```
 
-La aplicación Angular aún es un esqueleto y no consume la API; el backend solo expone la salud técnica. La interfaz de identidad corresponde al Sprint 1.
+La aplicación Angular aún es un esqueleto y no consume la API; el backend solo expone la salud técnica y la base de datos aún no tiene tablas de negocio. La interfaz de identidad corresponde al Sprint 1.

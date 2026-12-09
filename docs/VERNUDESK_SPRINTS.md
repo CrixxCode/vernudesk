@@ -3,11 +3,11 @@
 > **Versión:** 0.3  
 > **Fecha de referencia:** 9 de diciembre de 2026  
 > **Estado:** **propuesto**, pendiente de ajustar a la duración real de las vacaciones y a la capacidad disponible  
-> **Estado de implementación:** Sprint 0 completado el 2026-12-01; **Sprint 1 activo en estado PLANIFICADO** (ninguna historia iniciada). Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
+> **Estado de implementación:** Sprint 0 completado el 2026-12-01; **Sprint 1 activo, EN CURSO** (VD-S1-01 completada el 2026-12-09). Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 > **Nombre comercial:** VernuDesk es **provisional**; no se presupone disponibilidad de marca  
 > **Ubicación:** `docs/VERNUDESK_SPRINTS.md` (equivale a `SPRINTS.md`); rutas como `docs/adr/` son relativas a la raíz del repositorio.  
 > **Cambio de stack:** Angular + TypeScript reemplaza React como frontend. No cambia la duración ni el alcance aprobado de los sprints.
-> **Cambios v0.3:** el Sprint 1 incorpora la fundación de base de datos con RLS (`VD-S1-08`), el catálogo RBAC con roles de plataforma (`VD-S1-09`) y el Application Shell (`VD-S1-10`), y el rol `OWNER`, según las decisiones VD-021 a VD-031. El alcance del Sprint 0 no cambia. Los Sprints 2–5 quedan pendientes de reconciliar con el diseño de datos v1.0 (P-11).
+> **Cambios v0.3:** el Sprint 1 incorpora la fundación de base de datos con RLS (`VD-S1-01`), el catálogo RBAC con roles de plataforma (`VD-S1-03`) y el Application Shell (`VD-S1-10`), y el rol `OWNER`, según las decisiones VD-021 a VD-031. El alcance del Sprint 0 no cambia. Los Sprints 2–5 quedan pendientes de reconciliar con el diseño de datos v1.0 (P-11).
 > **Documentos relacionados:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md), [`VERNUDESK_DECISIONES_TECNICAS.md`](./VERNUDESK_DECISIONES_TECNICAS.md) y [`database/`](./database/README.md)
 
 ## 1. Propósito
@@ -93,7 +93,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] Si la historia incluye Angular, se ejecutan las verificaciones frontend disponibles (compilación, pruebas y/o revisión de rutas), con resultado real documentado.
 - [ ] No se introducen nuevas dependencias entre `*.internal.*` de distintos módulos; prueba de Spring Modulith satisfactoria.
 
-**DoD adicional transversal:** ninguna nueva ruta de acceso a recursos empresariales se entrega sin pruebas de aislamiento de organización y permisos aplicables. Desde `VD-S1-08`, toda tabla empresarial nueva incluye `organization_id`, política RLS probada con el rol de aplicación y UUID v7 como clave principal.
+**DoD adicional transversal:** ninguna nueva ruta de acceso a recursos empresariales se entrega sin pruebas de aislamiento de organización y permisos aplicables. Desde `VD-S1-01`, toda tabla empresarial nueva incluye `organization_id`, política RLS probada con el rol de aplicación y UUID v7 como clave principal.
 
 ---
 
@@ -126,26 +126,41 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Riesgo a vigilar:** incompatibilidades entre versiones Spring y exceso de configuración prematura.  
 **Entregables:** proyecto base, Compose, primer cambio Flyway, tests y ADR inicial.
 
-**Nota posterior al cierre (09-12-2026):** el Sprint 0 se completó con el alcance aprobado entonces. La fundación de base de datos del diseño v1.0 (roles de BD, esquemas, contexto de tenant y RLS; «Hito 0» de [`database/IMPLEMENTATION_PLAN.md`](./database/IMPLEMENTATION_PLAN.md)) **no** formaba parte de ese alcance y se planifica en el Sprint 1 como `VD-S1-08`.
+**Nota posterior al cierre (09-12-2026):** el Sprint 0 se completó con el alcance aprobado entonces. La fundación de base de datos del diseño v1.0 (roles de BD, esquemas, contexto de tenant y RLS; «Hito 0» de [`database/IMPLEMENTATION_PLAN.md`](./database/IMPLEMENTATION_PLAN.md)) **no** formaba parte de ese alcance y se planifica en el Sprint 1 como `VD-S1-01`.
 
 ### Sprint 1 — Identidad global, organizaciones y autorización
 
-**Estado:** PLANIFICADO (sprint activo). Seguimiento operativo en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
+**Estado:** EN CURSO (sprint activo). Seguimiento operativo en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 
 **Objetivo:** autenticar usuarios globales y comprobar acceso según su membresía activa y su rol, dentro del mismo backend, con aislamiento reforzado por RLS en PostgreSQL.
 
-**Historias y tareas** (orden de ejecución recomendado: 08 → 01 → 09 → 06 → 02 → 03 → 04 → 05 → 07 → 10)
+**Historias y tareas** (el número de cada historia coincide con su orden de ejecución recomendado; renumeradas el 2026-12-09, ver equivalencias abajo)
 
-- [ ] **VD-S1-08 (P0) [BD][INFRA][BE]:** fundación de base de datos: esquemas por dominio para Sprint 1, rol propietario de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de organización por transacción, mecanismo UUID v7 y prueba de RLS que demuestre aislamiento entre dos organizaciones. *(Nueva en v0.3; VD-025 a VD-027.)*
-- [ ] **VD-S1-01 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)*
-- [ ] **VD-S1-09 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
-- [ ] **VD-S1-02 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia.
-- [ ] **VD-S1-03 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
-- [ ] **VD-S1-04 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada.
-- [ ] **VD-S1-05 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
-- [ ] **VD-S1-06 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
-- [ ] **VD-S1-07 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002.)*
+- [x] **VD-S1-01 (P0) [BD][INFRA][BE]:** *(Completada el 2026-12-09; ADR-0003.)* fundación de base de datos: esquemas por dominio para Sprint 1, rol propietario de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de organización por transacción, mecanismo UUID v7 y prueba de RLS que demuestre aislamiento entre dos organizaciones. *(Nueva en v0.3; VD-025 a VD-027.)*
+- [ ] **VD-S1-02 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)*
+- [ ] **VD-S1-03 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
+- [ ] **VD-S1-04 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
+- [ ] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia.
+- [ ] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas.
+- [ ] **VD-S1-07 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada.
+- [ ] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
+- [ ] **VD-S1-09 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002.)*
 - [ ] **VD-S1-10 (P1) [FE][DOC]:** Application Shell mínimo según VD-031 (alternativa D, sidebar colapsable, navegación adaptada al rol y espacio para el panel IA bajo demanda, sin funcionalidad IA). Requiere incorporar la descripción de la alternativa D (P-17). *(Nueva en v0.3; ubicación en Sprint 1 propuesta, pendiente de confirmar.)*
+
+**Renumeración del 2026-12-09:** las historias se renumeraron para que el número indique el orden de ejecución. Los commits y documentos anteriores a esa fecha usan los números antiguos:
+
+| Antes | Ahora | Historia |
+|---|---|---|
+| VD-S1-08 | VD-S1-01 | Fundación de base de datos con RLS |
+| VD-S1-01 | VD-S1-02 | Modelo de identidad y organizaciones |
+| VD-S1-09 | VD-S1-03 | Catálogo RBAC y roles de plataforma |
+| VD-S1-06 | VD-S1-04 | Alta de organizaciones por el operador |
+| VD-S1-02 | VD-S1-05 | Autenticación y cierre de sesión |
+| VD-S1-03 | VD-S1-06 | Organizaciones y rol de la cuenta |
+| VD-S1-04 | VD-S1-07 | Validación de membresía y contexto RLS |
+| VD-S1-05 | VD-S1-08 | Invitaciones |
+| VD-S1-07 | VD-S1-09 | UI Angular de login, organización e invitación |
+| VD-S1-10 | VD-S1-10 | Application Shell |
 
 **Fuera de este sprint salvo confirmación (P-11):** equipos de soporte, clientes y empresas externas, transferencia de propiedad, feature flags, perfiles extendidos, sesiones/dispositivos persistentes y módulo `audit` (P-16).
 
@@ -390,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 1, empezando por `VD-S1-08` (fundación de BD con RLS) y después `VD-S1-01`. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** Sprint 1, `VD-S1-02` (modelo de identidad y organizaciones), sobre la fundación de BD ya completada en `VD-S1-01`. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

@@ -1,45 +1,101 @@
 package com.vernudesk;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Database foundation (VD-S1-01): migrations, roles, privileges and UUID v7. */
 @SpringBootTest
-@Import(PostgreSqlIntegrationTests.ContainerConfiguration.class)
 class PostgreSqlIntegrationTests {
+
+	@DynamicPropertySource
+	static void databaseProperties(DynamicPropertyRegistry registry) {
+		TestDatabase.registerProperties(registry);
+	}
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void flywayAppliesBootstrapMigrationToFreshDatabase() {
-		var appliedMigrations = jdbcTemplate.queryForObject(
-				"SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success",
-				Integer.class);
-		var publicTables = jdbcTemplate.queryForObject(
-				"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
-				Integer.class);
-
-		assertEquals(1, appliedMigrations);
-		assertEquals(1, publicTables);
+	void flywayAppliesMigrationsAsOwnerRole() throws Exception {
+		try (var owner = TestDatabase.ownerConnection();
+				var statement = owner.createStatement();
+				var result = statement.executeQuery(
+						"SELECT version, installed_by FROM flyway_schema_history WHERE success ORDER BY installed_rank")) {
+			var versions = new java.util.ArrayList<String>();
+			while (result.next()) {
+				versions.add(result.getString("version"));
+				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
+			}
+			assertEquals(List.of("1", "2"), versions);
+		}
 	}
 
-	@TestConfiguration(proxyBeanMethods = false)
-	static class ContainerConfiguration {
+	@Test
+	void backendConnectsAsRoleWithoutSuperuserOrBypassRls() {
+		var role = jdbcTemplate.queryForMap(
+				"SELECT current_user AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user");
 
-		@Bean
-		@ServiceConnection
-		PostgreSQLContainer postgresContainer() {
-			return new PostgreSQLContainer(DockerImageName.parse("postgres:17.12-alpine3.23"));
+		assertEquals(TestDatabase.APP_USER, role.get("name"));
+		assertFalse((Boolean) role.get("rolsuper"));
+		assertFalse((Boolean) role.get("rolbypassrls"));
+	}
+
+	@Test
+	void ownerRoleIsNotSuperuser() {
+		var ownerIsSuperuser = jdbcTemplate.queryForObject(
+				"SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = ?", Boolean.class, TestDatabase.OWNER_USER);
+
+		assertFalse(ownerIsSuperuser);
+	}
+
+	@Test
+	void sprintOneSchemasBelongToOwnerRole() {
+		var owners = jdbcTemplate.queryForList(
+				"SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('identity', 'organizations')",
+				String.class);
+
+		assertEquals(List.of(TestDatabase.OWNER_USER, TestDatabase.OWNER_USER), owners);
+	}
+
+	@Test
+	void applicationRoleCannotCreateObjects() {
+		for (var schema : List.of("identity", "organizations", "public")) {
+			var error = assertThrows(DataAccessException.class,
+					() -> jdbcTemplate.execute("CREATE TABLE " + schema + ".forbidden (id integer)"));
+			var cause = error.getMostSpecificCause().getMessage();
+			assertTrue(cause.contains("permission denied for schema " + schema), cause);
 		}
+	}
+
+	@Test
+	void generatesTimeOrderedUuidVersion7() throws Exception {
+		var before = Instant.now().minus(Duration.ofMinutes(1));
+		var first = jdbcTemplate.queryForObject("SELECT public.uuid_generate_v7()", UUID.class);
+		jdbcTemplate.execute("SELECT pg_sleep(0.005)");
+		var second = jdbcTemplate.queryForObject("SELECT public.uuid_generate_v7()", UUID.class);
+		var after = Instant.now().plus(Duration.ofMinutes(1));
+
+		for (var uuid : List.of(first, second)) {
+			assertEquals(7, uuid.version());
+			assertEquals(2, uuid.variant());
+			var timestamp = Instant.ofEpochMilli(uuid.getMostSignificantBits() >>> 16);
+			assertTrue(timestamp.isAfter(before) && timestamp.isBefore(after), "Unexpected timestamp " + timestamp);
+		}
+		assertTrue(first.toString().compareTo(second.toString()) < 0, "UUIDs must sort by creation time");
 	}
 }

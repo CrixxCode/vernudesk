@@ -195,7 +195,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Pendiente:** elegir versión concreta de Angular y Node según compatibilidad oficial al iniciar `frontend/`, decidir biblioteca de interfaz (o ninguna) y ratificar estrategia de sesiones/cookies/CSRF, considerando la topología de frontend y API.
 
-**Evidencia de decisión:** [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md). La aplicación base Angular se creó y verificó el 2026-12-01 por petición expresa; véanse [`adr/0002-inicializacion-de-aplicaciones.md`](./adr/0002-inicializacion-de-aplicaciones.md) y `CURRENT_SPRINT.md`. Las pantallas de VD-S1-07 siguen pendientes.
+**Evidencia de decisión:** [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md). La aplicación base Angular se creó y verificó el 2026-12-01 por petición expresa; véanse [`adr/0002-inicializacion-de-aplicaciones.md`](./adr/0002-inicializacion-de-aplicaciones.md) y `CURRENT_SPRINT.md`. Las pantallas de VD-S1-09 siguen pendientes.
 
 ---
 
@@ -218,7 +218,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Usar restricciones relacionales e índices/foreign keys compuestos donde ayuden a reforzar relaciones dentro de una misma organización.
 - Mantener pruebas de acceso cruzado **entre organizaciones**.
 
-**Pendiente (histórico, resuelto):** diseño físico exacto, restricciones específicas y si más adelante se incorpora PostgreSQL Row-Level Security. RLS **no** es requisito del Hito 0. → Resuelto por VD-025, VD-026 y VD-030: RLS aprobado; el Sprint 0 se cerró sin él y su fundación se planifica en el Sprint 1 (`VD-S1-08`).
+**Pendiente (histórico, resuelto):** diseño físico exacto, restricciones específicas y si más adelante se incorpora PostgreSQL Row-Level Security. RLS **no** es requisito del Hito 0. → Resuelto por VD-025, VD-026 y VD-030: RLS aprobado; el Sprint 0 se cerró sin él y su fundación se planifica en el Sprint 1 (`VD-S1-01`).
 
 ### VD-010 — Cuenta global, membresías y roles
 
@@ -367,7 +367,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ## 6b. Decisiones registradas en la versión 0.3 (09-12-2026)
 
-> Origen: instrucciones explícitas del responsable del proyecto y paquete de diseño de datos [`database/`](./database/README.md) (decisiones de sus fases 1–8 y ADR-001 a ADR-006 de ese paquete). **Ninguna de estas decisiones está implementada todavía**; el código actual solo contiene la base del Sprint 0.
+> Origen: instrucciones explícitas del responsable del proyecto y paquete de diseño de datos [`database/`](./database/README.md) (decisiones de sus fases 1–8 y ADR-001 a ADR-006 de ese paquete). **Estado de implementación:** VD-025 a VD-027 tienen implementada su base (roles, esquemas `identity`/`organizations`, contexto RLS, UUID v7) desde `VD-S1-01`; el resto no está implementado.
 
 ### VD-021 — Roles organizacionales: Propietario, Administrador, Agente y Cliente
 
@@ -379,7 +379,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Justificación:** separar la propiedad (responsable último, transferencia) de la administración operativa.
 
-**Consecuencias:** VD-S1-01 debe modelar la unicidad del propietario (por ejemplo, índice único parcial sobre la membresía `OWNER` activa) sin duplicar la fuente de verdad en `organizations.owner_user_id`. La transferencia de propiedad figura en el diseño de datos, pero su planificación en el MVP está pendiente (P-11). El rol `OWNER` de una organización **no** concede privilegios de plataforma.
+**Consecuencias:** VD-S1-02 debe modelar la unicidad del propietario (por ejemplo, índice único parcial sobre la membresía `OWNER` activa) sin duplicar la fuente de verdad en `organizations.owner_user_id`. La transferencia de propiedad figura en el diseño de datos, pero su planificación en el MVP está pendiente (P-11). El rol `OWNER` de una organización **no** concede privilegios de plataforma.
 
 ### VD-022 — RBAC con catálogo de roles y permisos por ámbito
 
@@ -397,7 +397,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Decisión:** existen roles y permisos de plataforma (operador de VernuDesk), asignados globalmente e independientes de las membresías. El operador crea organizaciones e invita a su primer propietario o administrador, pero **no** obtiene acceso automático a tickets, documentos ni datos privados de las organizaciones.
 
-**Consecuencias:** resuelve en parte la decisión abierta sobre el alta de organizaciones (el flujo); el mecanismo concreto (seed, CLI o administración interna) sigue pendiente para VD-S1-06. Los nombres y permisos de los roles de plataforma deben definirse en la matriz de P-13.
+**Consecuencias:** resuelve en parte la decisión abierta sobre el alta de organizaciones (el flujo); el mecanismo concreto (seed, CLI o administración interna) sigue pendiente para VD-S1-04. Los nombres y permisos de los roles de plataforma deben definirse en la matriz de P-13.
 
 ### VD-024 — Nueve módulos de dominio
 
@@ -408,7 +408,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | Módulo | Responsabilidad | Estado en código |
 |---|---|---|
 | `identity` | Identidad global, credenciales, sesiones | Paquete vacío (Sprint 0) |
-| `organizations` | Organizaciones, membresías, invitaciones, propiedad | Paquete vacío (Sprint 0) |
+| `organizations` | Organizaciones, membresías, invitaciones, propiedad | Solo el contexto RLS interno (`VD-S1-01`) |
 | `tickets` | Tickets, comentarios, adjuntos, indicadores | Paquete vacío (Sprint 0) |
 | `knowledge` | Artículos, PDF, fragmentos, visibilidad | Paquete vacío (Sprint 0) |
 | `assistant` | Orquestación RAG, respuestas y citas | Paquete vacío (Sprint 0) |
@@ -426,10 +426,10 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Decisión:** las tablas empresariales con `organization_id` tendrán RLS desde su creación, como **defensa en profundidad** que se suma a la autorización del backend ([`database/MULTI_TENANCY.md`](./database/MULTI_TENANCY.md)). El contexto de organización se fija **por transacción** (`set_config('app.current_organization_id', …, true)`); sin contexto, las consultas no devuelven filas.
 
 **Consecuencias:**
-- La aplicación debe conectarse con un rol sin `SUPERUSER` ni `BYPASSRLS`, distinto del rol propietario de las migraciones. **Hoy el backend usa el usuario creado por la imagen de PostgreSQL, que es superusuario**; corregirlo es parte de VD-S1-08.
+- La aplicación debe conectarse con un rol sin `SUPERUSER` ni `BYPASSRLS`, distinto del rol propietario de las migraciones. Hasta VD-S1-01 el backend usaba el superusuario creado por la imagen de PostgreSQL; desde VD-S1-01 usa `vernudesk_app` y Flyway usa `vernudesk_owner`.
 - Las pruebas de RLS se ejecutan con el rol de la aplicación, nunca como superusuario.
 - Workers y tareas de sistema procesan un tenant por transacción; no usar un rol con `BYPASSRLS` por comodidad.
-- **ADR recomendado** en `docs/adr/` (estrategia de roles de BD y contexto de tenant).
+- **Implementación (09-12-2026, `VD-S1-01`):** roles dueño/aplicación, contexto por transacción y patrón de política documentados en [ADR-0003](./adr/0003-roles-de-base-de-datos-y-rls.md).
 
 ### VD-026 — Esquemas PostgreSQL por dominio
 
@@ -445,7 +445,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Decisión:** las entidades principales usan identificadores UUID v7; las relaciones dentro de una organización usan `UNIQUE (organization_id, id)` y claves foráneas compuestas cuando aporten integridad.
 
-**Consecuencias:** PostgreSQL 17 (la versión del entorno local y de las pruebas) no incluye una función nativa `uuidv7()`. El mecanismo de generación (aplicación o actualización de PostgreSQL) debe fijarse en la primera historia que cree tablas (P-15).
+**Consecuencias:** PostgreSQL 17 (la versión del entorno local y de las pruebas) no incluye una función nativa `uuidv7()`. **Resuelto provisionalmente (P-15, `VD-S1-01`):** función SQL `public.uuid_generate_v7()` como valor por defecto de las claves primarias, sin extensiones y utilizable en *seeds* SQL; se sustituirá por la función nativa al actualizar PostgreSQL ([ADR-0003](./adr/0003-roles-de-base-de-datos-y-rls.md)).
 
 ### VD-028 — Procesamiento asíncrono fiable
 
@@ -525,21 +525,21 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 | ID | Decisión pendiente | Bloquea |
 |---|---|---|
-| P-1 | **Autenticación web definitiva:** sesiones recomendadas (VD-018), pendiente de ratificación técnica. El diseño de datos prevé sesiones, dispositivos e historial de accesos, pero no fija cookie frente a token. | VD-S1-02 |
+| P-1 | **Autenticación web definitiva:** sesiones recomendadas (VD-018), pendiente de ratificación técnica. El diseño de datos prevé sesiones, dispositivos e historial de accesos, pero no fija cookie frente a token. | VD-S1-05 |
 | P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
-| P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). | VD-S1-06 |
+| P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). | VD-S1-04 |
 | P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets. | Cada historia con persistencia |
-| P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-03 en adelante |
-| P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-07 |
+| P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-06 en adelante |
+| P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-09 |
 | P-9 | **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad. | Sprint 6 |
 | P-10 | **Registro de marca:** investigación final de VernuDesk/VERNU y similares antes de uso público comercial. | Uso comercial |
 | P-11 | **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
-| P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. | VD-S1-09 |
-| P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. | VD-S1-04, VD-S1-09 |
+| P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. | VD-S1-03 |
+| P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. | VD-S1-07, VD-S1-03 |
 | P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |
-| P-15 | **Generación de UUID v7:** en la aplicación o actualizando PostgreSQL a una versión con función nativa; fijar versión de PostgreSQL y pgvector. | VD-S1-01, VD-S1-08 |
+| P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
 | P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. | VD-S1-10 |
 
@@ -575,6 +575,8 @@ Ubicar nuevos ADRs como `docs/adr/NNNN-titulo-corto.md`.
 
 ### ADR recomendados a partir de la v0.3
 
-Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por dominio) y VD-027 (UUID v7) tienen alcance arquitectónico suficiente para un ADR. El paquete `docs/database/adr/` ya contiene ADR-001 a ADR-006 con estas decisiones, pero con una numeración distinta de `docs/adr/NNNN-…`. Recomendación: consolidarlos en `docs/adr/` (por ejemplo `0003-…` en adelante) o referenciarlos explícitamente desde allí, sin duplicar contenido. No se han creado ADR nuevos en esta actualización.
+Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por dominio) y VD-027 (UUID v7) tienen alcance arquitectónico suficiente para un ADR. El paquete `docs/database/adr/` ya contiene ADR-001 a ADR-006 con estas decisiones, pero con una numeración distinta de `docs/adr/NNNN-…`. Recomendación: consolidarlos en `docs/adr/` o referenciarlos explícitamente desde allí, sin duplicar contenido.
 
-**Instrucción operativa:** el Hito 0 (Sprint 0) está completado. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): primero la fundación de base de datos (VD-S1-08), después el modelo de identidad y organizaciones (VD-S1-01). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Creado:** [ADR-0003 — Roles de base de datos, contexto de organización y RLS](./adr/0003-roles-de-base-de-datos-y-rls.md) (implementación de VD-025 a VD-027 en `VD-S1-01`). Pendiente: ADR de RBAC (VD-022) con VD-S1-03.
+
+**Instrucción operativa:** el Hito 0 (Sprint 0) y la fundación de base de datos (VD-S1-01) están completados. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): siguiente historia, el modelo de identidad y organizaciones (VD-S1-02). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

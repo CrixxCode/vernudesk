@@ -46,7 +46,7 @@ El backend conserva una **única aplicación Spring Boot basada en monolito modu
 
 1. Registrar Angular en contexto, decisiones, sprints, instrucciones del agente y sprint vigente.
 2. **Sprint 0:** mantener el alcance backend; no crear frontend por obligación.
-3. **Sprint 1 / VD-S1-07:** comprobar versiones compatibles de Angular y Node, generar el proyecto y construir login/selector de organización/invitación mínimos.
+3. **Sprint 1 / VD-S1-09:** comprobar versiones compatibles de Angular y Node, generar el proyecto y construir login/selector de organización/invitación mínimos.
 4. **Sprints 2–5:** incorporar pantallas por historias ya aprobadas, con pruebas y build reales.
 5. **Sprint 6:** verificar navegación, integración HTTP, manejo de errores y controles de seguridad de extremo a extremo.
 
