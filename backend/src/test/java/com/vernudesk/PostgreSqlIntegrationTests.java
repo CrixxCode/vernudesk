@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5"), versions);
 		}
 	}
 
@@ -84,7 +84,9 @@ class PostgreSqlIntegrationTests {
 				TestDatabase.OWNER_USER);
 
 		assertTrue(tables.containsAll(List.of("identity.users", "organizations.organizations",
-				"organizations.organization_memberships", "organizations.organization_invitations")), tables.toString());
+				"organizations.organization_memberships", "organizations.organization_invitations",
+				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
+				"organizations.platform_user_roles")), tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
 			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),
@@ -92,11 +94,16 @@ class PostgreSqlIntegrationTests {
 		}
 	}
 
+	/**
+	 * Every tenant table enforces RLS. The RBAC catalog (V5) is global and read-only for the
+	 * application role (see RbacCatalogIntegrationTests), so it is the only exception.
+	 */
 	@Test
 	void everyOrganizationsTableEnforcesRowLevelSecurity() {
 		var unprotected = jdbcTemplate.queryForList("""
 				SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 				WHERE n.nspname = 'organizations' AND c.relkind = 'r'
+				  AND c.relname NOT IN ('roles', 'permissions', 'role_permissions', 'platform_user_roles')
 				  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)""", String.class);
 
 		assertEquals(List.of(), unprotected);

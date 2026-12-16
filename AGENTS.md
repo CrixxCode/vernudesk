@@ -47,7 +47,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
 | Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y el contrato público `CurrentAccount`; `organizations` con entidades y `GET /api/organizations`; el resto vacíos); los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |
-| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); sin pgvector |
+| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); catálogo RBAC y matriz de permisos v1 (`V5`, ADR-0006); sin pgvector |
 | Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
 | Autenticación | Sesión de servidor con cookie y CSRF (VD-033, ADR-0005) | Implementado: `/api/auth/csrf`, `/login`, `/me`, `/logout` en `identity.internal` |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
@@ -55,7 +55,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
 | IA | Spring AI dentro del backend; sin backend Python | No implementado |
 
-**Pendientes que no debes decidir por tu cuenta:** alcance MVP del diseño de datos (P-11), esquema RBAC (P-12), matriz de permisos (P-13), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
+**Pendientes que no debes decidir por tu cuenta:** alcance MVP del diseño de datos (P-11), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 
 ### Organización del repositorio
 
@@ -89,7 +89,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 
 ## 6. Reglas de PostgreSQL, multitenancy y RLS
 
-- **Esquemas por dominio** (`identity`, `organizations`, `tickets`, …). No usar `authorization` como nombre de esquema sin resolver P-12 (es palabra reservada).
+- **Esquemas por dominio** (`identity`, `organizations`, `tickets`, …). No usar `authorization` como nombre de esquema (palabra reservada). El catálogo RBAC vive en `organizations` (VD-036): tablas globales sin RLS y de solo lectura para el rol de aplicación; la matriz solo cambia con una migración nueva y actualizando `RbacCatalogIntegrationTests` y ADR-0006.
 - Toda tabla propiedad de una organización lleva `organization_id UUID NOT NULL`, `UNIQUE (organization_id, id)` cuando otras tablas la referencien, y claves foráneas compuestas `(organization_id, parent_id)` para impedir relaciones entre organizaciones.
 - Toda tabla empresarial nueva tiene **RLS** (`ENABLE` y `FORCE ROW LEVEL SECURITY`) con una política `USING (organization_id = public.current_organization_id()) WITH CHECK (organization_id = public.current_organization_id())`. Sin contexto, no devuelve filas.
 - Fijar el contexto **por transacción** y solo tras validar membresía en el backend, mediante `organizations.internal.OrganizationDatabaseContext` (ejecuta `set_config('app.current_organization_id', id, true)` y exige transacción activa). Nunca `SET` de sesión con conexiones del pool. No exponer ese componente fuera del módulo `organizations`.
@@ -103,7 +103,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 
 ## 7. Migraciones de base de datos
 
-- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V5__descripcion.sql`** (existen `V1` a `V4`); no usar `V001__…` (choca con `V1__bootstrap.sql`).
+- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V6__descripcion.sql`** (existen `V1` a `V5`); no usar `V001__…` (choca con `V1__bootstrap.sql`).
 - Migraciones inmutables una vez aplicadas en entornos compartidos; corregir con una migración nueva.
 - Seeds de catálogos estables (roles, permisos) mediante migraciones versionadas e idempotentes.
 - Nunca `ddl-auto=update`; Hibernate como mucho valida el esquema.

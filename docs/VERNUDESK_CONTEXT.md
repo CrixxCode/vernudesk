@@ -13,7 +13,7 @@
 | Área | Implementado | En progreso | Planificado / pendiente |
 |---|---|---|---|
 | Backend | Spring Boot 4.2.0 (Java 25), Spring Modulith 2.2.0 con seis módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
-| Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` a `V4`: esquemas `identity` y `organizations`, `uuid_generate_v7()`, contextos RLS de organización y usuario, `identity.users`, organizaciones, membresías e invitaciones (`VD-S1-02`, ADR-0004) y credenciales de contraseña (`VD-S1-05`); restricciones y RLS probadas con Testcontainers | — | Catálogo RBAC (`VD-S1-03`); pgvector (Sprint 3) |
+| Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` a `V5`: esquemas `identity` y `organizations`, `uuid_generate_v7()`, contextos RLS de organización y usuario, `identity.users`, organizaciones, membresías e invitaciones (`VD-S1-02`, ADR-0004) credenciales de contraseña (`VD-S1-05`) y catálogo RBAC con la matriz de permisos v1 (`VD-S1-03`, ADR-0006); restricciones y RLS probadas con Testcontainers | — | pgvector (Sprint 3) |
 | Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-09`); Application Shell (`VD-S1-10`) |
 | Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`); Spring Security con sesión de servidor, cookie `HttpOnly`/`SameSite=Lax`/`Secure`, CSRF y denegación por defecto (`VD-S1-05`, ADR-0005) | — | RBAC y validación de membresía (Sprint 1); limitación de intentos (Sprint 6) |
 | Documentación | Contexto, decisiones, sprints, ADR-0001 a ADR-0005, arranque local, marca, diseño de datos v1.0 | — | ADR de RBAC; matriz de permisos |
@@ -77,7 +77,7 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 
 **[DECIDIDO]** Una membresía tiene **un solo rol** en el MVP. Los roles son predefinidos; no se implementan roles personalizados ni permisos configurables por empresa.
 
-**[DECIDIDO] RBAC (VD-022):** catálogo de roles y permisos (`resource:action`) separado por ámbito `PLATFORM` u `ORGANIZATION`. La matriz exacta de permisos está **[PENDIENTE]** (P-13).
+**[DECIDIDO] RBAC (VD-022):** catálogo de roles y permisos (`resource:action`) separado por ámbito `PLATFORM` u `ORGANIZATION`. **[DECIDIDO] (VD-036):** catálogo en el esquema `organizations` y matriz de permisos v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md).
 
 **[DECIDIDO] Roles de plataforma (VD-023):** el **operador de plataforma** tiene roles globales independientes de las membresías; crea organizaciones e invita a su primer propietario o administrador, pero **no** tiene acceso automático al contenido privado de tickets y documentos. El mecanismo concreto de alta (seed, CLI o administración interna) está **[PENDIENTE]** (P-5).
 
@@ -238,7 +238,7 @@ Los nombres indicados a continuación se utilizan como **límites de dominio**, 
 | `governance` | Retención, privacidad, eliminación y exportación | Solicitudes y procesos de gobierno de datos |
 | `storage` | Metadatos de objetos privados | Registro y acceso autorizado a objetos |
 
-**[DECIDIDO] (VD-024):** nueve módulos. **Implementados como paquetes vacíos:** los seis primeros. `audit`, `governance` y `storage` se crearán con su primera historia; su planificación y alcance MVP están pendientes (P-11, P-14, P-16). La ubicación de las tablas RBAC está pendiente (P-12).
+**[DECIDIDO] (VD-024):** nueve módulos. **Implementados como paquetes vacíos:** los seis primeros. `audit`, `governance` y `storage` se crearán con su primera historia; su planificación y alcance MVP están pendientes (P-11, P-14, P-16). Las tablas RBAC están en el esquema `organizations` (VD-036).
 
 ### Dependencias recomendadas (sin ciclos)
 
@@ -484,7 +484,7 @@ No presentarlas al usuario como si ya estuvieran resueltas. La lista oficial, co
 
 1. ~~Estrategia de autenticación web (P-1)~~: resuelta por VD-033 (sesión con cookie y CSRF, ADR-0005).
 2. Alcance MVP del diseño de datos v1.0 frente al MVP vigente (P-11).
-3. Nombre/ubicación del esquema RBAC y matriz de permisos (P-12, P-13).
+3. ~~Nombre/ubicación del esquema RBAC y matriz de permisos (P-12, P-13).~~ Resuelto en VD-036.
 4. Mecanismo de UUID v7 y versión de PostgreSQL/pgvector (P-15).
 5. Mecanismo de alta de organizaciones por el operador (P-5).
 6. Proveedores de IA/embeddings, correo y almacenamiento (P-2 a P-4); despliegue de la demo (P-9).

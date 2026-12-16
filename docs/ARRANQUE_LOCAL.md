@@ -43,15 +43,19 @@ Aún no hay forma de crear cuentas desde la aplicación (llegará con las invita
 Get-Content docker/postgres/dev-seed/demo-data.sql -Raw | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$DB_OWNER_USER" -d "$POSTGRES_DB"'
 ```
 
-| Dato | Valor |
+Todas las cuentas usan la contraseña `VernuDesk-Demo-2026`. La organización es `demo` («Demo Organization»), activa.
+
+| Cuenta | Rol |
 |---|---|
-| Cuenta | `admin@demo.vernudesk.test` / `VernuDesk-Demo-2026` («Demo Admin») |
-| Organización | `demo` («Demo Organization»), activa |
-| Membresía | la cuenta es `ADMIN` de la organización (sin `OWNER` todavía) |
+| `owner@demo.vernudesk.test` («Demo Owner») | `OWNER` de `demo` |
+| `admin@demo.vernudesk.test` («Demo Admin») | `ADMIN` de `demo` |
+| `agent@demo.vernudesk.test` («Demo Agent») | `AGENT` de `demo` |
+| `customer@demo.vernudesk.test` («Demo Customer») | `CUSTOMER` de `demo` |
+| `operator@demo.vernudesk.test` («Demo Operator») | `PLATFORM_OPERATOR`, sin membresía (no ve ninguna organización) |
 
-El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Se puede repetir: conserva las mismas filas y restablece la contraseña, el rol y los estados. Si otra fila ya usa ese correo o ese *slug*, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
+El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Necesita las migraciones hasta `V5` (catálogo RBAC). Se puede repetir: conserva las mismas filas y restablece contraseñas, roles y estados. Si otra fila ya usa uno de esos correos o el *slug*, o la organización ya tiene otro `OWNER` activo, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
 
-Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (debe devolver `demo` con rol `ADMIN`).
+Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (devuelve `demo` con el rol de la cuenta; vacío para el operador).
 
 ## 3. Arrancar el frontend
 

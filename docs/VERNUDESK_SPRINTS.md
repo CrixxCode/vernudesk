@@ -138,7 +138,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 - [x] **VD-S1-01 (P0) [BD][INFRA][BE]:** *(Completada el 2026-12-09; ADR-0003.)* fundación de base de datos: esquemas por dominio para Sprint 1, rol propietario de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de organización por transacción, mecanismo UUID v7 y prueba de RLS que demuestre aislamiento entre dos organizaciones. *(Nueva en v0.3; VD-025 a VD-027.)*
 - [x] **VD-S1-02 (P0) [BD][BE]:** modelar `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migraciones y constraints; roles `OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` y un solo propietario activo por organización. *(Actualizada en v0.3: VD-021.)* *(Completada el 2026-12-09: migración `V3`, entidades JPA y ADR-0004.)*
-- [ ] **VD-S1-03 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)*
+- [x] **VD-S1-03 (P0) [BD][BE][DOC]:** catálogo RBAC de roles y permisos por ámbito (`PLATFORM`/`ORGANIZATION`), seeds versionados de los roles predefinidos y asignación de roles de plataforma; requiere matriz de permisos (P-13) y decidir el esquema RBAC (P-12). *(Nueva en v0.3; VD-022, VD-023.)* *(Completada el 2026-12-09: `V5__rbac_catalog.sql`, VD-036, ADR-0006.)*
 - [ ] **VD-S1-04 (P0) [BE]:** alta inicial de organizaciones por el operador de plataforma (VD-023): crear organización e invitar al primer propietario o administrador mediante un mecanismo privado (seed/CLI/admin interno simple, **sin** portal comercial).
 - [x] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia. *(Completada el 2026-12-09: sesión con cookie y CSRF, VD-033, ADR-0005.)*
 - [x] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas. *(Completada el 2026-12-09: `GET /api/organizations`; evidencias en `CURRENT_SPRINT.md`.)*
@@ -405,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** resolver P-12 y P-13 para desbloquear `VD-S1-03` y, tras ella, `VD-S1-04`, `VD-S1-07` y `VD-S1-08` (`VD-S1-06` completada el 2026-12-09). No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** `VD-S1-07` (validación de membresía activa y permiso en cada operación; `VD-S1-03` y `VD-S1-06` completadas el 2026-12-09). No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

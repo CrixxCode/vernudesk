@@ -1,7 +1,7 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-05 y VD-S1-06 completadas)
+> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05 y VD-S1-06 completadas)
 > **Última actualización:** 2026-12-09
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
@@ -29,11 +29,11 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 |---|---|---|---|---|---|
 | `VD-S1-01` | P0 | BD, INFRA, BE | Fundación de BD: esquemas, rol de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de tenant por transacción, UUID v7 y prueba de RLS entre dos organizaciones | Sprint 0; P-15 | **Completado** (2026-12-09; ADR-0003) |
 | `VD-S1-02` | P0 | BD, BE | `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migración y restricciones; roles `OWNER/ADMIN/AGENT/CUSTOMER`; propietario único | VD-S1-01 ✔ | **Completado** (2026-12-09; ADR-0004, entidades JPA) |
-| `VD-S1-03` | P0 | BD, BE, DOC | Catálogo RBAC por ámbito, seeds de roles predefinidos y roles de plataforma | VD-S1-02; P-12, P-13 | Pendiente; bloqueada por P-12/P-13 |
-| `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02, VD-S1-03; P-5 | Pendiente |
+| `VD-S1-03` | P0 | BD, BE, DOC | Catálogo RBAC por ámbito, seeds de roles predefinidos y roles de plataforma | VD-S1-02 ✔; P-12 ✔, P-13 ✔ | **Completado** (2026-12-09; VD-036, ADR-0006, `V5`) |
+| `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02 ✔, VD-S1-03 ✔; P-5 | Pendiente; falta el mecanismo de alta (P-5) |
 | `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
 | `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
-| `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01, VD-S1-03, VD-S1-05 | Pendiente |
+| `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | Pendiente; **desbloqueada** |
 | `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02, VD-S1-07 | Pendiente |
 | `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 | Pendiente; esqueleto Angular creado |
 | `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
@@ -45,8 +45,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - ✔ `V2__database_foundation.sql` (VD-S1-01): esquemas `identity` y `organizations`, permisos por defecto del rol de aplicación, `public.uuid_generate_v7()` y `public.current_organization_id()`.
 - ✔ `V3__identity_and_organizations.sql` (VD-S1-02): `identity.users`, `organizations.organizations`, `organization_memberships` e `organization_invitations` con restricciones, propietario único, RLS y contexto de usuario de solo lectura ([ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md)).
 - ✔ `V4__password_credentials.sql` (VD-S1-05): `identity.user_password_credentials`, solo hashes con prefijo de `DelegatingPasswordEncoder`.
-- Migraciones siguientes desde `V5__…`; **no** usar `V001__…` (Flyway lo trataría como la versión de `V1__bootstrap.sql`).
-- Esquema RBAC cuando se resuelva P-12 (`authorization` es palabra reservada); concederle permisos al rol de aplicación como en `V2`.
+- ✔ `V5__rbac_catalog.sql` (VD-S1-03, VD-036): `roles`, `permissions`, `role_permissions` y `platform_user_roles` en `organizations`; ámbito garantizado por claves foráneas compuestas; *seeds* de la matriz v1; catálogo de solo lectura para el rol de aplicación; membresías e invitaciones con clave foránea al rol en lugar del `CHECK`.
+- Migraciones siguientes desde `V6__…`; **no** usar `V001__…` (Flyway lo trataría como la versión de `V1__bootstrap.sql`).
 - `UNIQUE (organization_id, id)` en entidades de organización; membresía única `(organization_id, user_id)`; correo global normalizado y único; `token_hash` de invitación único y como máximo una invitación pendiente por correo y organización.
 - Políticas RLS (`ENABLE` + `FORCE`) en tablas con `organization_id`; pruebas con el rol de aplicación.
 - Pruebas de migración desde BD vacía con Testcontainers.
@@ -76,7 +76,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - ✔ [ADR-0005](docs/adr/0005-autenticacion-web-con-sesion-y-csrf.md) — autenticación web con sesión, cookie y CSRF.
 - ✔ [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md) — roles de BD, contexto de organización y RLS.
 - ✔ [ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md) — modelo de identidad y organizaciones (aceptado).
-- Matriz de permisos versionada (P-13) y descripción de la alternativa D (P-17).
+- ✔ [ADR-0006](docs/adr/0006-catalogo-rbac-y-matriz-de-permisos.md) — catálogo RBAC y matriz de permisos v1 (VD-036).
+- Descripción de la alternativa D (P-17).
 - Actualizar README y [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md) si cambian variables o pasos de arranque.
 
 ## 4. Dependencias y bloqueos
@@ -85,14 +86,14 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 |---|---|---|
 | P-15 — mecanismo UUID v7 | VD-S1-02 | Resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003) |
 | Aprobación de ADR-0004 y uso de Spring Data JPA | Cierre de VD-S1-02 | Resuelto el 2026-12-09 (ADR-0004 aceptado; VD-032) |
-| P-12 — nombre/ubicación del esquema RBAC | VD-S1-03 | Requiere decisión del responsable |
-| P-13 — matriz de permisos | VD-S1-03, VD-S1-07 | Requiere decisión del responsable |
+| P-12 — nombre/ubicación del esquema RBAC | VD-S1-03 | Resuelto el 2026-12-09 (VD-036: esquema `organizations`) |
+| P-13 — matriz de permisos | VD-S1-03, VD-S1-07 | Resuelto el 2026-12-09 (VD-036: matriz v1, ADR-0006) |
 | P-1 — estrategia de autenticación web | VD-S1-05 y siguientes | Resuelto el 2026-12-09 (VD-033, ADR-0005) |
 | P-5 — mecanismo de alta de organizaciones | VD-S1-04 | Flujo decidido (VD-023); falta el mecanismo |
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo para empezar:** ninguna historia. VD-S1-03, VD-S1-04 y VD-S1-07 esperan P-12/P-13; VD-S1-08 y VD-S1-09 dependen de VD-S1-07; VD-S1-10 espera P-17.
+**Sin bloqueo para empezar:** VD-S1-07. VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-08 y VD-S1-09 dependen de VD-S1-07; VD-S1-10 espera P-17.
 
 ## 5. Criterios de aceptación del sprint
 
@@ -132,6 +133,9 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-09 | **Datos de demostración locales** (solicitados por el responsable): `docker/postgres/dev-seed/demo-data.sql` crea la cuenta `admin@demo.vernudesk.test` y la organización `demo` con membresía `ADMIN`; idempotente, en una transacción y respetando RLS; documentado en arranque local. No es una migración ni resuelve P-5. Trabajo de apoyo, fuera del backlog | `DemoSeedIntegrationTests` (2): PASÓ. Comando documentado en un proyecto Compose aislado (V1–V4 aplicadas con `psql`, script ejecutado dos veces, comprobación con el rol de aplicación): PASÓ; entorno eliminado. Volumen local del responsable: NO EJECUTADO (no se tocó) | VD-S1-06 |
 | 2026-12-09 | Entorno local del responsable actualizado (con su aprobación): `.env` completado con las variables de roles de VD-S1-01 y volumen `vernudesk_database_data` recreado (`docker compose down -v`; solo contenía el historial de `V1`) | Script de roles ejecutado al iniciar el volumen; backend `local` con JDK 25: salud `UP`, Flyway V1–V4 aplicadas; datos de demostración cargados; login, `/me`, logout (`204`) y `/me` tras logout (`401`) con la cuenta de demostración; Swagger UI `200` y `/v3/api-docs` con los cuatro endpoints: PASÓ | VD-S1-06 |
 | 2026-12-09 | **VD-S1-06 completada**: `identity.CurrentAccount` (contrato público) y su implementación sobre el contexto de seguridad; `UserDatabaseContext`; servicio `AccountOrganizations` y `GET /api/organizations` (`id`, `slug`, `name`, `role`; ordenado por nombre), documentado en Swagger; regla provisional de organizaciones `ACTIVE`. Pruebas: pool Hikari limitado en `TestDatabase` (un contexto por clase agotaba las 100 conexiones del contenedor) | Ver evidencias de VD-S1-06 | P-12/P-13 (responsable) |
+| 2026-12-09 | **Propuesta** de catálogo RBAC y matriz de permisos v1 ([ADR-0006](docs/adr/0006-catalogo-rbac-y-matriz-de-permisos.md), estado Propuesto): tablas en el esquema `organizations`, ámbito garantizado por claves foráneas compuestas, rol como código con FK, 21 permisos de organización y 3 de plataforma (`PLATFORM_OPERATOR`), reglas de dominio y evaluación para VD-S1-07; siete preguntas abiertas. Solo diseño | Sin código ni migraciones. Pruebas: NO EJECUTADO (no aplica) | Respuesta del responsable a ADR-0006 |
+| 2026-12-09 | Decisión del responsable: acepta las siete recomendaciones de ADR-0006 (VD-036; resuelve P-12 y P-13). **VD-S1-03 completada**: `V5__rbac_catalog.sql`, constantes `OrganizationPermission` y `PlatformPermission`, `RbacCatalogIntegrationTests`; pruebas existentes ajustadas al nuevo nombre de las restricciones de rol y a la excepción de RLS del catálogo global | Ver evidencias de VD-S1-03 | VD-S1-07 |
+| 2026-12-09 | Datos de demostración ampliados (solicitado por el responsable): una cuenta por rol (`OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` en `demo` y `PLATFORM_OPERATOR` sin membresía), misma contraseña de demostración; ARRANQUE_LOCAL y README actualizados. Trabajo de apoyo | `mvnw -q clean test`: PASÓ, 80 pruebas (`DemoSeedIntegrationTests` 3). Entorno local: script cargado y las cinco cuentas inician sesión; `GET /api/organizations` devuelve su rol y vacío para el operador: PASÓ | VD-S1-07 |
 
 ### Evidencias de VD-S1-01
 
@@ -187,6 +191,19 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Módulos | `ApplicationModulesTests` | PASÓ | `organizations` usa solo la API pública de `identity` |
 | Arranque local real | Backend `local` reiniciado; flujo HTTP con la cuenta de demostración | PASÓ | Sin sesión `401`; con sesión `[{"slug":"demo","name":"Demo Organization","role":"ADMIN",…}]`; presente en `/v3/api-docs` |
 
+### Evidencias de VD-S1-03
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `JAVA_HOME=<jdk-25> .\mvnw.cmd -q clean test` | PASÓ | 79 pruebas, 0 fallos (5 nuevas) |
+| Matriz v1 sembrada | `seededRolesAndGrantsMatchMatrixV1`, `seededPermissionsMatchTheJavaConstants` | PASÓ | Roles y permisos por ámbito iguales a la matriz de ADR-0006 y a las constantes Java |
+| Ámbitos separados | `scopesCannotBeMixed` | PASÓ | Permiso de plataforma a rol de organización, permiso de organización al operador y rol de organización como rol de plataforma: rechazados por clave foránea |
+| Catálogo de solo lectura | `applicationRoleCanOnlyReadTheCatalog`, `platformOperatorCanBeAssignedByTheOwnerRole` | PASÓ | El rol de aplicación solo tiene `SELECT` y no puede asignarse `PLATFORM_OPERATOR`; el rol dueño sí |
+| Roles de membresías e invitaciones | `OrganizationSchemaIntegrationTests` | PASÓ | Rol desconocido o de plataforma (`PLATFORM_OPERATOR`) rechazado por `fk_organization_*_role` |
+| Migraciones desde BD vacía | `PostgreSqlIntegrationTests` | PASÓ | V1–V5 por el rol dueño; tablas nuevas del dueño, sin `TRUNCATE`; RLS en todas las tablas de `organizations` salvo el catálogo global |
+| Arranque local real | Backend `local` reiniciado sobre el volumen existente | PASÓ | Flyway aplicó V5; recuentos OWNER 20, ADMIN 19, AGENT 14, CUSTOMER 8, PLATFORM_OPERATOR 3; `GET /api/organizations` con la cuenta de demostración y repetición del script de demostración sin errores |
+
 ## 8. Siguiente acción única
 
-**Resolver P-12 y P-13 (responsable).** Todas las historias restantes del sprint están bloqueadas por decisiones: P-12 (nombre y ubicación del esquema RBAC; `authorization` es palabra reservada) y P-13 (matriz de permisos `resource:action` por rol y ámbito) desbloquean VD-S1-03 y, tras ella, VD-S1-04, VD-S1-07, VD-S1-08 y VD-S1-09. VD-S1-10 necesita además la descripción de la alternativa D (P-17). Un agente puede preparar una **propuesta** de matriz de permisos para revisión, sin implementarla hasta su aprobación.
+**VD-S1-07 — membresía activa y permiso en cada operación empresarial.** Publicar en el paquete raíz de `organizations` un contrato `OrganizationAccess.require(organizationId, OrganizationPermission)` (ADR-0006, sección 5): una consulta por petición que compruebe membresía `ACTIVE` de la cuenta de la sesión, organización `ACTIVE` y permiso del rol; si todo es correcto, fija el contexto RLS de la organización y devuelve el miembro. Respuestas: `404` si no es miembro activo, `403` si le falta el permiso. Protegerlo con un primer endpoint real, por ejemplo `GET /api/organizations/{organizationId}` (`organization:read`) y `GET /api/organizations/{organizationId}/members` (`members:read`). Pruebas negativas: cuenta ajena, membresía desactivada, organización no activa, cliente sin `members:read` y operador de plataforma sin acceso.
+

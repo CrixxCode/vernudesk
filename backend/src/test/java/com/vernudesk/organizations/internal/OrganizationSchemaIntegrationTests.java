@@ -79,8 +79,11 @@ class OrganizationSchemaIntegrationTests {
 	void rejectsUnknownRoleStatusAndUser() {
 		var organization = createOrganization();
 
-		assertViolates("ck_organization_memberships_role",
+		assertViolates("fk_organization_memberships_role",
 				() -> addMembership(organization, createUser(), "SUPERADMIN", "ACTIVE"));
+		// A platform role exists in the catalog but not in the organization scope (V5).
+		assertViolates("fk_organization_memberships_role",
+				() -> addMembership(organization, createUser(), "PLATFORM_OPERATOR", "ACTIVE"));
 		assertViolates("ck_organization_memberships_status",
 				() -> addMembership(organization, createUser(), "AGENT", "DELETED"));
 		assertViolates("fk_organization_memberships_user",
@@ -190,11 +193,11 @@ class OrganizationSchemaIntegrationTests {
 						    (organization_id, email_normalized, role, token_hash, expires_at)
 						VALUES (?, ?, 'AGENT', ?, now() - interval '1 minute')""",
 						organization, uniqueEmail(), randomTokenHash())));
-		assertViolates("ck_organization_invitations_role", () -> inOrganization(organization,
+		assertViolates("fk_organization_invitations_role", () -> inOrganization(organization,
 				() -> jdbcTemplate.update("""
 						INSERT INTO organizations.organization_invitations
 						    (organization_id, email_normalized, role, token_hash, expires_at)
-						VALUES (?, ?, 'PLATFORM_ADMIN', ?, now() + interval '7 days')""",
+						VALUES (?, ?, 'PLATFORM_OPERATOR', ?, now() + interval '7 days')""",
 						organization, uniqueEmail(), randomTokenHash())));
 	}
 

@@ -66,6 +66,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-033 | Autenticación web con sesión de servidor, cookie y CSRF (resuelve P-1) | CONFIRMADA |
 | VD-034 | Java 25 LTS como versión del backend (sustituye Java 21) | CONFIRMADA |
 | VD-035 | Documentación OpenAPI y Swagger UI con springdoc, solo en el perfil `local` | CONFIRMADA |
+| VD-036 | Catálogo RBAC en el esquema `organizations` y matriz de permisos v1 (resuelve P-12 y P-13) | CONFIRMADA |
 
 ---
 
@@ -539,6 +540,22 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** nueva dependencia que hay que actualizar junto con Spring Boot. Swagger UI no sustituye las pruebas automatizadas (`ApiDocumentationIntegrationTests` y `ApiDocumentationDisabledIntegrationTests` comprueban ambos modos). Si algún día se publica la documentación fuera de local, habrá que decidir cómo protegerla.
 
+### VD-036 — Catálogo RBAC en el esquema `organizations` y matriz de permisos v1
+
+**Estado:** CONFIRMADA (aprobada por el responsable el 09-12-2026, con las siete recomendaciones de la propuesta). **Resuelve P-12 y P-13.** Detalle en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md).
+
+**Contexto:** VD-022 exigía un catálogo de roles y permisos por ámbito y una matriz versionada antes de implementar la autorización; faltaban su ubicación (el esquema `authorization` propuesto es palabra reservada) y la matriz.
+
+**Decisión:**
+- Tablas `roles`, `permissions`, `role_permissions` y `platform_user_roles` en el esquema `organizations`, propiedad del módulo `organizations`; sin módulo nuevo (VD-024 no cambia). Catálogo global, sin RLS y de solo lectura para el rol de aplicación; solo cambia con migraciones.
+- El ámbito se garantiza con claves foráneas compuestas. Membresías e invitaciones conservan el código del rol con clave foránea al catálogo (sustituye al `CHECK` provisional de ADR-0004).
+- Matriz v1: 21 permisos de organización y 3 de plataforma (`PLATFORM_OPERATOR`: `tenants:create`, `tenants:read`, `tenants:invite_first_admin`), según la tabla de ADR-0006.
+- Respuestas del responsable: solo el `OWNER` gestiona a los `ADMIN` (`members:manage_admins`); los `AGENT` no invitan; los `CUSTOMER` no cierran ni resuelven tickets; el personal crea tickets solo como solicitante; el operador crea las organizaciones ya `ACTIVE` y solo se opera en organizaciones `ACTIVE`; a quien no es miembro activo se le responde `404` y al miembro sin permiso, `403`.
+
+**Justificación:** autorización explícita y comprobable; el operador de plataforma no puede recibir permisos de organización; mínima complejidad para roles predefinidos.
+
+**Consecuencias:** cambiar la matriz exige una migración nueva y una nueva versión de la matriz (la prueba `RbacCatalogIntegrationTests` compara *seeds*, constantes Java y matriz). Las asignaciones de plataforma solo las hace el rol dueño hasta resolver P-5. Si los permisos de plataforma crecen, se valorará extraer un módulo propio.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -590,8 +607,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-9 | **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad. | Sprint 6 |
 | P-10 | **Registro de marca:** investigación final de VernuDesk/VERNU y similares antes de uso público comercial. | Uso comercial |
 | P-11 | **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
-| P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. | VD-S1-03 |
-| P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. | VD-S1-07, VD-S1-03 |
+| P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. **RESUELTO (VD-036):** esquema `organizations`, módulo `organizations` ([ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). | VD-S1-03 |
+| P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. **RESUELTO (VD-036):** matriz v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md), sembrada por `V5__rbac_catalog.sql`. | VD-S1-07, VD-S1-03 |
 | P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |
 | P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
@@ -636,5 +653,7 @@ Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por d
 **Aceptado:** [ADR-0004 — Modelo de identidad, organizaciones, membresías e invitaciones](./adr/0004-modelo-de-identidad-y-organizaciones.md) (`VD-S1-02`): rol provisional como código con `CHECK` hasta el catálogo RBAC, propietario derivado de la membresía y contexto de usuario de solo lectura para RLS.
 
 **Aceptado:** [ADR-0005 — Autenticación web con sesión de servidor, cookie y CSRF](./adr/0005-autenticacion-web-con-sesion-y-csrf.md) (VD-033, `VD-S1-05`). Pendiente: ADR de RBAC (VD-022) con VD-S1-03.
+
+**Aceptado:** [ADR-0006 — Catálogo RBAC y matriz de permisos v1](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md) (VD-036, `VD-S1-03`).
 
 **Instrucción operativa:** el Hito 0 (Sprint 0) y la fundación de base de datos (VD-S1-01) están completados. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): VD-S1-02 y VD-S1-05 están completadas; la siguiente historia desbloqueada es VD-S1-06 (organizaciones y rol de la cuenta autenticada). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

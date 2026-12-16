@@ -104,7 +104,7 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica las migraciones pendientes con el rol dueño: `V1__bootstrap.sql` (comprobación del mecanismo), `V2__database_foundation.sql` (esquemas `identity` y `organizations`, permisos del rol de aplicación, `uuid_generate_v7()` y `current_organization_id()`) `V3__identity_and_organizations.sql` (usuarios, organizaciones, membresías, invitaciones y sus políticas RLS) y `V4__password_credentials.sql` (contraseñas, solo como hash). Para ver el historial:
+La salud técnica se consulta en `http://localhost:8080/actuator/health`: el componente `db` debe estar `UP`. Al arrancar, Flyway aplica las migraciones pendientes con el rol dueño: `V1__bootstrap.sql` (comprobación del mecanismo), `V2__database_foundation.sql` (esquemas `identity` y `organizations`, permisos del rol de aplicación, `uuid_generate_v7()` y `current_organization_id()`) `V3__identity_and_organizations.sql` (usuarios, organizaciones, membresías, invitaciones y sus políticas RLS) `V4__password_credentials.sql` (contraseñas, solo como hash) y `V5__rbac_catalog.sql` (catálogo de roles y permisos y matriz v1, [ADR-0006](docs/adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). Para ver el historial:
 
 ```powershell
 docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version, description, installed_by, success FROM flyway_schema_history"'
@@ -114,7 +114,7 @@ docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 
 Con el perfil `local`, la documentación de la API está en `http://localhost:8080/swagger-ui.html` (documento OpenAPI en `/v3/api-docs`, VD-035). Para probar endpoints con sesión, ejecuta primero `GET /api/auth/csrf` y después `POST /api/auth/login`: Swagger UI envía el token CSRF por ti. Fuera del perfil `local` la documentación está desactivada y sus rutas se rechazan.
 
-Para tener una cuenta con la que iniciar sesión en local, carga los datos de demostración (`docker/postgres/dev-seed/demo-data.sql`: cuenta `admin@demo.vernudesk.test`, `ADMIN` de la organización `demo`). El comando y las credenciales están en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md#datos-de-demostración-opcional-solo-local). Solo para desarrollo local.
+Para tener una cuenta con la que iniciar sesión en local, carga los datos de demostración (`docker/postgres/dev-seed/demo-data.sql`: una cuenta por rol, `owner@`, `admin@`, `agent@` y `customer@demo.vernudesk.test` en la organización `demo`, y `operator@demo.vernudesk.test` como operador de plataforma). El comando y las credenciales están en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md#datos-de-demostración-opcional-solo-local). Solo para desarrollo local.
 
 La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva porque usa HTTP. Fuera de local, sirve el backend detrás de HTTPS y no definas `SESSION_COOKIE_SECURE=false`.
 

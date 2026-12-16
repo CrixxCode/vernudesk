@@ -1,7 +1,7 @@
 # ADR-0004 — Modelo de identidad, organizaciones, membresías e invitaciones
 
 - **Fecha:** 2026-12-09
-- **Estado:** Aceptado (aprobado por el responsable el 2026-12-09; implementado en `VD-S1-02`). El rol como código sigue siendo provisional hasta resolver P-12 y P-13.
+- **Estado:** Aceptado (aprobado por el responsable el 2026-12-09; implementado en `VD-S1-02`). El rol se sigue guardando como código; desde `V5` (VD-036, [ADR-0006](0006-catalogo-rbac-y-matriz-de-permisos.md)) tiene clave foránea al catálogo RBAC en lugar del `CHECK` provisional.
 - **Decisiones relacionadas:** VD-010, VD-011, VD-021, VD-023 y VD-025 a VD-027 en [`VERNUDESK_DECISIONES_TECNICAS.md`](../VERNUDESK_DECISIONES_TECNICAS.md); [ADR-0003](0003-roles-de-base-de-datos-y-rls.md); referencia de diseño en [`database/DATA_DICTIONARY.md`](../database/DATA_DICTIONARY.md), [`database/modules/IDENTITY.md`](../database/modules/IDENTITY.md), [`database/modules/ORGANIZATIONS.md`](../database/modules/ORGANIZATIONS.md) y [`database/RBAC.md`](../database/RBAC.md)
 
 ## Contexto
