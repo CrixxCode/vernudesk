@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vernudesk.identity.AccountRegistration;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -41,8 +43,8 @@ import jakarta.validation.constraints.Size;
 @Tag(name = AuthenticationApiDocumentation.TAG)
 class AuthenticationController {
 
-	/** Bcrypt only uses the first 72 bytes and Spring Security rejects longer passwords. */
-	private static final int MAX_PASSWORD_BYTES = 72;
+	/** Same limit as account creation, so that every stored password can be used to sign in. */
+	private static final int MAX_PASSWORD_BYTES = AccountRegistration.MAX_PASSWORD_BYTES;
 
 	private final AuthenticationManager authenticationManager;
 	private final SessionAuthenticationStrategy sessionAuthenticationStrategy;

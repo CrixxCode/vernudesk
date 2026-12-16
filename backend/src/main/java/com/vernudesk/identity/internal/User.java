@@ -14,6 +14,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import com.vernudesk.identity.EmailAddresses;
+
 /** Global identity of a person (VD-010). Not owned by any organization. */
 @Entity
 @Table(schema = "identity", name = "users")
@@ -47,7 +49,7 @@ class User {
 
 	User(String email, String displayName) {
 		this.emailNormalized = EmailAddresses.normalize(email);
-		this.displayName = displayName;
+		this.displayName = displayName == null ? null : displayName.strip();
 		this.status = UserStatus.ACTIVE;
 	}
 

@@ -41,6 +41,12 @@ class PasswordCredential {
 		// For JPA.
 	}
 
+	PasswordCredential(UUID userId, String passwordHash) {
+		this.userId = userId;
+		this.passwordHash = passwordHash;
+		this.passwordChangedAt = Instant.now();
+	}
+
 	UUID getUserId() {
 		return userId;
 	}

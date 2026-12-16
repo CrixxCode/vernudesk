@@ -1,7 +1,7 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05, VD-S1-06 y VD-S1-07 completadas)
+> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05, VD-S1-06, VD-S1-07 y VD-S1-08 completadas)
 > **Última actualización:** 2026-12-16
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
@@ -34,8 +34,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
 | `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
 | `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | **Completado** (2026-12-16; `OrganizationAccess`) |
-| `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02 ✔, VD-S1-07 ✔ | Pendiente; **desbloqueada** |
-| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 | Pendiente; esqueleto Angular creado |
+| `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02 ✔, VD-S1-07 ✔ | **Completado** (2026-12-16; VD-037, ADR-0007) |
+| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 ✔ | Pendiente; **desbloqueada** (esqueleto Angular creado) |
 | `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
 
 ## 3. Actividades por área
@@ -65,7 +65,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 
 - VD-S1-09: login, selección de organización y aceptación de invitación sobre la aplicación Angular 22.3.0 existente.
 - VD-S1-10: shell con sidebar colapsable y navegación por rol; el panel IA solo como contenedor bajo demanda.
-- No configurar interceptores, proxy ni credenciales hasta resolver P-1. Los *guards* no sustituyen la autorización del backend.
+- P-1 resuelto (ADR-0005): `HttpClient` con soporte XSRF (cookie `XSRF-TOKEN`, cabecera `X-XSRF-TOKEN`) y llamadas al mismo origen mediante el proxy de desarrollo; nada de tokens en `localStorage`. Los *guards* no sustituyen la autorización del backend.
+- La página de aceptación lee `organization` y `token` del fragmento del enlace (`INVITATIONS_ACCEPT_URL#organization=…&token=…`, VD-037) y usa `POST /api/invitations/preview` y `/accept`.
 
 ### Infraestructura
 
@@ -94,18 +95,18 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo para empezar:** VD-S1-08. VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-09 depende de VD-S1-08; VD-S1-10 espera P-17.
+**Sin bloqueo técnico:** VD-S1-09 (antes de la UI, el responsable aportará *skills* e imágenes de referencia). VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-10 espera P-17.
 
 ## 5. Criterios de aceptación del sprint
 
-- [ ] La misma cuenta es `AGENT` en Organización A y `CUSTOMER` en Organización B.
-- [ ] No accede a una organización a la que no pertenece.
-- [ ] La invitación válida crea membresía y la usada o expirada se rechaza.
-- [ ] Desactivar una membresía retira acceso sin borrar la cuenta global.
-- [ ] Una organización no puede tener dos propietarios activos.
-- [ ] Con el rol de aplicación, RLS impide acceder a filas de otra organización y no devuelve filas sin contexto.
-- [ ] Un rol de plataforma no concede acceso a datos privados de las organizaciones.
-- [ ] Si se eligen cookies de sesión, la protección CSRF queda probada.
+- [x] La misma cuenta es `AGENT` en Organización A y `CUSTOMER` en Organización B. *(Esquema, VD-S1-06, VD-S1-07 y por invitaciones en VD-S1-08: `sameAccountBecomesAgentInOneOrganizationAndCustomerInAnother`.)*
+- [x] No accede a una organización a la que no pertenece. *(VD-S1-07: `404` sin revelar si existe.)*
+- [x] La invitación válida crea membresía y la usada o expirada se rechaza. *(VD-S1-08: `InvitationIntegrationTests`.)*
+- [x] Desactivar una membresía retira acceso sin borrar la cuenta global. *(VD-S1-02 y VD-S1-07: `disablingTheMembershipRemovesAccessButKeepsTheAccount`.)*
+- [x] Una organización no puede tener dos propietarios activos. *(VD-S1-02: índice único parcial; las invitaciones nunca conceden `OWNER`.)*
+- [x] Con el rol de aplicación, RLS impide acceder a filas de otra organización y no devuelve filas sin contexto. *(VD-S1-01 y VD-S1-02.)*
+- [x] Un rol de plataforma no concede acceso a datos privados de las organizaciones. *(VD-S1-03 y VD-S1-07: operador `404`; como `CUSTOMER`, `403`.)*
+- [x] Si se eligen cookies de sesión, la protección CSRF queda probada. *(VD-S1-05; también en la aceptación de invitaciones.)*
 
 ## 6. Definition of Done
 
@@ -139,6 +140,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-09 | Datos de demostración ampliados (solicitado por el responsable): una cuenta por rol (`OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` en `demo` y `PLATFORM_OPERATOR` sin membresía), misma contraseña de demostración; ARRANQUE_LOCAL y README actualizados. Trabajo de apoyo | `mvnw -q clean test`: PASÓ, 80 pruebas (`DemoSeedIntegrationTests` 3). Entorno local: script cargado y las cinco cuentas inician sesión; `GET /api/organizations` devuelve su rol y vacío para el operador: PASÓ | VD-S1-07 |
 | 2026-12-16 | Verificación del trabajo sin commit de VD-S1-03. **VD-S1-07 en curso** con las pruebas escritas antes del código: `OrganizationAccessIntegrationTests` (12) a nivel HTTP sobre `GET /api/organizations/{id}` (`organization:read`) y `/members` (`members:read`): rol propio por organización, miembros solo de la organización pedida, `404` para organización ajena, inexistente (mismo `detail`), membresía desactivada, organización no activa y operador de plataforma; `403` para cliente sin `members:read`, permisos no trasladados entre organizaciones y rol de plataforma sin efecto; `401` sin sesión | `mvnw -q clean test` (JDK 25): PASÓ, 80 pruebas. `-Dtest=OrganizationAccessIntegrationTests`: FALLÓ como se esperaba, 6 de 12 (endpoints sin implementar); las 6 de `404`/`401` pasan solo porque la ruta no existe y aún no prueban nada | Implementar `OrganizationAccess` y los dos endpoints |
 | 2026-12-16 | Commit `33c1c07` de VD-S1-03. **VD-S1-07 completada**: `OrganizationAccess`, `OrganizationMember`, excepciones `404`/`403` como *problem details*, `DatabaseOrganizationAccess`, `AccountDirectory`, `OrganizationQueries` y `OrganizationController`; pruebas del contrato en `DatabaseOrganizationAccessIntegrationTests`. AGENTS.md, ADR-0006, plan de sprints y arranque local actualizados | Ver evidencias de VD-S1-07 | VD-S1-08 |
+| 2026-12-16 | Commit `f163494` de VD-S1-07. Decisiones del responsable sobre invitaciones (VD-037, ADR-0007: enlace devuelto una vez, token como credencial al aceptar, cuentas nuevas con riesgo anotado, reactivación). **VD-S1-08 completada**: `identity.AccountRegistration` (alta con contraseña, política provisional 12 caracteres a 72 bytes), `EmailAddresses` pública, `AccountDirectory.findIdByEmail`; en `organizations`, `InvitationTokens`, `OrganizationInvitations` (emitir, listar, revocar), `InvitationAcceptance` (vista previa y aceptación) y sus controladores; rutas públicas `POST /api/invitations/preview` y `/accept` con CSRF; excepción RLS documentada en AGENTS.md. README, arranque local, ADR-0004 y plan de sprints actualizados; criterios del sprint marcados con su evidencia | Ver evidencias de VD-S1-08 | VD-S1-09 (tras recibir *skills* e imágenes) |
 
 ### Evidencias de VD-S1-01
 
@@ -178,7 +180,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Cierre de sesión | `signOutInvalidatesTheSession` y flujo HTTP real | PASÓ | `204`; después, `401` |
 | Denegación por defecto | `apiRequiresAuthenticationAndAnswersWithProblemDetails`, `pathsOutsideTheApiAreDeniedByDefault` | PASÓ | `401` *problem details* sin sesión; rutas fuera de `/api` rechazadas |
 | Almacenamiento de contraseñas | `passwordsAreStoredAsDelegatingEncoderHashes` | PASÓ | Prefijo `{bcrypt}`; `CHECK` rechaza texto plano |
-| Arranque local real | — | NO EJECUTADO | Aún no hay forma de crear cuentas con contraseña (VD-S1-08) |
+| Arranque local real | — | NO EJECUTADO | En ese momento no había forma de crear cuentas con contraseña; cubierto después con los datos de demostración y las invitaciones (VD-S1-08) |
 
 ### Evidencias de VD-S1-06
 
@@ -222,6 +224,24 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Módulos | `ApplicationModulesTests` | PASÓ | `organizations` usa solo `identity.CurrentAccount` y `identity.AccountDirectory` |
 | Arranque local real | Compose + backend `local` en el puerto 18080 con las cuentas de demostración; servicios detenidos después | PASÓ | `OWNER`/`AGENT`: 200 en organización y miembros (4, sin correos); `CUSTOMER`: 200 y 403; operador: 404 y 404; id desconocido 404; sin sesión 401; id mal formado 400; endpoints presentes en `/v3/api-docs` |
 
+
+### Evidencias de VD-S1-08
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `JAVA_HOME=<jdk-25> .\mvnw.cmd -q clean test` | PASÓ | 117 pruebas, 0 fallos (20 nuevas) |
+| Token visible una vez | `adminInvitesACustomerAndSeesTheTokenOnlyOnce` | PASÓ | 43 caracteres; en la BD solo su SHA-256; el listado no lo incluye; correo normalizado |
+| Permisos y reglas de rol | `onlyMembersWithInvitationsManageCanInvite`, `onlyTheOwnerInvitesAdministratorsAndNobodyInvitesOwners`, `anAdministratorCannotRevokeAnAdminInvitation` | PASÓ | `AGENT`/`CUSTOMER` `403`; no miembro `404`; `ADMIN` no invita ni revoca `ADMIN`; `OWNER` no invitable (`400`) |
+| Duplicados y miembros | `aSecondPendingInvitationIsRejectedButAnExpiredOneIsReplaced`, `activeMembersCannotBeInvitedAgain`, `invalidRequestsAreRejected` | PASÓ | `409` con pendiente vigente; la caducada pasa a `EXPIRED` y se emite otra; miembro activo `409`; correo o rol inválidos `400` |
+| Revocación | `revokedInvitationsCannotBeAccepted`, `invitationsOfAnotherOrganizationCannotBeRevoked` | PASÓ | `204`, después `404` al aceptar y `409` al revocar otra vez; sin revocación cruzada entre organizaciones |
+| Cuenta nueva | `aNewPersonAcceptsWithANewAccountAndCanSignIn`, `aNewAccountNeedsANameAndAValidPassword` | PASÓ | Vista previa, aceptación, inicio de sesión y rol `CUSTOMER`; nombre o contraseña inválidos `400` sin crear cuenta ni consumir la invitación |
+| Un solo uso, caducidad y token | `anInvitationCanBeUsedOnlyOnce`, `expiredInvitationsAreRejected`, `wrongTokensAndWrongOrganizationsLookTheSame`, `invitationsOfAnInactiveOrganizationCannotBeAccepted` | PASÓ | Segunda aceptación y caducada `404`; token u organización equivocados, inexistentes o mal formados: mismo `404`; organización suspendida `404` |
+| Cuenta existente | `anExistingAccountMustSignInWithTheInvitedAddress`, `aSignedInAccountCannotAcceptAnInvitationForANewAddress` | PASÓ | Sin sesión `401`, otra cuenta `403`, la propia `200` sin cambiar la contraseña; con sesión no se crea otra cuenta (`403`) |
+| Criterios del sprint | `sameAccountBecomesAgentInOneOrganizationAndCustomerInAnother`, `aDisabledMembershipIsReactivatedWithTheInvitedRole`, `acceptanceRequiresTheCsrfToken` | PASÓ | `AGENT` en A y `CUSTOMER` en B (sin `members:read` en B); reactivación de la misma fila; `403` sin CSRF |
+| Módulos | `ApplicationModulesTests` | PASÓ | `organizations` usa solo la API pública de `identity` |
+| Concurrencia | — | NO EJECUTADO | El bloqueo `FOR UPDATE` de la fila no tiene prueba concurrente específica |
+| Arranque local real | Compose + backend `local` en el puerto 18080 con `admin@`/`agent@demo.vernudesk.test`; cuenta de prueba borrada y servicios detenidos después | PASÓ | `AGENT` invita `403`; `ADMIN` `201` con enlace `…/invitations/accept#organization=…&token=…`; listado sin token; vista previa y aceptación anónimas `200`; segunda aceptación `404`; la cuenta nueva inicia sesión y ve `demo` como `CUSTOMER`; cuatro rutas en `/v3/api-docs` |
+
 ## 8. Siguiente acción única
 
-**VD-S1-08 — invitaciones de un solo uso con expiración.** Antes de escribir código, proponer el flujo (creación con `invitations:manage`, token aleatorio guardado solo como `token_hash`, caducidad, aceptación por una cuenta existente o nueva, revocación) y las preguntas abiertas: qué invita un `ADMIN` (ADR-0006, nota ³), cómo se entrega el enlace mientras no haya correo saliente (Sprint 5) y cómo se fija la contraseña de una cuenta nueva. Todas las operaciones de la organización pasan por `OrganizationAccess.require(...)`.
+**VD-S1-09 — UI Angular mínima de login, selección de organización y aceptación de invitación.** Antes de escribir código de interfaz, el responsable instalará las *skills* de frontend y compartirá imágenes de referencia; hay que esperarlas. La API necesaria ya existe: `/api/auth/*`, `GET /api/organizations` y `POST /api/invitations/preview` y `/accept` (el enlace lleva `organization` y `token` en el fragmento).

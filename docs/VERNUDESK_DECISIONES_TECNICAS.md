@@ -67,6 +67,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-034 | Java 25 LTS como versión del backend (sustituye Java 21) | CONFIRMADA |
 | VD-035 | Documentación OpenAPI y Swagger UI con springdoc, solo en el perfil `local` | CONFIRMADA |
 | VD-036 | Catálogo RBAC en el esquema `organizations` y matriz de permisos v1 (resuelve P-12 y P-13) | CONFIRMADA |
+| VD-037 | Flujo de invitaciones: enlace devuelto una vez, aceptación con el token como credencial, cuentas nuevas y reactivación | CONFIRMADA (entrega y verificación de correo provisionales hasta P-3) |
 
 ---
 
@@ -555,6 +556,23 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** autorización explícita y comprobable; el operador de plataforma no puede recibir permisos de organización; mínima complejidad para roles predefinidos.
 
 **Consecuencias:** cambiar la matriz exige una migración nueva y una nueva versión de la matriz (la prueba `RbacCatalogIntegrationTests` compara *seeds*, constantes Java y matriz). Las asignaciones de plataforma solo las hace el rol dueño hasta resolver P-5. Si los permisos de plataforma crecen, se valorará extraer un módulo propio.
+
+### VD-037 — Flujo de invitaciones (VD-S1-08)
+
+**Estado:** CONFIRMADA (el responsable eligió las cuatro opciones recomendadas el 16-12-2026). La entrega del enlace y la falta de verificación del correo son **provisionales** hasta disponer de correo saliente (P-3, Sprint 5). Detalle en [ADR-0007](./adr/0007-aceptacion-de-invitaciones-y-contexto-rls.md).
+
+**Contexto:** VD-011 exige invitaciones con token seguro y expiración que reutilicen o creen la cuenta. Faltaban cuatro decisiones: cómo llega el enlace sin correo, cómo se encuentra la invitación bajo RLS cuando quien acepta aún no es miembro, si se crean cuentas sin verificar el correo y qué pasa con una membresía desactivada.
+
+**Decisión:**
+- **Entrega:** la respuesta que crea la invitación devuelve una sola vez el token y el enlace; solo se guarda el SHA-256 del token. Quien invita comparte el enlace.
+- **Aceptación:** el enlace lleva organización y token. Solo para aceptar, el backend fija el contexto de esa organización y busca por organización y hash del token; cualquier fallo responde el mismo `404`. Es una excepción documentada a la regla de AGENTS.md sobre el contexto RLS.
+- **Cuentas:** si la dirección ya tiene cuenta, hay que aceptar desde su sesión; si no, el invitado elige nombre y contraseña y se crea la cuenta. Se acepta el riesgo de que quien tenga el enlace cree la cuenta de esa dirección.
+- **Reingreso:** una membresía desactivada se reactiva con el rol invitado; invitar a un miembro activo da `409`.
+- **Valores provisionales sin decisión aparte:** caducidad de 7 días (`INVITATIONS_TIME_TO_LIVE`), contraseña de 12 caracteres a 72 bytes, una invitación pendiente por dirección (`409`; la caducada se marca `EXPIRED` al reemplazarla).
+
+**Justificación:** completa VD-011 sin adelantar el correo ni abrir RLS con funciones privilegiadas; todas las decisiones son reversibles.
+
+**Consecuencias:** en el Sprint 5 el enlace pasará a enviarse por correo y dejará de devolverse a quien invita, lo que cierra el riesgo de usurpación de direcciones. Cualquier otro uso del contexto de organización sin membresía necesita un ADR nuevo.
 
 ## 7. Entidades principales acordadas conceptualmente
 

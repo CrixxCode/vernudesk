@@ -15,8 +15,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Invitation to join an organization (VD-011). Only the SHA-256 hash of the token is stored.
- * The life cycle (issue, accept, expire, revoke) belongs to VD-S1-08.
+ * Invitation to join an organization (VD-011, VD-S1-08). Only the SHA-256 hash of the token is
+ * stored. Life cycle: {@code PENDING} until it is accepted, revoked or found expired; the other
+ * states are final. {@code EXPIRED} is written lazily, when a new invitation for the same address
+ * replaces it (ADR-0004).
  */
 @Entity
 @Table(schema = "organizations", name = "organization_invitations")
@@ -65,6 +67,48 @@ class OrganizationInvitation {
 		// For JPA.
 	}
 
+	OrganizationInvitation(UUID organizationId, String emailNormalized, MembershipRole role,
+			UUID invitedByMembershipId, byte[] tokenHash, Instant expiresAt) {
+		this.organizationId = organizationId;
+		this.emailNormalized = emailNormalized;
+		this.role = role;
+		this.invitedByMembershipId = invitedByMembershipId;
+		this.tokenHash = tokenHash.clone();
+		this.status = InvitationStatus.PENDING;
+		this.expiresAt = expiresAt;
+	}
+
+	/** Pending and not yet expired at the given instant: the only state that can be accepted. */
+	boolean isUsableAt(Instant now) {
+		return status == InvitationStatus.PENDING && now.isBefore(expiresAt);
+	}
+
+	boolean isPending() {
+		return status == InvitationStatus.PENDING;
+	}
+
+	void accept(Instant now) {
+		requirePending();
+		this.status = InvitationStatus.ACCEPTED;
+		this.acceptedAt = now;
+	}
+
+	void revoke() {
+		requirePending();
+		this.status = InvitationStatus.REVOKED;
+	}
+
+	void expire() {
+		requirePending();
+		this.status = InvitationStatus.EXPIRED;
+	}
+
+	private void requirePending() {
+		if (status != InvitationStatus.PENDING) {
+			throw new IllegalStateException("Only a pending invitation can change state");
+		}
+	}
+
 	UUID getId() {
 		return id;
 	}
@@ -95,5 +139,9 @@ class OrganizationInvitation {
 
 	Instant getAcceptedAt() {
 		return acceptedAt;
+	}
+
+	Instant getCreatedAt() {
+		return createdAt;
 	}
 }

@@ -2,6 +2,7 @@ package com.vernudesk.identity;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -15,4 +16,7 @@ public interface AccountDirectory {
 
 	/** Display names of the given accounts, by id; unknown ids are left out. */
 	Map<UUID, String> displayNames(Collection<UUID> userIds);
+
+	/** The id of the account with this email address (normalized here), if there is one. */
+	Optional<UUID> findIdByEmail(String email);
 }

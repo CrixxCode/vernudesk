@@ -82,4 +82,10 @@ class OrganizationMembership {
 	void disable() {
 		this.status = MembershipStatus.DISABLED;
 	}
+
+	/** Brings back a disabled membership with a new role, when its account accepts an invitation. */
+	void reactivate(MembershipRole newRole) {
+		this.role = newRole;
+		this.status = MembershipStatus.ACTIVE;
+	}
 }

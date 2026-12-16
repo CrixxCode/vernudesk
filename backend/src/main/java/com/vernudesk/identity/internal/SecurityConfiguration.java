@@ -35,8 +35,9 @@ import java.util.List;
  * {@code HttpOnly} and {@code SameSite=Lax} (see application.properties).</li>
  * <li>CSRF: the token travels in the {@code XSRF-TOKEN} cookie, readable by the Angular client,
  * which echoes it in the {@code X-XSRF-TOKEN} header on every state-changing request.</li>
- * <li>Deny by default: only health, the CSRF token and sign-in are public, plus the API
- * documentation when it is enabled (local profile only, VD-035).</li>
+ * <li>Deny by default: only health, the CSRF token, sign-in and the invitation preview and
+ * acceptance are public, plus the API documentation when it is enabled (local profile only,
+ * VD-035).</li>
  * </ul>
  */
 @Configuration
@@ -45,6 +46,12 @@ class SecurityConfiguration {
 	static final String LOGIN_PATH = "/api/auth/login";
 	static final String LOGOUT_PATH = "/api/auth/logout";
 	static final String CSRF_PATH = "/api/auth/csrf";
+
+	/**
+	 * Invitation preview and acceptance (VD-S1-08), served by the organizations module: the invited
+	 * person may not have an account yet. The token in the body is the credential (ADR-0007).
+	 */
+	static final String[] INVITATION_PATHS = { "/api/invitations/preview", "/api/invitations/accept" };
 
 	/** OpenAPI document and Swagger UI (VD-035), public only while springdoc is enabled. */
 	static final String[] API_DOCUMENTATION_PATHS = { "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
@@ -59,7 +66,8 @@ class SecurityConfiguration {
 				requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 					.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 					.requestMatchers(HttpMethod.GET, CSRF_PATH).permitAll()
-					.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
+					.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll()
+					.requestMatchers(HttpMethod.POST, INVITATION_PATHS).permitAll();
 				if (apiDocumentationEnabled) {
 					requests.requestMatchers(HttpMethod.GET, API_DOCUMENTATION_PATHS).permitAll();
 				}

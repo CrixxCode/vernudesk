@@ -143,7 +143,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [x] **VD-S1-05 (P0) [BE][DOC]:** implementar autenticación y cierre de sesión; resolver mediante ADR el uso de sesiones/CSRF u otra estrategia. *(Completada el 2026-12-09: sesión con cookie y CSRF, VD-033, ADR-0005.)*
 - [x] **VD-S1-06 (P0) [BE]:** obtener organizaciones de la cuenta autenticada y su rol por organización; sin heredar permisos entre ellas. *(Completada el 2026-12-09: `GET /api/organizations`; evidencias en `CURRENT_SPRINT.md`.)*
 - [x] **VD-S1-07 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada. *(Completada el 2026-12-16: `OrganizationAccess.require(...)`, `GET /api/organizations/{id}` y `/members`.)*
-- [ ] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva.
+- [x] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva. *(Completada el 2026-12-16: VD-037, ADR-0007; entrega del enlace provisional hasta el correo del Sprint 5.)*
 - [ ] **VD-S1-09 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002.)*
 - [ ] **VD-S1-10 (P1) [FE][DOC]:** Application Shell mínimo según VD-031 (alternativa D, sidebar colapsable, navegación adaptada al rol y espacio para el panel IA bajo demanda, sin funcionalidad IA). Requiere incorporar la descripción de la alternativa D (P-17). *(Nueva en v0.3; ubicación en Sprint 1 propuesta, pendiente de confirmar.)*
 
@@ -405,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** `VD-S1-08` (invitaciones de un solo uso con expiración; `VD-S1-07` completada el 2026-12-16). No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** `VD-S1-09` (UI Angular mínima de login, organización e invitación; `VD-S1-08` completada el 2026-12-16). Antes de la UI hay que recibir del responsable las *skills* e imágenes de referencia; `VD-S1-04` sigue esperando P-5 y `VD-S1-10`, P-17. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

@@ -37,7 +37,7 @@ Para explorar y probar la API, abre `http://localhost:8080/swagger-ui.html` (sol
 
 ### Datos de demostración (opcional, solo local)
 
-Aún no hay forma de crear cuentas desde la aplicación (llegará con las invitaciones, VD-S1-08). Para probar el inicio de sesión, carga los datos de demostración en el PostgreSQL de Compose **después** de que el backend haya arrancado una vez (necesita las migraciones aplicadas). Desde la raíz del repositorio:
+Las cuentas nuevas solo se crean aceptando una invitación (VD-S1-08), y para invitar hace falta una cuenta con permiso en una organización. Para empezar, carga los datos de demostración en el PostgreSQL de Compose **después** de que el backend haya arrancado una vez (necesita las migraciones aplicadas). Desde la raíz del repositorio:
 
 ```powershell
 Get-Content docker/postgres/dev-seed/demo-data.sql -Raw | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$DB_OWNER_USER" -d "$POSTGRES_DB"'
@@ -56,6 +56,8 @@ Todas las cuentas usan la contraseña `VernuDesk-Demo-2026`. La organización es
 El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Necesita las migraciones hasta `V5` (catálogo RBAC). Se puede repetir: conserva las mismas filas y restablece contraseñas, roles y estados. Si otra fila ya usa uno de esos correos o el *slug*, o la organización ya tiene otro `OWNER` activo, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
 
 Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (devuelve `demo` con el rol de la cuenta; vacío para el operador). Con el `id` de `demo`, `GET /api/organizations/{organizationId}` y `GET /api/organizations/{organizationId}/members` muestran la autorización por permiso: el cliente lee la organización pero recibe `403` en los miembros, y el operador recibe `404` en ambas.
+
+Para probar una invitación (VD-S1-08) con `admin@demo.vernudesk.test`: `POST /api/organizations/{organizationId}/invitations` con `{"email":"…","role":"CUSTOMER"}` devuelve una sola vez `token` y `acceptUrl`. Después, sin sesión (o desde una ventana privada), `GET /api/auth/csrf`, `POST /api/invitations/preview` con `{"organizationId":"…","token":"…"}` y `POST /api/invitations/accept` con los mismos campos más `displayName` y `password` (12 caracteres como mínimo) para crear la cuenta. Con esa cuenta ya puedes iniciar sesión. Si el correo ya tiene cuenta, inicia sesión con ella y acepta sin `displayName` ni `password`. Las variables opcionales `INVITATIONS_ACCEPT_URL` e `INVITATIONS_TIME_TO_LIVE` están en el README.
 
 ## 3. Arrancar el frontend
 
@@ -77,4 +79,4 @@ Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener Postgr
 docker compose stop
 ```
 
-La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), pero todavía no hay forma de crear cuentas con contraseña (llegará con las invitaciones, VD-S1-08); para probar, usa los datos de demostración de la sección 2. Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.
+La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), y los de organizaciones e invitaciones; las cuentas nuevas se crean aceptando una invitación (VD-S1-08) y, para empezar, se usan los datos de demostración de la sección 2. Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.

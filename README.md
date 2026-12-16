@@ -118,6 +118,8 @@ Para tener una cuenta con la que iniciar sesión en local, carga los datos de de
 
 La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva porque usa HTTP. Fuera de local, sirve el backend detrás de HTTPS y no definas `SESSION_COOKIE_SECURE=false`.
 
+Invitaciones (VD-S1-08, VD-037): mientras no haya correo saliente, `POST /api/organizations/{id}/invitations` devuelve una sola vez el token y el enlace de aceptación, que quien invita comparte a mano. Dos variables opcionales, sin secretos: `INVITATIONS_ACCEPT_URL` (página de aceptación del frontend; por defecto `http://localhost:4200/invitations/accept`, a la que se añade `#organization=…&token=…`) e `INVITATIONS_TIME_TO_LIVE` (caducidad en formato ISO-8601; por defecto `P7D`).
+
 ### Frontend
 
 Desde `frontend/`:

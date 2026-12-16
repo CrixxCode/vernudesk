@@ -34,7 +34,7 @@ import com.vernudesk.organizations.OrganizationPermission;
 class DatabaseOrganizationAccess implements OrganizationAccess {
 
 	private static final String MEMBERSHIP_QUERY = """
-			SELECT m.role, p.code AS permission
+			SELECT m.id AS membership_id, m.role, p.code AS permission
 			FROM organizations.organization_memberships m
 			JOIN organizations.organizations o ON o.id = m.organization_id
 			JOIN organizations.roles r ON r.scope = m.role_scope AND r.code = m.role
@@ -69,7 +69,8 @@ class DatabaseOrganizationAccess implements OrganizationAccess {
 		var userId = userContext.bindAuthenticatedUser();
 
 		List<GrantRow> rows = jdbcTemplate.query(MEMBERSHIP_QUERY,
-				(resultSet, rowNumber) -> new GrantRow(resultSet.getString("role"), resultSet.getString("permission")),
+				(resultSet, rowNumber) -> new GrantRow(resultSet.getObject("membership_id", UUID.class),
+						resultSet.getString("role"), resultSet.getString("permission")),
 				userId, organizationId);
 		if (rows.isEmpty()) {
 			throw new OrganizationNotFoundException();
@@ -89,9 +90,10 @@ class DatabaseOrganizationAccess implements OrganizationAccess {
 
 		userContext.clear();
 		organizationContext.bind(organizationId);
-		return new OrganizationMember(userId, organizationId, rows.getFirst().role(), permissions);
+		var membership = rows.getFirst();
+		return new OrganizationMember(membership.membershipId(), userId, organizationId, membership.role(), permissions);
 	}
 
-	private record GrantRow(String role, String permission) {
+	private record GrantRow(UUID membershipId, String role, String permission) {
 	}
 }

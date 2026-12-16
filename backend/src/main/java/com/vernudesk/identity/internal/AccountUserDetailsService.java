@@ -5,6 +5,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.vernudesk.identity.EmailAddresses;
+
 /**
  * Loads accounts for email and password sign-in. Disabled accounts and accounts without a
  * password are reported exactly like unknown emails, so the response and the timing (the

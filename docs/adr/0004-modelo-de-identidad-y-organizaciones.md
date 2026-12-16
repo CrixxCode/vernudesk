@@ -66,7 +66,7 @@ Migración [`V3__identity_and_organizations.sql`](../../backend/src/main/resourc
   - El backend puede listar las organizaciones de una cuenta y comprobar una membresía sin fijar antes el contexto de organización.
 - **Negativas y riesgos:**
   - Como ocurre con el contexto de organización, el rol de aplicación puede fijar cualquier `app.current_user_id`. Solo debe fijarse a partir de la identidad autenticada (`VD-S1-05`/`VD-S1-07`).
-  - **Aceptación de invitaciones (`VD-S1-08`):** quien acepta todavía no es miembro y una búsqueda solo por `token_hash` no ve la fila. La historia deberá decidir cómo localizarla, por ejemplo con la organización o el identificador en el enlace y el contexto fijado únicamente para la aceptación.
+  - **Aceptación de invitaciones (`VD-S1-08`):** quien acepta todavía no es miembro y una búsqueda solo por `token_hash` no ve la fila. La historia deberá decidir cómo localizarla, por ejemplo con la organización o el identificador en el enlace y el contexto fijado únicamente para la aceptación. *(Resuelto el 2026-12-16 en [ADR-0007](0007-aceptacion-de-invitaciones-y-contexto-rls.md): organización y token en el enlace.)*
   - **Caducidad de invitaciones:** el estado `EXPIRED` no cambia solo. Mientras una invitación caducada siga en `PENDING`, impide crear otra para el mismo correo; el backend debe marcarla como caducada o revocarla antes de invitar de nuevo.
   - Leer `identity.users` no requiere ningún contexto. El backend no debe exponer el listado de usuarios.
 
