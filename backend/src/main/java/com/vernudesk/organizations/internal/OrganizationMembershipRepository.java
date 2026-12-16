@@ -11,4 +11,6 @@ interface OrganizationMembershipRepository extends JpaRepository<OrganizationMem
 	List<OrganizationMembership> findByUserId(UUID userId);
 
 	List<OrganizationMembership> findByUserIdAndStatus(UUID userId, MembershipStatus status);
+
+	List<OrganizationMembership> findByOrganizationIdAndStatus(UUID organizationId, MembershipStatus status);
 }

@@ -55,7 +55,7 @@ Todas las cuentas usan la contraseña `VernuDesk-Demo-2026`. La organización es
 
 El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Necesita las migraciones hasta `V5` (catálogo RBAC). Se puede repetir: conserva las mismas filas y restablece contraseñas, roles y estados. Si otra fila ya usa uno de esos correos o el *slug*, o la organización ya tiene otro `OWNER` activo, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que sigue pendiente (P-5). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
 
-Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (devuelve `demo` con el rol de la cuenta; vacío para el operador).
+Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (devuelve `demo` con el rol de la cuenta; vacío para el operador). Con el `id` de `demo`, `GET /api/organizations/{organizationId}` y `GET /api/organizations/{organizationId}/members` muestran la autorización por permiso: el cliente lee la organización pero recibe `403` en los miembros, y el operador recibe `404` en ambas.
 
 ## 3. Arrancar el frontend
 

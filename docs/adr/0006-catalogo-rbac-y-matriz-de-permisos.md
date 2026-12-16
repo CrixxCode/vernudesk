@@ -184,4 +184,4 @@ Se aceptan las siete recomendaciones:
 ## Implementación
 
 - `VD-S1-03`: `V5__rbac_catalog.sql` (catálogo, *seeds* de la matriz v1 y claves foráneas de membresías e invitaciones), constantes `organizations.OrganizationPermission` y `organizations.PlatformPermission`, y `RbacCatalogIntegrationTests`.
-- `VD-S1-07`: `OrganizationAccess.require(...)` según la sección 5.
+- `VD-S1-07` (2026-12-16): contrato `organizations.OrganizationAccess` con `OrganizationMember`, `OrganizationNotFoundException` (`404`, *detail* fijo) y `OrganizationAccessDeniedException` (`403`); implementación `DatabaseOrganizationAccess` con una consulta bajo el contexto de usuario que, si autoriza, borra ese contexto y fija el de la organización. Exige una transacción ya abierta (`Propagation.MANDATORY`). Primeros usos: `GET /api/organizations/{id}` (`organization:read`) y `GET /api/organizations/{id}/members` (`members:read`). Pruebas: `OrganizationAccessIntegrationTests` y `DatabaseOrganizationAccessIntegrationTests`.

@@ -45,7 +45,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 |---|---|---|
 | Backend | Java 25 LTS (VD-034) + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
-| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y el contrato público `CurrentAccount`; `organizations` con entidades y `GET /api/organizations`; el resto vacíos); los tres últimos sin crear |
+| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y los contratos públicos `CurrentAccount` y `AccountDirectory`; `organizations` con entidades, el contrato de autorización `OrganizationAccess` y `GET /api/organizations[/{id}[/members]]`; el resto vacíos); los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Esqueleto |
 | Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); catálogo RBAC y matriz de permisos v1 (`V5`, ADR-0006); sin pgvector |
 | Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
@@ -113,7 +113,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 ## 8. Seguridad: requisitos no negociables
 
 - Autenticar y autorizar **en el backend** cada operación sobre recursos empresariales.
-- Validar membresía activa, rol y permiso en la **organización solicitada**; no confiar en un ID aportado por el frontend.
+- Validar membresía activa, rol y permiso en la **organización solicitada**; no confiar en un ID aportado por el frontend. Toda operación sobre datos de una organización empieza con `organizations.OrganizationAccess.require(organizationId, OrganizationPermission)` dentro de una transacción (VD-S1-07, ADR-0006): responde `404` si la cuenta no es miembro activo de una organización activa, `403` si falta el permiso, y fija el contexto RLS solo si autoriza.
 - Filtrar por organización **y recurso autorizado** en lecturas, escrituras, descargas y consultas.
 - Una cuenta puede ser `OWNER` en una empresa, `AGENT` en otra y `CUSTOMER` en una tercera; no trasladar permisos. Los roles de plataforma no conceden acceso a datos de organizaciones.
 - Los clientes acceden solo a sus propios tickets y comentarios públicos; nunca a notas internas.

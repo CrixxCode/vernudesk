@@ -1,8 +1,8 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05 y VD-S1-06 completadas)
-> **Última actualización:** 2026-12-09
+> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05, VD-S1-06 y VD-S1-07 completadas)
+> **Última actualización:** 2026-12-16
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
 > **Objetivo:** una cuenta opera en dos organizaciones con roles distintos sin acceso cruzado, con aislamiento reforzado por RLS en PostgreSQL.
@@ -33,8 +33,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02 ✔, VD-S1-03 ✔; P-5 | Pendiente; falta el mecanismo de alta (P-5) |
 | `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
 | `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
-| `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | Pendiente; **desbloqueada** |
-| `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02, VD-S1-07 | Pendiente |
+| `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | **Completado** (2026-12-16; `OrganizationAccess`) |
+| `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02 ✔, VD-S1-07 ✔ | Pendiente; **desbloqueada** |
 | `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 | Pendiente; esqueleto Angular creado |
 | `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
 
@@ -56,7 +56,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - Entidades y repositorios dentro de `identity/internal` y `organizations/internal`; contratos públicos mínimos en el paquete raíz.
 - ✔ Spring Data JPA (VD-032; Hibernate 7.4 solo valida el esquema), Spring Security 7.2 y Bean Validation incorporados.
 - ✔ Autenticación (VD-S1-05): `identity.internal.SecurityConfiguration` y `AuthenticationController` (`/api/auth/csrf`, `/login`, `/me`, `/logout`); denegación por defecto.
-- ✔ Contexto de organización por transacción: `organizations.internal.OrganizationDatabaseContext` (VD-S1-01). VD-S1-07 debe usarlo tras validar la membresía; denegar por defecto.
+- ✔ Contexto de organización por transacción: `organizations.internal.OrganizationDatabaseContext` (VD-S1-01).
+- ✔ Autorización por organización (VD-S1-07): contrato público `organizations.OrganizationAccess.require(organizationId, OrganizationPermission)` (una consulta: membresía `ACTIVE`, organización `ACTIVE` y permiso del rol; `404` si no es miembro activo, sin revelar si la organización existe; `403` sin el permiso; si autoriza, borra el contexto de usuario y fija el de la organización; exige transacción). Contrato `identity.AccountDirectory` para los nombres visibles. Endpoints `GET /api/organizations/{id}` (`organization:read`) y `GET /api/organizations/{id}/members` (`members:read`; sin correos). **Regla provisional:** la lista de miembros solo incluye membresías `ACTIVE` hasta que `members:manage` necesite las desactivadas.
 - ✔ Organizaciones de la cuenta (VD-S1-06): contrato público `identity.CurrentAccount` (cuenta de la sesión), `organizations.internal.UserDatabaseContext` (fija `app.current_user_id` por transacción solo desde la sesión) y `GET /api/organizations`. **Regla provisional:** solo se listan membresías `ACTIVE` en organizaciones `ACTIVE`; las organizaciones `PENDING`, `SUSPENDED`, `ARCHIVED` y `PENDING_DELETION` quedan fuera hasta decidir sus reglas de acceso (VD-S1-04/VD-S1-07).
 - Mantener `ApplicationModules.verify()`; si se crea un módulo nuevo, actualizar `ApplicationModulesTests`.
 
@@ -93,7 +94,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo para empezar:** VD-S1-07. VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-08 y VD-S1-09 dependen de VD-S1-07; VD-S1-10 espera P-17.
+**Sin bloqueo para empezar:** VD-S1-08. VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-09 depende de VD-S1-08; VD-S1-10 espera P-17.
 
 ## 5. Criterios de aceptación del sprint
 
@@ -136,6 +137,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-09 | **Propuesta** de catálogo RBAC y matriz de permisos v1 ([ADR-0006](docs/adr/0006-catalogo-rbac-y-matriz-de-permisos.md), estado Propuesto): tablas en el esquema `organizations`, ámbito garantizado por claves foráneas compuestas, rol como código con FK, 21 permisos de organización y 3 de plataforma (`PLATFORM_OPERATOR`), reglas de dominio y evaluación para VD-S1-07; siete preguntas abiertas. Solo diseño | Sin código ni migraciones. Pruebas: NO EJECUTADO (no aplica) | Respuesta del responsable a ADR-0006 |
 | 2026-12-09 | Decisión del responsable: acepta las siete recomendaciones de ADR-0006 (VD-036; resuelve P-12 y P-13). **VD-S1-03 completada**: `V5__rbac_catalog.sql`, constantes `OrganizationPermission` y `PlatformPermission`, `RbacCatalogIntegrationTests`; pruebas existentes ajustadas al nuevo nombre de las restricciones de rol y a la excepción de RLS del catálogo global | Ver evidencias de VD-S1-03 | VD-S1-07 |
 | 2026-12-09 | Datos de demostración ampliados (solicitado por el responsable): una cuenta por rol (`OWNER`, `ADMIN`, `AGENT`, `CUSTOMER` en `demo` y `PLATFORM_OPERATOR` sin membresía), misma contraseña de demostración; ARRANQUE_LOCAL y README actualizados. Trabajo de apoyo | `mvnw -q clean test`: PASÓ, 80 pruebas (`DemoSeedIntegrationTests` 3). Entorno local: script cargado y las cinco cuentas inician sesión; `GET /api/organizations` devuelve su rol y vacío para el operador: PASÓ | VD-S1-07 |
+| 2026-12-16 | Verificación del trabajo sin commit de VD-S1-03. **VD-S1-07 en curso** con las pruebas escritas antes del código: `OrganizationAccessIntegrationTests` (12) a nivel HTTP sobre `GET /api/organizations/{id}` (`organization:read`) y `/members` (`members:read`): rol propio por organización, miembros solo de la organización pedida, `404` para organización ajena, inexistente (mismo `detail`), membresía desactivada, organización no activa y operador de plataforma; `403` para cliente sin `members:read`, permisos no trasladados entre organizaciones y rol de plataforma sin efecto; `401` sin sesión | `mvnw -q clean test` (JDK 25): PASÓ, 80 pruebas. `-Dtest=OrganizationAccessIntegrationTests`: FALLÓ como se esperaba, 6 de 12 (endpoints sin implementar); las 6 de `404`/`401` pasan solo porque la ruta no existe y aún no prueban nada | Implementar `OrganizationAccess` y los dos endpoints |
+| 2026-12-16 | Commit `33c1c07` de VD-S1-03. **VD-S1-07 completada**: `OrganizationAccess`, `OrganizationMember`, excepciones `404`/`403` como *problem details*, `DatabaseOrganizationAccess`, `AccountDirectory`, `OrganizationQueries` y `OrganizationController`; pruebas del contrato en `DatabaseOrganizationAccessIntegrationTests`. AGENTS.md, ADR-0006, plan de sprints y arranque local actualizados | Ver evidencias de VD-S1-07 | VD-S1-08 |
 
 ### Evidencias de VD-S1-01
 
@@ -203,7 +206,22 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Migraciones desde BD vacía | `PostgreSqlIntegrationTests` | PASÓ | V1–V5 por el rol dueño; tablas nuevas del dueño, sin `TRUNCATE`; RLS en todas las tablas de `organizations` salvo el catálogo global |
 | Arranque local real | Backend `local` reiniciado sobre el volumen existente | PASÓ | Flyway aplicó V5; recuentos OWNER 20, ADMIN 19, AGENT 14, CUSTOMER 8, PLATFORM_OPERATOR 3; `GET /api/organizations` con la cuenta de demostración y repetición del script de demostración sin errores |
 
+
+### Evidencias de VD-S1-07
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `JAVA_HOME=<jdk-25> .\mvnw.cmd -q clean test` | PASÓ | 97 pruebas, 0 fallos (17 nuevas) |
+| Pruebas escritas antes del código | `-Dtest=OrganizationAccessIntegrationTests` antes de implementar | FALLÓ (esperado) | 6 de 12; las de `404`/`401` pasaban solo porque la ruta no existía |
+| Rol propio y permisos no trasladados | `memberReadsItsOrganizationWithItsOwnRoleThere`, `permissionsAreNotCarriedAcrossOrganizations` | PASÓ | `AGENT` en A y `CUSTOMER` en B; `OWNER` en A con `403` en los miembros de B, donde es `CUSTOMER` |
+| No miembro activo: `404` | `accountCannotReachAnOrganizationItDoesNotBelongTo`, `foreignAndNonexistentOrganizationsLookTheSame`, `disablingTheMembershipRemovesAccessButKeepsTheAccount`, `inactiveOrganizationsAreNotReachable`, `identifiersSentByTheClientAreIgnored` | PASÓ | Organización ajena e inexistente con el mismo *detail*; membresía desactivada sin borrar la cuenta (`/api/auth/me` 200); `PENDING`, `SUSPENDED`, `ARCHIVED`, `PENDING_DELETION` |
+| Sin permiso: `403` | `customerCanReadTheOrganizationButNotItsMembers` | PASÓ | `CUSTOMER` sin `members:read` |
+| Rol de plataforma | `platformOperatorHasNoAccessToOrganizationData`, `platformRoleAddsNothingToACustomerMembership` | PASÓ | Operador sin membresía: `404`; operador que además es `CUSTOMER`: `403` en los miembros |
+| Miembros de la organización pedida | `membersListContainsOnlyTheRequestedOrganization` | PASÓ | No aparecen miembros de otra organización |
+| Contrato y contexto RLS | `DatabaseOrganizationAccessIntegrationTests` (5) | PASÓ | Fija solo el contexto de la organización y borra el de usuario; no sobrevive a la transacción; si deniega, no fija nada; permisos exactos del `CUSTOMER`; exige transacción; rechaza peticiones anónimas |
+| Módulos | `ApplicationModulesTests` | PASÓ | `organizations` usa solo `identity.CurrentAccount` y `identity.AccountDirectory` |
+| Arranque local real | Compose + backend `local` en el puerto 18080 con las cuentas de demostración; servicios detenidos después | PASÓ | `OWNER`/`AGENT`: 200 en organización y miembros (4, sin correos); `CUSTOMER`: 200 y 403; operador: 404 y 404; id desconocido 404; sin sesión 401; id mal formado 400; endpoints presentes en `/v3/api-docs` |
+
 ## 8. Siguiente acción única
 
-**VD-S1-07 — membresía activa y permiso en cada operación empresarial.** Publicar en el paquete raíz de `organizations` un contrato `OrganizationAccess.require(organizationId, OrganizationPermission)` (ADR-0006, sección 5): una consulta por petición que compruebe membresía `ACTIVE` de la cuenta de la sesión, organización `ACTIVE` y permiso del rol; si todo es correcto, fija el contexto RLS de la organización y devuelve el miembro. Respuestas: `404` si no es miembro activo, `403` si le falta el permiso. Protegerlo con un primer endpoint real, por ejemplo `GET /api/organizations/{organizationId}` (`organization:read`) y `GET /api/organizations/{organizationId}/members` (`members:read`). Pruebas negativas: cuenta ajena, membresía desactivada, organización no activa, cliente sin `members:read` y operador de plataforma sin acceso.
-
+**VD-S1-08 — invitaciones de un solo uso con expiración.** Antes de escribir código, proponer el flujo (creación con `invitations:manage`, token aleatorio guardado solo como `token_hash`, caducidad, aceptación por una cuenta existente o nueva, revocación) y las preguntas abiertas: qué invita un `ADMIN` (ADR-0006, nota ³), cómo se entrega el enlace mientras no haya correo saliente (Sprint 5) y cómo se fija la contraseña de una cuenta nueva. Todas las operaciones de la organización pasan por `OrganizationAccess.require(...)`.

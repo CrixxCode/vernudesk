@@ -48,4 +48,13 @@ class UserDatabaseContext {
 		jdbcTemplate.queryForObject("SELECT set_config(?, ?, true)", String.class, SETTING, userId.toString());
 		return userId;
 	}
+
+	/**
+	 * Removes the account from the current transaction, so that only the organization context
+	 * bound afterwards decides which rows are visible ({@code public.current_user_id()} turns
+	 * the empty value into {@code NULL}).
+	 */
+	void clear() {
+		jdbcTemplate.queryForObject("SELECT set_config(?, '', true)", String.class, SETTING);
+	}
 }
