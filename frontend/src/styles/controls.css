@@ -6,16 +6,27 @@
  */
 .vd-form {
   display: grid;
-  gap: var(--vd-space-4);
+  gap: 18px;
+}
+
+/* The submit button keeps a little more room above it, as in the mockup. */
+.vd-form > .vd-button--primary:last-child {
+  margin-top: var(--vd-space-2);
+}
+
+/* Sign-in style: the form follows the title directly, with the mockup's wider gap. */
+.vd-page-title + .vd-form {
+  margin-top: var(--vd-space-4);
 }
 
 .vd-field {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 52px;
-  border: 1px solid var(--vd-border-control);
-  border-radius: var(--vd-radius-card);
+  min-height: 44px;
+  /* Lighter than --vd-border-control to match the mockup; focus and errors stay strong. */
+  border: 1px solid color-mix(in oklab, var(--vd-border-control) 22%, var(--vd-border));
+  border-radius: 10px;
   background: var(--vd-surface);
   transition: border-color var(--vd-duration-normal) ease, box-shadow var(--vd-duration-normal) ease;
 }
@@ -31,15 +42,16 @@
 
 .vd-field__icon {
   position: absolute;
-  left: 14px;
+  left: 16px;
+  display: flex;
   color: var(--vd-text-muted);
   pointer-events: none;
 }
 
 .vd-field__input {
   width: 100%;
-  min-height: 50px;
-  padding: 20px 14px 6px 44px;
+  min-height: 42px;
+  padding: 17px 14px 3px 44px;
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -64,7 +76,7 @@
 .vd-field__input:focus + .vd-field__label,
 .vd-field__input:not(:placeholder-shown) + .vd-field__label,
 .vd-field__input:-webkit-autofill + .vd-field__label {
-  transform: translateY(-105%) scale(0.8);
+  transform: translateY(-100%) scale(0.78);
 }
 
 .vd-field--with-action .vd-field__input {
@@ -73,11 +85,11 @@
 
 .vd-field__action {
   position: absolute;
-  right: 4px;
+  right: 1px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border: 0;
   border-radius: var(--vd-radius-button);
   background: transparent;
@@ -106,10 +118,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--vd-space-2);
-  min-height: 48px;
+  min-height: 44px;
   padding: 0 var(--vd-space-5);
   border: 1px solid transparent;
-  border-radius: var(--vd-radius-button);
+  border-radius: 10px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   transition: background-color var(--vd-duration-fast) ease, transform 160ms var(--vd-ease-out);
@@ -137,6 +150,7 @@
 .vd-button--quiet {
   min-height: 44px;
   padding: 0 var(--vd-space-3);
+  font-size: var(--vd-font-body);
   background: transparent;
   color: var(--vd-text-muted);
 }
@@ -189,9 +203,29 @@
 
 .vd-page-title {
   font-size: var(--vd-font-h1);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+/* Text link placed at the end of a row, such as "Forgot password?". */
+.vd-link {
+  justify-self: end;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--vd-accent);
+  font-size: var(--vd-font-label);
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+.vd-link:hover {
+  text-decoration: underline;
+}
+
+.vd-hint[hidden] {
+  display: none;
 }
 
 .vd-page-lead {

@@ -1,134 +1,153 @@
+/* Scenery colors taken from docs/design/login_mockup.png; controls keep the brand tokens. */
 :host {
-  /* Decorative washes derived from the brand palette (graphic asset exception). */
-  --wash-1: color-mix(in oklab, var(--vd-brand-soft) 40%, var(--vd-bg));
-  --wash-2: color-mix(in oklab, var(--vd-brand) 55%, var(--vd-bg));
-  --panel-from: color-mix(in oklab, var(--vd-brand-soft) 14%, var(--vd-surface));
-  --panel-to: color-mix(in oklab, var(--vd-brand-soft) 42%, var(--vd-surface));
+  --panel-from: #f7f3ff;
+  --panel-to: #e3d9fd;
+  --hill-back: rgb(255 255 255 / 0.32);
+  --hill-top: #e4d9fd;
+  --hill-bottom: #c3a9fb;
+  --hill-rim: rgb(255 255 255 / 0.9);
+  --swoosh-start: #d9c6fd;
+  --swoosh-end: #9a72f5;
+  --swoosh-rim: rgb(255 255 255 / 0.85);
+  --headline: #15131f;
+  --accent-word: #8e68f5;
+  --lead: #6b6880;
+  --task-bg: #fbfafe;
   display: block;
 }
 
 @media (prefers-color-scheme: dark) {
   :host {
-    --wash-1: color-mix(in oklab, var(--vd-brand-deep) 40%, var(--vd-brand-black));
-    --wash-2: color-mix(in oklab, var(--vd-brand) 45%, var(--vd-brand-black));
-    --panel-from: color-mix(in oklab, var(--vd-brand-deep) 34%, var(--vd-brand-black));
-    --panel-to: color-mix(in oklab, var(--vd-brand) 46%, var(--vd-brand-black));
+    --panel-from: #131122;
+    --panel-to: #1d1739;
+    --hill-back: rgb(46 34 92 / 0.45);
+    --hill-top: #2b1f5a;
+    --hill-bottom: #452a96;
+    --hill-rim: rgb(140 104 255 / 0.75);
+    --swoosh-start: #4a2aa6;
+    --swoosh-end: #7a4cf0;
+    --swoosh-rim: rgb(186 154 255 / 0.95);
+    --headline: #f5f4fb;
+    --accent-word: #b092f9;
+    --lead: #a9a8c3;
+    --task-bg: #0e0e1c;
   }
 }
 
-.stage {
+.screen {
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
   min-height: 100dvh;
-  padding: var(--vd-space-6);
-  background:
-    linear-gradient(118deg, transparent 58%, color-mix(in oklab, var(--vd-brand-soft) 35%, transparent) 58.3%, transparent 59%),
-    radial-gradient(120% 90% at 100% 0%, var(--wash-2), transparent 60%),
-    radial-gradient(90% 80% at 0% 100%, var(--wash-1), transparent 70%),
-    var(--vd-bg);
-}
-
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  width: min(1040px, 100%);
-  min-height: 600px;
-  border: 1px solid var(--vd-border);
-  border-radius: 16px;
-  background: var(--vd-surface);
-  box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--vd-brand-deep) 55%, transparent);
-  overflow: hidden;
-  animation: card-in var(--vd-duration-enter) var(--vd-ease-out) both;
+  background: var(--task-bg);
 }
 
 .brand {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--vd-space-12) var(--vd-space-12) 0;
-  border-right: 1px solid var(--vd-border);
-  background: linear-gradient(165deg, var(--panel-from), var(--panel-to));
+  min-height: 100dvh;
+  padding: clamp(40px, 6vh, 64px) clamp(40px, 5vw, 80px) 0;
+  background: linear-gradient(180deg, var(--panel-from), var(--panel-to));
   overflow: hidden;
+  isolation: isolate;
 }
 
-.brand::after {
-  content: '';
+.brand__hills,
+.brand__swoosh {
   position: absolute;
-  inset: auto -20% -34% -10%;
-  height: 62%;
-  border-radius: 50% 50% 0 0;
-  background: color-mix(in oklab, var(--vd-brand) 28%, transparent);
-  filter: blur(2px);
-  transform: rotate(-12deg);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.brand__hills {
+  z-index: -1;
+}
+
+.brand__swoosh {
+  z-index: 2;
+}
+
+.hill--back {
+  fill: var(--hill-back);
+}
+
+.hill--middle {
+  fill: url(#vd-hill);
+}
+
+.hill-rim,
+.swoosh-rim {
+  fill: none;
+  stroke: var(--hill-rim);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.swoosh {
+  fill: url(#vd-swoosh);
+}
+
+.swoosh-rim {
+  stroke: var(--swoosh-rim);
+  stroke-width: 1.6;
 }
 
 .brand__logo {
   display: block;
-  width: 176px;
+  width: clamp(170px, 13vw, 220px);
   height: auto;
 }
 
 .brand__headline {
-  margin-top: var(--vd-space-12);
-  font-size: clamp(32px, 4vw, 44px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  margin-top: clamp(40px, 8vh, 88px);
+  color: var(--headline);
+  font-size: clamp(40px, 4vw, 64px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.022em;
 }
 
 .brand__accent {
-  color: var(--vd-accent);
+  color: var(--accent-word);
 }
 
 .brand__lead {
-  margin-top: var(--vd-space-4);
-  max-width: 38ch;
-  color: var(--vd-text-muted);
-  font-size: 16px;
+  margin-top: clamp(18px, 2.5vh, 28px);
+  color: var(--lead);
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.45;
 }
 
+/* Product window low in the panel, partly covered by the front swoosh. */
 .brand__art {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  width: 86%;
-  margin: auto 0 var(--vd-space-8) 2%;
-  padding-top: var(--vd-space-8);
+  left: 11%;
+  top: 56%;
+  width: min(66%, 620px);
   animation: art-in calc(var(--vd-duration-enter) + 240ms) var(--vd-ease-out) 120ms both;
 }
 
 .task {
   display: grid;
-  align-items: center;
-  padding: var(--vd-space-12);
+  place-items: center;
+  padding: var(--vd-space-12) var(--vd-space-8);
 }
 
 .task__content {
-  width: min(100%, 340px);
-  margin: 0 auto;
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+  width: min(100%, 360px);
 }
 
 @keyframes art-in {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    translate: 0 24px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  @keyframes card-in {
-    from {
-      opacity: 0;
-    }
-  }
-
   @keyframes art-in {
     from {
       opacity: 0;
@@ -137,26 +156,18 @@
 }
 
 @media (max-width: 860px) {
-  .stage {
-    padding: 0;
-    place-items: stretch;
-  }
-
-  .card {
+  .screen {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-    min-height: 100dvh;
-    border: 0;
-    border-radius: 0;
   }
 
   .brand {
+    min-height: 0;
     padding: var(--vd-space-6);
-    border-right: 0;
-    border-bottom: 1px solid var(--vd-border);
   }
 
-  .brand::after,
+  .brand__hills,
+  .brand__swoosh,
   .brand__headline,
   .brand__lead,
   .brand__art {
@@ -164,7 +175,11 @@
   }
 
   .task {
-    align-items: start;
+    place-items: start;
     padding: var(--vd-space-8) var(--vd-space-6);
+  }
+
+  .task__content {
+    width: min(100%, 400px);
   }
 }

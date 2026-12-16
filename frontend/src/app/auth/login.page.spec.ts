@@ -80,6 +80,19 @@ describe('LoginPage', () => {
     expect(navigate).toHaveBeenCalledWith('/o/abc');
   });
 
+  it('explains that password reset is not available yet', async () => {
+    const fixture = await render();
+    const link = query<HTMLButtonElement>(fixture, '.vd-link');
+    expect(query(fixture, '#login-reset-note').hidden).toBe(true);
+
+    link.click();
+    await settle(fixture);
+
+    expect(link.getAttribute('aria-expanded')).toBe('true');
+    expect(query(fixture, '#login-reset-note').hidden).toBe(false);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
   it('shows and hides the password', async () => {
     const fixture = await render();
     const toggle = query<HTMLButtonElement>(fixture, '.vd-field__action');

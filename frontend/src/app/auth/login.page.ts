@@ -26,6 +26,8 @@ export class LoginPage {
   });
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
+  /** Password reset does not exist yet (no outgoing email until Sprint 5): the link explains it. */
+  protected readonly showResetNote = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly errorBox = viewChild<ElementRef<HTMLElement>>('errorBox');
 

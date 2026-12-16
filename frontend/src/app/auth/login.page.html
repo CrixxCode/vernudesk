@@ -47,12 +47,25 @@
       [attr.aria-pressed]="showPassword()"
       (click)="showPassword.set(!showPassword())"
     >
-      <vd-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
+      <vd-icon [name]="showPassword() ? 'eye' : 'eye-off'" [size]="18" />
     </button>
   </div>
   @if (showError('password')) {
     <p class="vd-field-error" id="login-password-error">Enter your password.</p>
   }
+
+  <button
+    class="vd-link"
+    type="button"
+    [attr.aria-expanded]="showResetNote()"
+    aria-controls="login-reset-note"
+    (click)="showResetNote.set(!showResetNote())"
+  >
+    Forgot password?
+  </button>
+  <p class="vd-hint" id="login-reset-note" role="status" [hidden]="!showResetNote()">
+    Password reset isn't available yet. Ask an administrator of your organization for help.
+  </p>
 
   <button class="vd-button vd-button--primary" type="submit" [disabled]="submitting()">
     @if (submitting()) {
