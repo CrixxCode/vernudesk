@@ -1,0 +1,25 @@
+.email {
+  color: var(--vd-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--vd-text-muted);
+}
+
+.back {
+  justify-self: start;
+  font-weight: 500;
+}
+
+a.vd-button {
+  text-decoration: none;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--vd-space-2);
+  color: var(--vd-text-muted);
+}

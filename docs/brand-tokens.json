@@ -6,7 +6,7 @@
     "brand-soft": "#A99AFB",
     "brand-black": "#0C0D12",
     "brand-white": "#FFFFFF",
-    "font-sans": "\"Geist\", \"Inter\", system-ui, sans-serif",
+    "font-sans": "\"Geist Variable\", \"Geist\", \"Inter\", system-ui, sans-serif",
     "font-mono": "\"Geist Mono\", ui-monospace, monospace",
     "radius-button": "6px",
     "radius-card": "8px",

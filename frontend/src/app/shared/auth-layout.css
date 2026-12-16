@@ -1,0 +1,170 @@
+:host {
+  /* Decorative washes derived from the brand palette (graphic asset exception). */
+  --wash-1: color-mix(in oklab, var(--vd-brand-soft) 40%, var(--vd-bg));
+  --wash-2: color-mix(in oklab, var(--vd-brand) 55%, var(--vd-bg));
+  --panel-from: color-mix(in oklab, var(--vd-brand-soft) 14%, var(--vd-surface));
+  --panel-to: color-mix(in oklab, var(--vd-brand-soft) 42%, var(--vd-surface));
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --wash-1: color-mix(in oklab, var(--vd-brand-deep) 40%, var(--vd-brand-black));
+    --wash-2: color-mix(in oklab, var(--vd-brand) 45%, var(--vd-brand-black));
+    --panel-from: color-mix(in oklab, var(--vd-brand-deep) 34%, var(--vd-brand-black));
+    --panel-to: color-mix(in oklab, var(--vd-brand) 46%, var(--vd-brand-black));
+  }
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--vd-space-6);
+  background:
+    linear-gradient(118deg, transparent 58%, color-mix(in oklab, var(--vd-brand-soft) 35%, transparent) 58.3%, transparent 59%),
+    radial-gradient(120% 90% at 100% 0%, var(--wash-2), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, var(--wash-1), transparent 70%),
+    var(--vd-bg);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  width: min(1040px, 100%);
+  min-height: 600px;
+  border: 1px solid var(--vd-border);
+  border-radius: 16px;
+  background: var(--vd-surface);
+  box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--vd-brand-deep) 55%, transparent);
+  overflow: hidden;
+  animation: card-in var(--vd-duration-enter) var(--vd-ease-out) both;
+}
+
+.brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--vd-space-12) var(--vd-space-12) 0;
+  border-right: 1px solid var(--vd-border);
+  background: linear-gradient(165deg, var(--panel-from), var(--panel-to));
+  overflow: hidden;
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: auto -20% -34% -10%;
+  height: 62%;
+  border-radius: 50% 50% 0 0;
+  background: color-mix(in oklab, var(--vd-brand) 28%, transparent);
+  filter: blur(2px);
+  transform: rotate(-12deg);
+}
+
+.brand__logo {
+  display: block;
+  width: 176px;
+  height: auto;
+}
+
+.brand__headline {
+  margin-top: var(--vd-space-12);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.brand__accent {
+  color: var(--vd-accent);
+}
+
+.brand__lead {
+  margin-top: var(--vd-space-4);
+  max-width: 38ch;
+  color: var(--vd-text-muted);
+  font-size: 16px;
+}
+
+.brand__art {
+  position: relative;
+  z-index: 1;
+  width: 86%;
+  margin: auto 0 var(--vd-space-8) 2%;
+  padding-top: var(--vd-space-8);
+  animation: art-in calc(var(--vd-duration-enter) + 240ms) var(--vd-ease-out) 120ms both;
+}
+
+.task {
+  display: grid;
+  align-items: center;
+  padding: var(--vd-space-12);
+}
+
+.task__content {
+  width: min(100%, 340px);
+  margin: 0 auto;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes card-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes art-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .stage {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .brand {
+    padding: var(--vd-space-6);
+    border-right: 0;
+    border-bottom: 1px solid var(--vd-border);
+  }
+
+  .brand::after,
+  .brand__headline,
+  .brand__lead,
+  .brand__art {
+    display: none;
+  }
+
+  .task {
+    align-items: start;
+    padding: var(--vd-space-8) var(--vd-space-6);
+  }
+}

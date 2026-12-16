@@ -1,1 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global styles. Brand tokens are the only source of colors, type and spacing (BRAND_GUIDELINES.md). */
+@import '@fontsource-variable/geist';
+@import './styles/brand-tokens.css';
+@import './styles/base.css';
+@import './styles/controls.css';

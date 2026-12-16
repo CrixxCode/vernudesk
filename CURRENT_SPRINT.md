@@ -35,7 +35,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
 | `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | **Completado** (2026-12-16; `OrganizationAccess`) |
 | `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02 ✔, VD-S1-07 ✔ | **Completado** (2026-12-16; VD-037, ADR-0007) |
-| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 ✔ | Pendiente; **desbloqueada** (esqueleto Angular creado) |
+| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 ✔ | Implementada y verificada el 2026-12-16; pendiente de revisión del responsable y commit |
 | `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 | Pendiente; bloqueada por P-17; ubicación en este sprint por confirmar |
 
 ## 3. Actividades por área
@@ -63,7 +63,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 
 ### Frontend
 
-- VD-S1-09: login, selección de organización y aceptación de invitación sobre la aplicación Angular 22.3.0 existente.
+- ✔ VD-S1-09 (pendiente de commit): login, selección de organización y aceptación de invitación, con el diseño de [`docs/design/login_mockup.png`](docs/design/login_mockup.png) aplicado a todas las pantallas (tarjeta dividida con panel de marca; tema claro u oscuro según el sistema; una columna en móvil). Rutas `/login`, `/organizations`, `/o/:organizationId` (página provisional hasta el shell, VD-S1-10) e `/invitations/accept`. La sesión se recupera al arrancar (`/api/auth/csrf` y `/api/auth/me`) y vive solo en memoria; un `401` de la API con sesión abierta lleva al login con `returnUrl` (solo rutas internas). Fuente Geist mediante `@fontsource-variable/geist` (OFL). **Provisional:** textos de interfaz en inglés; sin «¿Olvidaste tu contraseña?» (no existe esa función); tras crear la cuenta desde una invitación se inicia sesión automáticamente.
 - VD-S1-10: shell con sidebar colapsable y navegación por rol; el panel IA solo como contenedor bajo demanda.
 - P-1 resuelto (ADR-0005): `HttpClient` con soporte XSRF (cookie `XSRF-TOKEN`, cabecera `X-XSRF-TOKEN`) y llamadas al mismo origen mediante el proxy de desarrollo; nada de tokens en `localStorage`. Los *guards* no sustituyen la autorización del backend.
 - La página de aceptación lee `organization` y `token` del fragmento del enlace (`INVITATIONS_ACCEPT_URL#organization=…&token=…`, VD-037) y usa `POST /api/invitations/preview` y `/accept`.
@@ -95,7 +95,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | P-17 — descripción de la alternativa D | VD-S1-10 | El diseño no está en el repositorio |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo técnico:** VD-S1-09 (antes de la UI, el responsable aportará *skills* e imágenes de referencia). VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-10 espera P-17.
+**Sin bloqueo técnico:** VD-S1-09, implementada (pendiente de commit). VD-S1-04 espera el mecanismo de alta (P-5); VD-S1-10 espera P-17.
 
 ## 5. Criterios de aceptación del sprint
 
@@ -114,7 +114,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - [ ] Reglas de negocio con pruebas unitarias; acceso multiempresa y permisos con pruebas negativas (usuarios y organizaciones ajenos).
 - [ ] Migraciones Flyway versionadas, probadas desde BD vacía; RLS probado con el rol de aplicación.
 - [ ] `ApplicationModules.verify()` pasa; ningún módulo usa `*.internal.*` de otro.
-- [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real.
+- [x] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real. *(VD-S1-09: 47 pruebas.)*
 - [ ] Contratos HTTP, errores y ADR documentados cuando cambian; sin secretos en el repositorio.
 
 ## 7. Registro y bloqueos
@@ -141,6 +141,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-16 | Verificación del trabajo sin commit de VD-S1-03. **VD-S1-07 en curso** con las pruebas escritas antes del código: `OrganizationAccessIntegrationTests` (12) a nivel HTTP sobre `GET /api/organizations/{id}` (`organization:read`) y `/members` (`members:read`): rol propio por organización, miembros solo de la organización pedida, `404` para organización ajena, inexistente (mismo `detail`), membresía desactivada, organización no activa y operador de plataforma; `403` para cliente sin `members:read`, permisos no trasladados entre organizaciones y rol de plataforma sin efecto; `401` sin sesión | `mvnw -q clean test` (JDK 25): PASÓ, 80 pruebas. `-Dtest=OrganizationAccessIntegrationTests`: FALLÓ como se esperaba, 6 de 12 (endpoints sin implementar); las 6 de `404`/`401` pasan solo porque la ruta no existe y aún no prueban nada | Implementar `OrganizationAccess` y los dos endpoints |
 | 2026-12-16 | Commit `33c1c07` de VD-S1-03. **VD-S1-07 completada**: `OrganizationAccess`, `OrganizationMember`, excepciones `404`/`403` como *problem details*, `DatabaseOrganizationAccess`, `AccountDirectory`, `OrganizationQueries` y `OrganizationController`; pruebas del contrato en `DatabaseOrganizationAccessIntegrationTests`. AGENTS.md, ADR-0006, plan de sprints y arranque local actualizados | Ver evidencias de VD-S1-07 | VD-S1-08 |
 | 2026-12-16 | Commit `f163494` de VD-S1-07. Decisiones del responsable sobre invitaciones (VD-037, ADR-0007: enlace devuelto una vez, token como credencial al aceptar, cuentas nuevas con riesgo anotado, reactivación). **VD-S1-08 completada**: `identity.AccountRegistration` (alta con contraseña, política provisional 12 caracteres a 72 bytes), `EmailAddresses` pública, `AccountDirectory.findIdByEmail`; en `organizations`, `InvitationTokens`, `OrganizationInvitations` (emitir, listar, revocar), `InvitationAcceptance` (vista previa y aceptación) y sus controladores; rutas públicas `POST /api/invitations/preview` y `/accept` con CSRF; excepción RLS documentada en AGENTS.md. README, arranque local, ADR-0004 y plan de sprints actualizados; criterios del sprint marcados con su evidencia | Ver evidencias de VD-S1-08 | VD-S1-09 (tras recibir *skills* e imágenes) |
+| 2026-12-16 | **VD-S1-09 implementada** (pendiente de commit) a partir de `docs/design/login_mockup.png` y las *skills* de diseño del responsable: `AuthService` (sesión en memoria, CSRF), *guards*, interceptor de sesión caducada, páginas de login, selección de organización, inicio provisional de organización y aceptación de invitación (registro, inicio de sesión, confirmación u otra cuenta); proxy `/api` de desarrollo; fuente Geist; 7 archivos de pruebas Vitest. Corregido durante la verificación: un segundo enlace abierto con la página ya cargada no se procesaba (solo cambiaba el fragmento) | Ver evidencias de VD-S1-09 | Descripción de la alternativa D (P-17) para VD-S1-10 |
 
 ### Evidencias de VD-S1-01
 
@@ -242,6 +243,17 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Concurrencia | — | NO EJECUTADO | El bloqueo `FOR UPDATE` de la fila no tiene prueba concurrente específica |
 | Arranque local real | Compose + backend `local` en el puerto 18080 con `admin@`/`agent@demo.vernudesk.test`; cuenta de prueba borrada y servicios detenidos después | PASÓ | `AGENT` invita `403`; `ADMIN` `201` con enlace `…/invitations/accept#organization=…&token=…`; listado sin token; vista previa y aceptación anónimas `200`; segunda aceptación `404`; la cuenta nueva inicia sesión y ve `demo` como `CUSTOMER`; cuatro rutas en `/v3/api-docs` |
 
+### Evidencias de VD-S1-09
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Build | `npm run build` (en `frontend/`) | PASÓ | Sin avisos; paquete inicial 347 kB (90 kB transferidos) |
+| Pruebas unitarias | `npm test -- --watch=false` | PASÓ | 47 pruebas en 7 archivos: `AuthService` (sin datos en `localStorage`/`sessionStorage`), `safeReturnUrl` (rechaza otros orígenes y `//`), `AfterSignIn`, `parseInvitationFragment`, política de contraseñas (72 bytes UTF-8), página de login (validación, `401`, sin conexión, `returnUrl`) y página de invitación (cuatro pasos, `404`, `400`, token fuera de la barra de direcciones, segundo enlace) |
+| Mutación | Procesar solo el primer fragmento | PASÓ | La prueba del segundo enlace falla con el error original y pasa con la corrección |
+| Recorrido real | Compose + backend `local` (8080) + `ng serve` con proxy; Chrome sin interfaz por CDP, 1440×900 y 390×844, claro y oscuro | PASÓ | Login erróneo y correcto; `AGENT` con una organización entra directamente en `/o/<demo>`; selector; cierre de sesión; enlace inválido; invitación a cuenta existente (paso de inicio de sesión); cuenta nueva: contraseña corta rechazada, alta, inicio de sesión y llegada a `/o/<demo>` como `CUSTOMER`; el fragmento desaparece de la URL |
+| Limpieza | SQL como dueño con contexto de la organización demo | PASÓ | Borradas la cuenta `s109-new@local.invalid` y las dos invitaciones de la prueba; servicios y PostgreSQL detenidos |
+| Auditoría de diseño | *skill* `web-design-guidelines` | NO EJECUTADO | Revisión manual de accesibilidad: etiquetas visibles, errores enlazados con `aria-describedby`, `role=alert`, foco visible, objetivos de 44 px y movimiento reducido |
+
 ## 8. Siguiente acción única
 
-**VD-S1-09 — UI Angular mínima de login, selección de organización y aceptación de invitación.** Antes de escribir código de interfaz, el responsable instalará las *skills* de frontend y compartirá imágenes de referencia; hay que esperarlas. La API necesaria ya existe: `/api/auth/*`, `GET /api/organizations` y `POST /api/invitations/preview` y `/accept` (el enlace lleva `organization` y `token` en el fragmento).
+**Revisar y hacer commit de VD-S1-09; después, VD-S1-10 (Application Shell).** El shell necesita la descripción de la alternativa D (P-17), que debe aportar el responsable antes de escribir código; sustituirá la página provisional `/o/:organizationId`. VD-S1-04 sigue esperando el mecanismo de alta (P-5).

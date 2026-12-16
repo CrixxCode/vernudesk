@@ -1,0 +1,166 @@
+@if (invalid()) {
+  <h1 class="vd-page-title">This invitation can't be used</h1>
+  <p class="vd-page-lead">
+    The link is incomplete, was already used, was revoked or has expired. Ask the person who invited you to send
+    a new invitation.
+  </p>
+  <a class="back" routerLink="/login">Go to sign in</a>
+} @else if (alreadyMemberOf(); as organizationId) {
+  <h1 class="vd-page-title">You're already a member</h1>
+  <p class="vd-page-lead">Your account already belongs to {{ preview()?.organizationName }}.</p>
+  <a class="vd-button vd-button--primary" [routerLink]="['/o', organizationId]">Open {{ preview()?.organizationName }}</a>
+} @else if (preview(); as invitation) {
+  <h1 class="vd-page-title">Join {{ invitation.organizationName }}</h1>
+  <p class="vd-page-lead">
+    You've been invited as <span class="vd-role">{{ roleLabel(invitation.role) }}</span>
+    with <strong class="email">{{ invitation.email }}</strong>.
+  </p>
+
+  @if (error(); as message) {
+    <div class="vd-alert" role="alert">
+      <vd-icon name="alert" [size]="18" />
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  @switch (step()) {
+    @case ('register') {
+      <form class="vd-form" [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+        <input type="email" class="vd-visually-hidden" autocomplete="username" [value]="invitation.email" readonly tabindex="-1" aria-hidden="true" />
+        <div class="vd-field" [attr.data-invalid]="fieldError('register', 'displayName')">
+          <span class="vd-field__icon"><vd-icon name="user" [size]="18" /></span>
+          <input
+            class="vd-field__input"
+            id="invitation-name"
+            formControlName="displayName"
+            autocomplete="name"
+            placeholder=" "
+            [attr.aria-invalid]="fieldError('register', 'displayName')"
+            [attr.aria-describedby]="fieldError('register', 'displayName') ? 'invitation-name-error' : null"
+          />
+          <label class="vd-field__label" for="invitation-name">Your name</label>
+        </div>
+        @if (fieldError('register', 'displayName')) {
+          <p class="vd-field-error" id="invitation-name-error">Enter the name other members will see.</p>
+        }
+
+        <div class="vd-field vd-field--with-action" [attr.data-invalid]="fieldError('register', 'password')">
+          <span class="vd-field__icon"><vd-icon name="lock" [size]="18" /></span>
+          <input
+            class="vd-field__input"
+            id="invitation-new-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            placeholder=" "
+            [attr.aria-invalid]="fieldError('register', 'password')"
+            aria-describedby="invitation-password-hint"
+          />
+          <label class="vd-field__label" for="invitation-new-password">Create a password</label>
+          <button
+            class="vd-field__action"
+            type="button"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="showPassword()"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <vd-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
+          </button>
+        </div>
+        <p
+          [class]="fieldError('register', 'password') ? 'vd-field-error' : 'vd-hint'"
+          id="invitation-password-hint"
+        >
+          @if (registerForm.controls.password.hasError('passwordTooLong')) {
+            That password is too long. Use a shorter one.
+          } @else {
+            Use at least {{ minPasswordLength }} characters.
+          }
+        </p>
+
+        <button class="vd-button vd-button--primary" type="submit" [disabled]="busy()">
+          @if (busy()) {
+            <span class="vd-spinner" aria-hidden="true"></span>
+            Creating your account…
+          } @else {
+            Create account and join
+          }
+        </button>
+      </form>
+    }
+
+    @case ('sign-in') {
+      <p class="note">An account already uses this email. Sign in to accept the invitation.</p>
+      <form class="vd-form" [formGroup]="signInForm" (ngSubmit)="signInAndAccept()" novalidate>
+        <input type="email" class="vd-visually-hidden" autocomplete="username" [value]="invitation.email" readonly tabindex="-1" aria-hidden="true" />
+        <div class="vd-field vd-field--with-action" [attr.data-invalid]="fieldError('sign-in', 'password')">
+          <span class="vd-field__icon"><vd-icon name="lock" [size]="18" /></span>
+          <input
+            class="vd-field__input"
+            id="invitation-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder=" "
+            [attr.aria-invalid]="fieldError('sign-in', 'password')"
+            [attr.aria-describedby]="fieldError('sign-in', 'password') ? 'invitation-password-error' : null"
+          />
+          <label class="vd-field__label" for="invitation-password">Password</label>
+          <button
+            class="vd-field__action"
+            type="button"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="showPassword()"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <vd-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
+          </button>
+        </div>
+        @if (fieldError('sign-in', 'password')) {
+          <p class="vd-field-error" id="invitation-password-error">Enter your password.</p>
+        }
+        <button class="vd-button vd-button--primary" type="submit" [disabled]="busy()">
+          @if (busy()) {
+            <span class="vd-spinner" aria-hidden="true"></span>
+            Joining…
+          } @else {
+            Sign in and join
+          }
+        </button>
+      </form>
+    }
+
+    @case ('confirm') {
+      <button class="vd-button vd-button--primary" type="button" [disabled]="busy()" (click)="confirm()">
+        @if (busy()) {
+          <span class="vd-spinner" aria-hidden="true"></span>
+          Joining…
+        } @else {
+          Join {{ invitation.organizationName }}
+        }
+      </button>
+      <vd-account-bar />
+    }
+
+    @case ('other-account') {
+      <div class="vd-alert" role="status">
+        <vd-icon name="alert" [size]="18" />
+        <span>
+          You're signed in as <strong>{{ auth.account()?.email }}</strong>. This invitation is for another
+          email address. Sign out to continue.
+        </span>
+      </div>
+      <button class="vd-button vd-button--primary" type="button" [disabled]="busy()" (click)="signOut()">
+        Sign out and continue
+      </button>
+    }
+  }
+} @else if (error(); as message) {
+  <h1 class="vd-page-title">Invitation</h1>
+  <div class="vd-alert" role="alert">
+    <vd-icon name="alert" [size]="18" />
+    <span>{{ message }}</span>
+  </div>
+} @else {
+  <p class="loading" role="status"><span class="vd-spinner" aria-hidden="true"></span> Checking your invitation…</p>
+}

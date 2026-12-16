@@ -44,7 +44,7 @@ Dos formas geométricas convergen en una V, metáfora de la solicitud y su resol
 Los tokens de tema son la fuente de implementación: `frontend/src/styles/brand-tokens.css`. `brand-tokens.json` contiene sus valores para referencia e intercambio. No usar colores hexadecimales directamente en componentes salvo activos gráficos o excepciones documentadas. Fondo de acción y acento de texto son roles diferentes; no sustituirlos entre sí. Bordes decorativos no equivalen a límites de controles. Ver `BRAND_CONTRAST.md` para los pares comprobados. No comunicar estado únicamente por color.
 
 ## Tipografía
-- Geist Sans (`Geist`): interfaz y comunicación; fallback Inter, system-ui, sans-serif.
+- Geist Sans (`Geist`): interfaz y comunicación; fallback Inter, system-ui, sans-serif. En el frontend se carga la versión variable con el paquete `@fontsource-variable/geist` (licencia OFL), de ahí el nombre `Geist Variable` en `--vd-font-sans`.
 - Geist Mono: IDs, código y datos técnicos; fallback ui-monospace, monospace.
 - Escala: Display 56/600, H1 32/600, H2 24/600, H3 18/600, body 14–16/400, label 13/500, caption 12/400. Usar interlineado de 1.5 para textos corridos.
 - Las fuentes no se incluyen; integrarlas desde su distribución oficial y revisar licencia. Mantener fallbacks hasta su integración.

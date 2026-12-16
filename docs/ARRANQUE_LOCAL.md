@@ -69,7 +69,7 @@ npm ci
 npm start
 ```
 
-`npm ci` instala las dependencias según `package-lock.json`; en arranques posteriores puedes omitirlo si no cambiaron las dependencias. Deja la terminal abierta y visita `http://localhost:4200/`.
+`npm ci` instala las dependencias según `package-lock.json` (incluida la fuente Geist); en arranques posteriores puedes omitirlo si no cambiaron las dependencias. Deja la terminal abierta y visita `http://localhost:4200/`. El servidor de desarrollo reenvía `/api` al backend en `http://localhost:8080` (`frontend/proxy.conf.json`), así que arranca primero el backend. Inicia sesión con una cuenta de demostración, por ejemplo `agent@demo.vernudesk.test`; para probar una invitación, abre en el navegador el `acceptUrl` que devuelve la API.
 
 ## Detener los servicios
 
@@ -79,4 +79,4 @@ Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener Postgr
 docker compose stop
 ```
 
-La aplicación Angular aún es un esqueleto y no consume la API; el backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), y los de organizaciones e invitaciones; las cuentas nuevas se crean aceptando una invitación (VD-S1-08) y, para empezar, se usan los datos de demostración de la sección 2. Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.
+La aplicación Angular ofrece login, selección de organización y aceptación de invitaciones (VD-S1-09); el shell llegará con VD-S1-10. El backend expone la salud técnica y los endpoints de autenticación (`/api/auth/*`, ADR-0005), y los de organizaciones e invitaciones; las cuentas nuevas se crean aceptando una invitación (VD-S1-08) y, para empezar, se usan los datos de demostración de la sección 2. Con el perfil `local` la cookie de sesión no es `Secure`, porque se usa HTTP. La interfaz de identidad corresponde al Sprint 1.

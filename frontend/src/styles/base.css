@@ -1,0 +1,69 @@
+/* Base element styles and motion curves shared by every screen. */
+:root {
+  font-family: var(--vd-font-sans);
+  font-size: var(--vd-font-body);
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  /* Strong ease-out for entrances and feedback; never ease-in for UI. */
+  --vd-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --vd-duration-enter: 480ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vd-duration-enter: 160ms;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--vd-bg);
+  color: var(--vd-text);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--vd-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vd-focus);
+  outline-offset: 3px;
+}
+
+.vd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

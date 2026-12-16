@@ -23,7 +23,7 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 | Capa | Tecnología | Estado |
 |---|---|---|
 | Backend | Java 25 LTS, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
-| Frontend | Angular 22.3.0 + TypeScript | Implementado (esqueleto) |
+| Frontend | Angular 22.3.0 + TypeScript | Implementado: login, selección de organización y aceptación de invitación (VD-S1-09); sin shell |
 | Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, RLS y UUID v7; usuarios, organizaciones, membresías e invitaciones | Implementado (esquema y entidades JPA) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Seguridad | Spring Security: sesión con cookie y CSRF (ADR-0005); RBAC | Autenticación implementada; RBAC pendiente |
@@ -136,7 +136,7 @@ npm run build
 npm test -- --watch=false
 ```
 
-La aplicación todavía no consume la API. El proxy de desarrollo y el soporte XSRF de `HttpClient` se configurarán con la interfaz de login (VD-S1-09), siguiendo la sesión con cookie y CSRF de ADR-0005.
+`npm start` sirve la aplicación con un proxy de desarrollo (`frontend/proxy.conf.json`) que envía `/api` a `http://localhost:8080`, así que el backend debe estar en marcha en ese puerto. Las llamadas son del mismo origen y `HttpClient` copia la cookie `XSRF-TOKEN` en la cabecera `X-XSRF-TOKEN` (ADR-0005); la sesión no se guarda en el navegador. Pantallas disponibles (VD-S1-09): `/login`, `/organizations`, `/o/{organizationId}` (provisional hasta el shell) e `/invitations/accept`, que abre el enlace de una invitación. Para entrar, usa las cuentas de demostración del arranque local.
 
 ## Documentación
 

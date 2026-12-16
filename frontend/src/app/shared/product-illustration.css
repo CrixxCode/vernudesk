@@ -1,0 +1,151 @@
+:host {
+  --ink: color-mix(in oklab, var(--vd-text) 16%, transparent);
+  --paper: var(--vd-surface);
+  display: block;
+  perspective: 1400px;
+}
+
+.device {
+  display: grid;
+  grid-template-columns: 34px 1fr 30%;
+  gap: 10px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0 10px 0 0;
+  border: 1px solid color-mix(in oklab, var(--vd-brand) 18%, var(--vd-border));
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    0 30px 60px -20px color-mix(in oklab, var(--vd-brand-deep) 45%, transparent),
+    0 0 0 6px color-mix(in oklab, var(--vd-brand-black) 85%, transparent);
+  overflow: hidden;
+  transform: rotateX(16deg) rotateY(-18deg) rotateZ(-5deg);
+  transform-origin: left center;
+}
+
+.rail {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 9px;
+  padding-top: 12px;
+  background: var(--vd-brand-black);
+}
+
+.rail__mark {
+  margin-bottom: 6px;
+}
+
+.rail__item {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--vd-brand-white) 22%, transparent);
+}
+
+.rail__item--active {
+  background: var(--vd-brand-soft);
+}
+
+.board {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.board__bar,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board__bar {
+  margin-bottom: 4px;
+}
+
+.line {
+  height: 5px;
+  width: 60%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.line--title {
+  width: 34%;
+  height: 7px;
+  margin-right: auto;
+}
+
+.line--short {
+  width: 18%;
+  margin-left: auto;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.ring {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.chip {
+  flex: none;
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.chip--brand {
+  background: var(--vd-brand);
+}
+
+.chip[data-tone='info'] {
+  background: color-mix(in oklab, var(--vd-info) 55%, transparent);
+}
+
+.chip[data-tone='warning'] {
+  background: color-mix(in oklab, var(--vd-warning) 55%, transparent);
+}
+
+.chip[data-tone='success'] {
+  background: color-mix(in oklab, var(--vd-success) 55%, transparent);
+}
+
+.assistant {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  margin: 26px 0 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--vd-accent-subtle);
+}
+
+.assistant__spark {
+  color: var(--vd-accent);
+  margin-bottom: 2px;
+}
+
+.assistant .line {
+  width: 85%;
+}
+
+.assistant__answer {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--paper);
+}

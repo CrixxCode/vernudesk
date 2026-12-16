@@ -1,0 +1,47 @@
+@let list = organizations();
+
+@if (list && list.length === 0) {
+  <h1 class="vd-page-title">No organizations yet</h1>
+  <p class="vd-page-lead">
+    Your account isn't part of any organization. Ask an administrator of your organization to send you an
+    invitation, then open the link they share with you.
+  </p>
+} @else {
+  <h1 class="vd-page-title">Choose an organization</h1>
+  <p class="vd-page-lead">Your role can be different in each one.</p>
+}
+
+@if (notice(); as message) {
+  <div class="vd-alert" role="status">
+    <vd-icon name="alert" [size]="18" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+@if (error(); as message) {
+  <div class="vd-alert" role="alert">
+    <vd-icon name="alert" [size]="18" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+@if (list === null && !error()) {
+  <p class="loading" role="status"><span class="vd-spinner" aria-hidden="true"></span> Loading your organizations…</p>
+}
+
+@if (list && list.length > 0) {
+  <ul class="organizations" aria-label="Your organizations">
+    @for (organization of list; track organization.id) {
+      <li>
+        <a class="organization" [routerLink]="['/o', organization.id]">
+          <span class="organization__mark"><vd-icon name="building" [size]="18" /></span>
+          <span class="organization__name">{{ organization.name }}</span>
+          <span class="vd-role">{{ roleLabel(organization.role) }}</span>
+          <span class="organization__go"><vd-icon name="chevron-right" [size]="18" /></span>
+        </a>
+      </li>
+    }
+  </ul>
+}
+
+<vd-account-bar />

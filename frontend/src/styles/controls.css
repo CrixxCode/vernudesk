@@ -1,0 +1,222 @@
+/*
+ * Form controls shared by the sign-in, organization and invitation screens.
+ *
+ * Fields follow the reference mockup (icon and text inside the field), but the text is a real
+ * <label> that floats above the value instead of a placeholder, so it stays visible while typing.
+ */
+.vd-form {
+  display: grid;
+  gap: var(--vd-space-4);
+}
+
+.vd-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border: 1px solid var(--vd-border-control);
+  border-radius: var(--vd-radius-card);
+  background: var(--vd-surface);
+  transition: border-color var(--vd-duration-normal) ease, box-shadow var(--vd-duration-normal) ease;
+}
+
+.vd-field:focus-within {
+  border-color: var(--vd-focus);
+  box-shadow: 0 0 0 3px var(--vd-accent-subtle);
+}
+
+.vd-field[data-invalid='true'] {
+  border-color: var(--vd-danger);
+}
+
+.vd-field__icon {
+  position: absolute;
+  left: 14px;
+  color: var(--vd-text-muted);
+  pointer-events: none;
+}
+
+.vd-field__input {
+  width: 100%;
+  min-height: 50px;
+  padding: 20px 14px 6px 44px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  outline: none;
+}
+
+.vd-field__input[readonly] {
+  color: var(--vd-text-muted);
+}
+
+.vd-field__label {
+  position: absolute;
+  left: 44px;
+  top: 50%;
+  color: var(--vd-text-muted);
+  transform: translateY(-50%);
+  transform-origin: left center;
+  transition: transform var(--vd-duration-normal) var(--vd-ease-out);
+  pointer-events: none;
+}
+
+.vd-field__input:focus + .vd-field__label,
+.vd-field__input:not(:placeholder-shown) + .vd-field__label,
+.vd-field__input:-webkit-autofill + .vd-field__label {
+  transform: translateY(-105%) scale(0.8);
+}
+
+.vd-field--with-action .vd-field__input {
+  padding-right: 52px;
+}
+
+.vd-field__action {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--vd-radius-button);
+  background: transparent;
+  color: var(--vd-text-muted);
+  cursor: pointer;
+}
+
+.vd-field__action:hover {
+  color: var(--vd-text);
+}
+
+.vd-field-error {
+  margin-top: calc(var(--vd-space-1) * -1);
+  color: var(--vd-danger);
+  font-size: var(--vd-font-label);
+}
+
+.vd-hint {
+  margin-top: calc(var(--vd-space-1) * -1);
+  color: var(--vd-text-muted);
+  font-size: var(--vd-font-label);
+}
+
+.vd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vd-space-2);
+  min-height: 48px;
+  padding: 0 var(--vd-space-5);
+  border: 1px solid transparent;
+  border-radius: var(--vd-radius-button);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--vd-duration-fast) ease, transform 160ms var(--vd-ease-out);
+}
+
+.vd-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.vd-button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.vd-button--primary {
+  width: 100%;
+  background: var(--vd-action);
+  color: var(--vd-on-action);
+}
+
+.vd-button--primary:hover:not(:disabled) {
+  background: var(--vd-action-hover);
+}
+
+.vd-button--quiet {
+  min-height: 44px;
+  padding: 0 var(--vd-space-3);
+  background: transparent;
+  color: var(--vd-text-muted);
+}
+
+.vd-button--quiet:hover {
+  color: var(--vd-text);
+}
+
+.vd-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: vd-spin 600ms linear infinite;
+}
+
+@keyframes vd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vd-alert {
+  display: flex;
+  gap: var(--vd-space-2);
+  padding: var(--vd-space-3) var(--vd-space-4);
+  border: 1px solid color-mix(in oklab, var(--vd-danger) 40%, transparent);
+  border-radius: var(--vd-radius-card);
+  background: color-mix(in oklab, var(--vd-danger) 8%, var(--vd-surface));
+  color: var(--vd-text);
+}
+
+.vd-alert > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--vd-danger);
+}
+
+.vd-role {
+  display: inline-flex;
+  padding: 2px var(--vd-space-2);
+  border-radius: 999px;
+  background: var(--vd-accent-subtle);
+  color: var(--vd-accent-on-subtle);
+  font-size: var(--vd-font-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.vd-page-title {
+  font-size: var(--vd-font-h1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.vd-page-lead {
+  color: var(--vd-text-muted);
+  max-width: 44ch;
+}
+
+/* Content of one screen inside a frame. Switching screens fades the content only. */
+.vd-task {
+  display: grid;
+  gap: var(--vd-space-5);
+  animation: vd-task-in 220ms var(--vd-ease-out) both;
+}
+
+@keyframes vd-task-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes vd-task-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
