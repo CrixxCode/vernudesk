@@ -60,7 +60,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-027 | UUID v7 para las entidades principales | CONFIRMADA |
 | VD-028 | Procesamiento asíncrono y notificaciones con persistencia, reintentos e idempotencia | CONFIRMADA |
 | VD-029 | Trazabilidad y auditoría de las acciones relevantes | CONFIRMADA |
-| VD-030 | Diseño de base de datos v1.0 (`docs/database/`) como referencia del modelo de datos | CONFIRMADA como referencia; alcance MVP PENDIENTE |
+| VD-030 | Diseño de base de datos v1.0 (`docs/database/`) como referencia del modelo de datos | CONFIRMADA como referencia; alcance MVP resuelto por VD-039 |
 | VD-031 | Application Shell: alternativa D, sidebar colapsable, experiencia por rol y panel IA bajo demanda | CONFIRMADA |
 | VD-032 | Spring Data JPA / Hibernate para la persistencia; Flyway mantiene el esquema | CONFIRMADA |
 | VD-033 | Autenticación web con sesión de servidor, cookie y CSRF (resuelve P-1) | CONFIRMADA |
@@ -69,6 +69,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-036 | Catálogo RBAC en el esquema `organizations` y matriz de permisos v1 (resuelve P-12 y P-13) | CONFIRMADA |
 | VD-037 | Flujo de invitaciones: enlace devuelto una vez, aceptación con el token como credencial, cuentas nuevas y reactivación | CONFIRMADA (entrega y verificación de correo provisionales hasta P-3) |
 | VD-038 | Alta de organizaciones mediante una API interna del operador de plataforma, sin pantalla (resuelve P-5) | CONFIRMADA |
+| VD-039 | El MVP vigente (VD-003, VD-012, VD-015) fija el alcance; el diseño de datos v1.0 queda como evolución posterior (resuelve P-11) | CONFIRMADA |
 
 ---
 
@@ -285,6 +286,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Reglas:** asignación manual a agentes de la misma organización; comentarios `PUBLIC`/`INTERNAL`; descargas autorizadas; clientes solo gestionan sus propias solicitudes. La máquina exacta de transiciones y acciones permitidas se define en el Hito 2.
 
 **Conflicto abierto (09-12-2026):** el diseño de datos v1.0 ([`database/modules/TICKETS.md`](./database/modules/TICKETS.md)) propone prioridad `URGENT`, tipos de ticket, asignación obligatoria a equipo, categorías/subcategorías, etiquetas, relaciones/duplicados y estados en catálogo. Hasta que el responsable lo confirme (pendiente P-11 de la sección 9), **VD-012 sigue siendo el alcance vigente del MVP**.
+
+**Resuelto (18-12-2026, VD-039):** VD-012 es el alcance del Sprint 2; las propuestas del diseño v1.0 quedan como evolución posterior.
 
 ### VD-013 — Alcance del correo
 
@@ -593,6 +596,21 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** sin listado de organizaciones ni pantalla de operador hasta que una historia los necesite; las acciones del operador deberán auditarse cuando exista el módulo `audit` (P-16).
 
+### VD-039 — Alcance del MVP frente al diseño de datos v1.0 (P-11)
+
+**Estado:** CONFIRMADA (el responsable aprobó la recomendación el 18-12-2026). Resuelve P-11.
+
+**Contexto:** el diseño de datos v1.0 (VD-030) describe una visión más amplia que el MVP confirmado: equipos de soporte, clientes y empresas externas, tipos, categorías y etiquetas de ticket, prioridad `URGENT`, visibilidad por equipo, códigos legibles por organización, relaciones entre tickets, transferencia de propiedad, *feature flags*, conversaciones persistentes del asistente y gobierno de datos. Hacía falta decidir cuál rige antes del Sprint 2.
+
+**Decisión:**
+- **Rige el MVP vigente:** VD-003 (alcance funcional), VD-012 (tickets: `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`; `LOW`, `MEDIUM`, `HIGH`; `Ticket`, `TicketComment`, `TicketAttachment`; asignación manual a agentes de la misma organización; comentarios `PUBLIC`/`INTERNAL`) y VD-015.
+- **El diseño v1.0 queda como evolución posterior:** sigue siendo la referencia de nombres, convenciones y estructura (VD-030), pero sus entidades y opciones adicionales no se implementan sin una aprobación explícita, pieza a pieza.
+- Cada historia sigue creando solo las tablas que necesita.
+
+**Justificación:** el MVP vigente ya está planificado en historias y es más pequeño; las ampliaciones del v1.0 (tipos, categorías, equipos, `URGENT`…) pueden añadirse después con migraciones nuevas sin rehacer lo construido.
+
+**Consecuencias:** el Sprint 2 se planifica con VD-012. Si más adelante se quiere una pieza del v1.0, se registra una decisión nueva y se añade a la historia que la necesite.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -643,7 +661,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-09 |
 | P-9 | **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad. | Sprint 6 |
 | P-10 | **Registro de marca:** investigación final de VernuDesk/VERNU y similares antes de uso público comercial. | Uso comercial |
-| P-11 | **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
+| P-11 | **RESUELTO (VD-039)** el 18-12-2026: rige el MVP vigente; el diseño v1.0 queda como evolución posterior. **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
 | P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. **RESUELTO (VD-036):** esquema `organizations`, módulo `organizations` ([ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). | VD-S1-03 |
 | P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. **RESUELTO (VD-036):** matriz v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md), sembrada por `V5__rbac_catalog.sql`. | VD-S1-07, VD-S1-03 |
 | P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |

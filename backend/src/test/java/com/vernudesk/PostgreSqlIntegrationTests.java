@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4", "5"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5", "6"), versions);
 		}
 	}
 
@@ -64,29 +64,29 @@ class PostgreSqlIntegrationTests {
 	}
 
 	@Test
-	void sprintOneSchemasBelongToOwnerRole() {
+	void domainSchemasBelongToOwnerRole() {
 		var owners = jdbcTemplate.queryForList(
-				"SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('identity', 'organizations')",
+				"SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('identity', 'organizations', 'tickets')",
 				String.class);
 
-		assertEquals(List.of(TestDatabase.OWNER_USER, TestDatabase.OWNER_USER), owners);
+		assertEquals(List.of(TestDatabase.OWNER_USER, TestDatabase.OWNER_USER, TestDatabase.OWNER_USER), owners);
 	}
 
 	@Test
-	void sprintOneTablesBelongToOwnerAndCannotBeTruncatedByApplicationRole() {
+	void domainTablesBelongToOwnerAndCannotBeTruncatedByApplicationRole() {
 		var tables = jdbcTemplate.queryForList("""
 				SELECT format('%I.%I', schemaname, tablename) FROM pg_tables
-				WHERE schemaname IN ('identity', 'organizations') AND tableowner = ?""", String.class,
+				WHERE schemaname IN ('identity', 'organizations', 'tickets') AND tableowner = ?""", String.class,
 				TestDatabase.OWNER_USER);
 		var foreignOwned = jdbcTemplate.queryForObject("""
 				SELECT count(*) FROM pg_tables
-				WHERE schemaname IN ('identity', 'organizations') AND tableowner <> ?""", Integer.class,
+				WHERE schemaname IN ('identity', 'organizations', 'tickets') AND tableowner <> ?""", Integer.class,
 				TestDatabase.OWNER_USER);
 
 		assertTrue(tables.containsAll(List.of("identity.users", "organizations.organizations",
 				"organizations.organization_memberships", "organizations.organization_invitations",
 				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
-				"organizations.platform_user_roles")), tables.toString());
+				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments")), tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
 			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),
@@ -99,11 +99,12 @@ class PostgreSqlIntegrationTests {
 	 * application role (see RbacCatalogIntegrationTests), so it is the only exception.
 	 */
 	@Test
-	void everyOrganizationsTableEnforcesRowLevelSecurity() {
+	void everyTenantTableEnforcesRowLevelSecurity() {
 		var unprotected = jdbcTemplate.queryForList("""
-				SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-				WHERE n.nspname = 'organizations' AND c.relkind = 'r'
-				  AND c.relname NOT IN ('roles', 'permissions', 'role_permissions', 'platform_user_roles')
+				SELECT format('%I.%I', n.nspname, c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+				WHERE n.nspname IN ('organizations', 'tickets') AND c.relkind = 'r'
+				  AND NOT (n.nspname = 'organizations'
+				           AND c.relname IN ('roles', 'permissions', 'role_permissions', 'platform_user_roles'))
 				  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)""", String.class);
 
 		assertEquals(List.of(), unprotected);
@@ -111,7 +112,7 @@ class PostgreSqlIntegrationTests {
 
 	@Test
 	void applicationRoleCannotCreateObjects() {
-		for (var schema : List.of("identity", "organizations", "public")) {
+		for (var schema : List.of("identity", "organizations", "tickets", "public")) {
 			var error = assertThrows(DataAccessException.class,
 					() -> jdbcTemplate.execute("CREATE TABLE " + schema + ".forbidden (id integer)"));
 			var cause = error.getMostSpecificCause().getMessage();

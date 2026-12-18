@@ -3,7 +3,7 @@
 > **Versión:** 0.3  
 > **Fecha de referencia:** 9 de diciembre de 2026  
 > **Estado:** **propuesto**, pendiente de ajustar a la duración real de las vacaciones y a la capacidad disponible  
-> **Estado de implementación:** Sprint 0 completado el 2026-12-01; **Sprint 1 activo, EN CURSO** (VD-S1-01 completada el 2026-12-09). Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
+> **Estado de implementación:** Sprint 0 completado el 2026-12-01; Sprint 1 completado el 2026-12-18; **Sprint 2 activo, EN CURSO**. Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md), [`SPRINT_1_CIERRE.md`](./SPRINT_1_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 > **Nombre comercial:** VernuDesk es **provisional**; no se presupone disponibilidad de marca  
 > **Ubicación:** `docs/VERNUDESK_SPRINTS.md` (equivale a `SPRINTS.md`); rutas como `docs/adr/` son relativas a la raíz del repositorio.  
 > **Cambio de stack:** Angular + TypeScript reemplaza React como frontend. No cambia la duración ni el alcance aprobado de los sprints.
@@ -166,29 +166,31 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Criterios de aceptación**
 
-- [ ] Una misma cuenta es `AGENT` en Organización A y `CUSTOMER` en Organización B.
-- [ ] La cuenta no accede a Organización C, a la que no pertenece.
-- [ ] La invitación válida crea membresía; la expirada o usada se rechaza.
-- [ ] Desactivar membresía retira acceso sin borrar la cuenta global.
-- [ ] Se verifica protección CSRF si se eligen cookies de sesión.
-- [ ] Una organización no puede tener dos propietarios activos.
-- [ ] Con el rol de aplicación, RLS impide leer o escribir filas de otra organización y no devuelve filas sin contexto de organización.
-- [ ] Un rol de plataforma no concede acceso a datos privados de ninguna organización.
+- [x] Una misma cuenta es `AGENT` en Organización A y `CUSTOMER` en Organización B.
+- [x] La cuenta no accede a Organización C, a la que no pertenece.
+- [x] La invitación válida crea membresía; la expirada o usada se rechaza.
+- [x] Desactivar membresía retira acceso sin borrar la cuenta global.
+- [x] Se verifica protección CSRF si se eligen cookies de sesión.
+- [x] Una organización no puede tener dos propietarios activos.
+- [x] Con el rol de aplicación, RLS impide leer o escribir filas de otra organización y no devuelve filas sin contexto de organización.
+- [x] Un rol de plataforma no concede acceso a datos privados de ninguna organización.
 
 **Demo:** iniciar sesión, cambiar organización activa y evidenciar respuesta denegada al consultar una empresa ajena; ejecutar la prueba de RLS.  
 **Riesgo a vigilar:** confundir identidad global con permisos globales; probar RLS como superusuario; ampliar el sprint con el catálogo completo de tablas.  
 **Entregables:** fundación de BD con RLS, identidad, membresías, catálogo RBAC, invitaciones, contexto de organización y pruebas de aislamiento.
+
+**Cerrado el 2026-12-18:** objetivo logrado; cierre y evidencias en [`SPRINT_1_CIERRE.md`](./SPRINT_1_CIERRE.md).
 
 ### Sprint 2 — Gestión completa de tickets en el portal
 
 **Objetivo:** ejecutar el flujo principal de soporte: cliente solicita, agente atiende y resuelve.
 
 **Áreas:** [BD] 01 · [BE] 01–05, 07 · [FE] 06 · [INFRA] 05 (storage) · [DOC] ADR de storage.  
-**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 propone prioridad `URGENT`, tipos, equipos, categorías, etiquetas, relaciones y códigos legibles por organización. Hasta su confirmación rige el alcance de VD-012 descrito abajo. Las nuevas tablas usan esquema `tickets`, RLS y UUID v7 (VD-025 a VD-027); los adjuntos dependen del módulo `storage` (VD-024).
+**Alcance (VD-039, P-11 resuelto el 2026-12-18):** rige VD-012, descrito abajo. Las propuestas del diseño de datos v1.0 (prioridad `URGENT`, tipos, equipos, categorías, etiquetas, relaciones y códigos legibles por organización) quedan como evolución posterior, cada una con aprobación expresa. Las nuevas tablas usan esquema `tickets`, RLS y UUID v7 (VD-025 a VD-027); los adjuntos dependen del módulo `storage` (VD-024).
 
 **Historias y tareas**
 
-- [ ] **VD-S2-01 (P0):** modelar `Ticket`, `TicketComment`, `TicketAttachment` y sus relaciones acotadas a `organization_id`.
+- [x] **VD-S2-01 (P0):** modelar `Ticket`, `TicketComment`, `TicketAttachment` y sus relaciones acotadas a `organization_id`. *(Ajuste del 2026-12-18: `TicketAttachment` se modela en VD-S2-05 junto con el ADR de almacenamiento, porque sus columnas dependen de P-4.)* *(Completada el 2026-12-18: `V6__tickets.sql`, entidades `Ticket` y `TicketComment`, pruebas de RLS y de claves compuestas.)*
 - [ ] **VD-S2-02 (P0):** crear/listar/ver tickets por API, con `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` y prioridad `LOW`, `MEDIUM`, `HIGH`.
 - [ ] **VD-S2-03 (P0):** asignación manual a agentes de la misma organización y transiciones de estado autorizadas.
 - [ ] **VD-S2-04 (P0):** comentarios `PUBLIC` e `INTERNAL`, filtrados según rol y acceso al ticket.
@@ -405,4 +407,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** con `VD-S1-04`, `VD-S1-09` y `VD-S1-10` completadas (2026-12-18), verificar los criterios de aceptación del Sprint 1 y registrar su cierre. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** Sprint 1 cerrado el 2026-12-18. Empezar el Sprint 2 por `VD-S2-01` (modelo de tickets y comentarios con RLS) con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.

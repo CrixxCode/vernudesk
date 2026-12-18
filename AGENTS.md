@@ -2,7 +2,7 @@
 
 > **Propósito:** instrucciones permanentes para cualquier agente de programación que trabaje en este repositorio.  
 > **Proyecto:** VernuDesk (nombre provisional; no implica disponibilidad comercial).  
-> **Última revisión:** 2026-12-18 · Sprint 0 completado; Sprint 1 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
+> **Última revisión:** 2026-12-18 · Sprints 0 y 1 completados; Sprint 2 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
 
 ## 1. Lecturas obligatorias y prioridades
 
@@ -10,7 +10,7 @@ Antes de modificar código (rutas relativas a la raíz `vernudesk/`):
 
 1. [`CURRENT_SPRINT.md`](CURRENT_SPRINT.md): sprint activo, historia siguiente, bloqueos.
 2. [`docs/VERNUDESK_CONTEXT.md`](docs/VERNUDESK_CONTEXT.md): producto, usuarios, alcance y estado real.
-3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-038) y pendientes (P-1…P-17).
+3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-039) y pendientes (P-1…P-17).
 4. [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md): historia y criterios de aceptación aplicables.
 5. ADR en [`docs/adr/`](docs/adr/) y, si la tarea toca persistencia, el diseño de datos en [`docs/database/`](docs/database/README.md).
 
@@ -33,7 +33,7 @@ VernuDesk es un **SaaS B2B multitenant de Helpdesk**, principalmente proyecto de
 - Asistentes RAG para agentes y clientes, con fuentes y recuperación limitada por acceso.
 - Dashboard elemental sobre solicitudes; auditoría de acciones relevantes.
 
-**Alcance en conflicto:** [`docs/database/`](docs/database/README.md) describe una visión más amplia (equipos, empresas externas, tipos/categorías de ticket, prioridad `URGENT`, visibilidad por equipo, gobierno de datos, etc.). **No la implementes** hasta que el responsable resuelva el pendiente P-11; mientras tanto rigen VD-003, VD-012 y VD-015.
+**Alcance del diseño de datos:** [`docs/database/`](docs/database/README.md) describe una visión más amplia (equipos, empresas externas, tipos/categorías de ticket, prioridad `URGENT`, visibilidad por equipo, gobierno de datos, etc.). Por VD-039 (P-11 resuelto) rigen VD-003, VD-012 y VD-015: **no implementes** piezas del diseño v1.0 sin una aprobación explícita del responsable para cada una.
 
 **Fuera del MVP salvo aprobación expresa:** microservicios, Kubernetes, Kafka, RabbitMQ, correo bidireccional/hilos, WhatsApp, SLA configurables, roles personalizados, facturación, agentes IA que actúan sobre tickets, automatizaciones complejas o nuevos canales.
 
@@ -45,9 +45,9 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 |---|---|---|
 | Backend | Java 25 LTS (VD-034) + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
-| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y los contratos públicos `CurrentAccount`, `AccountDirectory`, `AccountRegistration` y `EmailAddresses`; `organizations` con entidades, el contrato de autorización `OrganizationAccess`, `GET /api/organizations[/{id}[/members]]` e invitaciones (`/api/organizations/{id}/invitations`, `/api/invitations/preview` y `/accept`), y el alta de organizaciones por el operador (`/api/platform/organizations`, ADR-0008); el resto vacíos); los tres últimos sin crear |
+| Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y los contratos públicos `CurrentAccount`, `AccountDirectory`, `AccountRegistration` y `EmailAddresses`; `organizations` con entidades, el contrato de autorización `OrganizationAccess`, `GET /api/organizations[/{id}[/members]]` e invitaciones (`/api/organizations/{id}/invitations`, `/api/invitations/preview` y `/accept`), y el alta de organizaciones por el operador (`/api/platform/organizations`, ADR-0008); `tickets` con las entidades `Ticket` y `TicketComment` y sus repositorios, sin API todavía; el resto vacíos); los tres últimos sin crear |
 | Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Login, selección de organización y aceptación de invitación (VD-S1-09); Application Shell en `/o/:organizationId` con Home, Members e Invitations (VD-S1-10); proxy `/api` en `proxy.conf.json` |
-| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); catálogo RBAC y matriz de permisos v1 (`V5`, ADR-0006); sin pgvector |
+| Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); catálogo RBAC y matriz de permisos v1 (`V5`, ADR-0006); esquema `tickets` con tickets y comentarios bajo RLS (`V6`); sin pgvector |
 | Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
 | Autenticación | Sesión de servidor con cookie y CSRF (VD-033, ADR-0005) | Implementado: `/api/auth/csrf`, `/login`, `/me`, `/logout` en `identity.internal` |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
@@ -55,7 +55,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | No implementado |
 | IA | Spring AI dentro del backend; sin backend Python | No implementado |
 
-**Pendientes que no debes decidir por tu cuenta:** alcance MVP del diseño de datos (P-11), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
+**Pendientes que no debes decidir por tu cuenta:** ampliaciones sobre el MVP con piezas del diseño de datos v1.0 (VD-039), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 
 ### Organización del repositorio
 
@@ -104,7 +104,7 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 
 ## 7. Migraciones de base de datos
 
-- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V6__descripcion.sql`** (existen `V1` a `V5`); no usar `V001__…` (choca con `V1__bootstrap.sql`).
+- Flyway con SQL en `backend/src/main/resources/db/migration/`. Las nuevas migraciones continúan desde **`V7__descripcion.sql`** (existen `V1` a `V6`); no usar `V001__…` (choca con `V1__bootstrap.sql`).
 - Migraciones inmutables una vez aplicadas en entornos compartidos; corregir con una migración nueva.
 - Seeds de catálogos estables (roles, permisos) mediante migraciones versionadas e idempotentes.
 - Nunca `ddl-auto=update`; Hibernate como mucho valida el esquema.
@@ -192,8 +192,8 @@ Si solo estás diseñando, separa expresamente **propuesta** de **implementació
 | Sprint | Contenido | Estado |
 |---|---|---|
 | 0 | Proyecto Spring, modularidad, PostgreSQL, Flyway, tests, arranque | Completado (2026-12-01) |
-| 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | En curso |
-| 2 | Tickets, comentarios, asignación y adjuntos | Planificado |
+| 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | Completado (2026-12-18) |
+| 2 | Tickets, comentarios, asignación y adjuntos | En curso |
 | 3 | Artículos, PDF, permisos e indexación | Planificado |
 | 4 | RAG de agentes/clientes y fuentes | Planificado |
 | 5 | Entrada de email, notificaciones y dashboard mínimo | Planificado |
