@@ -32,9 +32,8 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--vd-space-4);
-  max-width: 760px;
   margin: 0 0 var(--vd-space-8);
   padding: 0;
   list-style: none;
@@ -121,10 +120,6 @@
 .card__text {
   color: var(--vd-text-muted);
   font-size: var(--vd-font-label);
-}
-
-.upcoming {
-  max-width: 760px;
 }
 
 .upcoming__list {

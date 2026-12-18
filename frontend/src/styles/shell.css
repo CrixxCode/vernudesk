@@ -686,8 +686,10 @@
 }
 
 /* ---- Pages inside the canvas ---- */
+/* Centred in the canvas: on wide screens the spare space is shared on both sides. */
 .vd-page {
   max-width: 1180px;
+  margin-inline: auto;
   padding: 28px 40px 64px;
   animation: vd-task-in 220ms var(--vd-ease-out) both;
 }

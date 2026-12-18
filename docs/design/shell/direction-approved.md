@@ -53,4 +53,5 @@ Ajustes posteriores del responsable, el mismo día (literal):
 - VD-S1-10 se queda en el Sprint 1 (confirmado por el responsable: «sí, en el Sprint 1, y solo Members, Invitations e inicio»).
 - Entradas del menú en el Sprint 1: Home (todos los roles), Members (`members:read`) e Invitations (`invitations:read`). Las de tickets, conocimiento, dashboard y auditoría se añadirán con sus historias.
 - El estado colapsado y el tema se recuerdan en `localStorage` (`vd-sidebar-collapsed`, `vd-theme`) como preferencias de visualización del navegador; nunca datos de sesión (VD-033). *Provisional.*
+- El contenido de las páginas se centra en el lienzo (ancho máximo de 1180 px) en lugar de quedar anclado a la izquierda como en el prototipo; Home ocupa ese mismo ancho. Pedido por el responsable el 2026-12-18.
 - Implementación: `frontend/src/app/shell/` y `frontend/src/styles/shell.css`.
