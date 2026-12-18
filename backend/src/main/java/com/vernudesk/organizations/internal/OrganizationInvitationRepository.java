@@ -18,6 +18,10 @@ interface OrganizationInvitationRepository extends JpaRepository<OrganizationInv
 	Optional<OrganizationInvitation> findByOrganizationIdAndEmailNormalizedAndStatus(UUID organizationId,
 			String emailNormalized, InvitationStatus status);
 
+	/** Pending invitations issued by the platform operator (no inviting membership, VD-023). */
+	List<OrganizationInvitation> findByOrganizationIdAndStatusAndInvitedByMembershipIdIsNull(UUID organizationId,
+			InvitationStatus status);
+
 	/** Locks the row, so that two concurrent requests cannot both change the same invitation. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<OrganizationInvitation> findForUpdateByOrganizationIdAndId(UUID organizationId, UUID id);

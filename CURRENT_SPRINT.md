@@ -1,7 +1,7 @@
 # VernuDesk — Sprint actual
 
 > **Sprint:** 1 — Identidad global, organizaciones y autorización
-> **Estado:** EN CURSO (VD-S1-01, VD-S1-02, VD-S1-03, VD-S1-05, VD-S1-06, VD-S1-07 y VD-S1-08 completadas)
+> **Estado:** EN CURSO — las diez historias completadas (2026-12-18); pendiente el cierre documentado del sprint
 > **Última actualización:** 2026-12-18
 > **Sprint anterior:** [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-1--identidad-global-organizaciones-y-autorización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
@@ -30,13 +30,13 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | `VD-S1-01` | P0 | BD, INFRA, BE | Fundación de BD: esquemas, rol de migraciones y rol de aplicación sin `SUPERUSER`/`BYPASSRLS`, contexto de tenant por transacción, UUID v7 y prueba de RLS entre dos organizaciones | Sprint 0; P-15 | **Completado** (2026-12-09; ADR-0003) |
 | `VD-S1-02` | P0 | BD, BE | `User`, `Organization`, `OrganizationMembership` y `OrganizationInvitation` con migración y restricciones; roles `OWNER/ADMIN/AGENT/CUSTOMER`; propietario único | VD-S1-01 ✔ | **Completado** (2026-12-09; ADR-0004, entidades JPA) |
 | `VD-S1-03` | P0 | BD, BE, DOC | Catálogo RBAC por ámbito, seeds de roles predefinidos y roles de plataforma | VD-S1-02 ✔; P-12 ✔, P-13 ✔ | **Completado** (2026-12-09; VD-036, ADR-0006, `V5`) |
-| `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02 ✔, VD-S1-03 ✔; P-5 | Pendiente; falta el mecanismo de alta (P-5) |
+| `VD-S1-04` | P0 | BE | Alta privada de organizaciones por el operador e invitación del primer propietario o administrador | VD-S1-02 ✔, VD-S1-03 ✔; P-5 | **Completado** (2026-12-18; VD-038, ADR-0008; API interna del operador) |
 | `VD-S1-05` | P0 | BE, DOC | Autenticación, cierre de sesión y ADR de estrategia web | VD-S1-02 ✔; P-1 ✔ | **Completado** (2026-12-09; VD-033, ADR-0005) |
 | `VD-S1-06` | P0 | BE | Consulta de organizaciones y rol de la cuenta autenticada | VD-S1-05 ✔ | **Completado** (2026-12-09; `GET /api/organizations`) |
 | `VD-S1-07` | P0 | BE, BD | Validación de membresía activa y permiso en cada operación empresarial; fijar contexto RLS | VD-S1-01 ✔, VD-S1-03 ✔, VD-S1-05 ✔ | **Completado** (2026-12-16; `OrganizationAccess`) |
 | `VD-S1-08` | P0 | BE | Invitaciones de un solo uso con expiración | VD-S1-02 ✔, VD-S1-07 ✔ | **Completado** (2026-12-16; VD-037, ADR-0007) |
-| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 ✔ | Implementada (commits `a43f483` y `33961bb`, 2026-12-16; ajustes visuales en `13ada62`, 2026-12-18); pendiente de la revisión del responsable |
-| `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 ✔ | Implementada (commit `13ada62` en `main`, 2026-12-18); pendiente de la revisión del responsable; confirmada en este sprint con las entradas Home, Members e Invitations |
+| `VD-S1-09` | P1 | FE | UI Angular mínima de login, organización e invitación | VD-S1-05 ✔, VD-S1-06 ✔, VD-S1-08 ✔ | **Completado** (commits `a43f483`, `33961bb` y `13ada62`; aprobada por el responsable el 2026-12-18) |
+| `VD-S1-10` | P1 | FE, DOC | Application Shell mínimo (VD-031), sin funcionalidad IA | VD-S1-06 ✔; P-17 ✔ | **Completado** (commits `13ada62` y `356fdf4`; aprobada por el responsable el 2026-12-18) |
 
 ## 3. Actividades por área
 
@@ -59,6 +59,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - ✔ Contexto de organización por transacción: `organizations.internal.OrganizationDatabaseContext` (VD-S1-01).
 - ✔ Autorización por organización (VD-S1-07): contrato público `organizations.OrganizationAccess.require(organizationId, OrganizationPermission)` (una consulta: membresía `ACTIVE`, organización `ACTIVE` y permiso del rol; `404` si no es miembro activo, sin revelar si la organización existe; `403` sin el permiso; si autoriza, borra el contexto de usuario y fija el de la organización; exige transacción). Contrato `identity.AccountDirectory` para los nombres visibles. Endpoints `GET /api/organizations/{id}` (`organization:read`) y `GET /api/organizations/{id}/members` (`members:read`; sin correos). **Regla provisional:** la lista de miembros solo incluye membresías `ACTIVE` hasta que `members:manage` necesite las desactivadas.
 - ✔ Organizaciones de la cuenta (VD-S1-06): contrato público `identity.CurrentAccount` (cuenta de la sesión), `organizations.internal.UserDatabaseContext` (fija `app.current_user_id` por transacción solo desde la sesión) y `GET /api/organizations`. **Regla provisional:** solo se listan membresías `ACTIVE` en organizaciones `ACTIVE`; las organizaciones `PENDING`, `SUSPENDED`, `ARCHIVED` y `PENDING_DELETION` quedan fuera hasta decidir sus reglas de acceso (VD-S1-04/VD-S1-07).
+- ✔ Alta de organizaciones (VD-S1-04, VD-038, ADR-0008): `organizations.internal.PlatformAccess` (permiso de plataforma de la cuenta de la sesión), `PlatformOrganizations` y `PlatformOrganizationController`: `POST /api/platform/organizations` (`tenants:create`, organización `ACTIVE` sin miembros) y `POST /api/platform/organizations/{id}/first-admin-invitation` (`tenants:invite_first_admin`, `OWNER` o `ADMIN` mientras no haya ninguno activo; revoca las anteriores del operador). Segunda excepción al contexto RLS sin membresía. Sin pantalla ni listado de organizaciones.
 - Mantener `ApplicationModules.verify()`; si se crea un módulo nuevo, actualizar `ApplicationModulesTests`.
 
 ### Frontend
@@ -79,6 +80,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 - ✔ [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md) — roles de BD, contexto de organización y RLS.
 - ✔ [ADR-0004](docs/adr/0004-modelo-de-identidad-y-organizaciones.md) — modelo de identidad y organizaciones (aceptado).
 - ✔ [ADR-0006](docs/adr/0006-catalogo-rbac-y-matriz-de-permisos.md) — catálogo RBAC y matriz de permisos v1 (VD-036).
+- ✔ [ADR-0007](docs/adr/0007-aceptacion-de-invitaciones-y-contexto-rls.md) — aceptación de invitaciones y contexto RLS sin membresía (VD-037).
+- ✔ [ADR-0008](docs/adr/0008-alta-de-organizaciones-por-el-operador.md) — alta de organizaciones por el operador de plataforma (VD-038).
 - ✔ Descripción de la alternativa D (P-17): [`docs/design/shell/direction-approved.md`](docs/design/shell/direction-approved.md).
 - Actualizar README y [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md) si cambian variables o pasos de arranque.
 
@@ -91,11 +94,11 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | P-12 — nombre/ubicación del esquema RBAC | VD-S1-03 | Resuelto el 2026-12-09 (VD-036: esquema `organizations`) |
 | P-13 — matriz de permisos | VD-S1-03, VD-S1-07 | Resuelto el 2026-12-09 (VD-036: matriz v1, ADR-0006) |
 | P-1 — estrategia de autenticación web | VD-S1-05 y siguientes | Resuelto el 2026-12-09 (VD-033, ADR-0005) |
-| P-5 — mecanismo de alta de organizaciones | VD-S1-04 | Flujo decidido (VD-023); falta el mecanismo |
+| P-5 — mecanismo de alta de organizaciones | VD-S1-04 | Resuelto el 2026-12-18 (VD-038: API interna del operador, ADR-0008) |
 | P-17 — descripción de la alternativa D | VD-S1-10 | Resuelto el 2026-12-18: dirección «Canvas» con el selector de organización abajo y el logotipo arriba |
 | P-11 — alcance MVP del diseño de datos v1.0 | Alcance del sprint | No bloquea VD-S1-01 ni VD-S1-02 |
 
-**Sin bloqueo técnico:** VD-S1-09 y VD-S1-10, implementadas y pendientes de revisión. VD-S1-04 espera el mecanismo de alta (P-5).
+**Sin bloqueos:** todas las historias del sprint están completadas; falta registrar el cierre.
 
 ## 5. Criterios de aceptación del sprint
 
@@ -152,6 +155,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | 2026-12-18 | Auditoría con la *skill* `web-design-guidelines` (reglas de Vercel) de todas las vistas actuales (login, selector, invitación, shell, Home, Members, Invitations) y corrección de los hallazgos: foco en el primer campo con error al enviar (login e invitación) y en el botón de confirmación al revocar (vuelve a Revoke al cancelar); mensajes de credenciales con siguiente paso; `name` en los campos; `translate="no"` en marca, nombres, organizaciones y correos; contadores sin `aria-label` en `span` (texto oculto en su lugar); caducidad del enlace emitido en tiempo relativo en vez de formato fijo; `theme-color` sincronizado con el tema; `select` con colores explícitos; `overscroll-behavior: contain` en menú lateral y asistente; `touch-action` y color de pulsación; `text-wrap` en títulos y párrafos. No aplicados, a propósito: Title Case (la marca usa mayúscula inicial de frase), comillas tipográficas en apóstrofos (la guía de marca usa rectos), placeholders con ejemplo (las etiquetas flotantes los ocultan), aviso de cambios sin guardar y estado del formulario en la URL (poco valor con un solo campo) | `npm run build`: PASÓ (sin avisos); `npm test -- --watch=false`: PASÓ (105 pruebas en 15 archivos); recorrido real por CDP del acceso (claro y oscuro, escritorio y móvil) y del shell con las cuatro cuentas: PASÓ, sin errores de consola; invitaciones de prueba borradas | Revisión del responsable y commit de VD-S1-09 (ajustes) y VD-S1-10 |
 | 2026-12-18 | Commit `13ada62` de VD-S1-10 y de los ajustes de VD-S1-09, hecho en la rama `vd-s1-10-application-shell` e integrado en `main` por avance rápido a petición del responsable; subido a `origin/main` y rama local borrada | `npm run build` y `npm test -- --watch=false` (105 pruebas) PASÓ antes del commit; `git push origin main` correcto (`33961bb..13ada62`) | Revisión del responsable; después VD-S1-04 cuando se resuelva P-5 |
 | 2026-12-18 | A petición del responsable, el contenido de todas las páginas del shell se centra en el lienzo (`.vd-page` con `margin-inline: auto`, máximo 1180 px) en vez de quedar anclado a la izquierda; Home pierde su límite de 760 px y sus tarjetas se reparten el ancho (`auto-fit`). Anotado en `direction-approved.md` | `npm run build`: PASÓ; `npm test -- --watch=false`: PASÓ (105 pruebas en 15 archivos); recorrido real por CDP del shell a 1440 y 1920 px con las cuatro cuentas: PASÓ, sin errores de consola; invitaciones de prueba borradas; commit y subida a `main` a petición del responsable | Revisión del responsable; después VD-S1-04 cuando se resuelva P-5 |
+| 2026-12-18 | El responsable aprueba VD-S1-09 y VD-S1-10 (completadas) y elige la opción recomendada para P-5. **VD-S1-04 completada:** API interna del operador sin pantalla (VD-038, ADR-0008), con `PlatformAccess`, `PlatformOrganizations` y `PlatformOrganizationController`; segunda excepción al contexto RLS sin membresía, recogida en AGENTS.md. Documentación: decisiones, sprints, contexto y arranque local | `.\mvnw.cmd test`: PASÓ (126 pruebas, 9 nuevas en `PlatformOrganizationsIntegrationTests`); prueba real con `curl` y la cuenta de operador: PASÓ; organización de prueba borrada | Cierre documentado del Sprint 1 |
 
 ### Evidencias de VD-S1-01
 
@@ -253,6 +257,19 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Concurrencia | — | NO EJECUTADO | El bloqueo `FOR UPDATE` de la fila no tiene prueba concurrente específica |
 | Arranque local real | Compose + backend `local` en el puerto 18080 con `admin@`/`agent@demo.vernudesk.test`; cuenta de prueba borrada y servicios detenidos después | PASÓ | `AGENT` invita `403`; `ADMIN` `201` con enlace `…/invitations/accept#organization=…&token=…`; listado sin token; vista previa y aceptación anónimas `200`; segunda aceptación `404`; la cuenta nueva inicia sesión y ve `demo` como `CUSTOMER`; cuatro rutas en `/v3/api-docs` |
 
+### Evidencias de VD-S1-04
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 126 pruebas, 0 fallos (9 nuevas); incluye `ApplicationModulesTests` |
+| Alta sin membresía ni datos | `theOperatorCreatesAnActiveOrganizationWithoutBecomingAMember` | PASÓ | Organización `ACTIVE`, 0 membresías; el operador recibe `404` en la organización y en sus miembros |
+| Permiso de plataforma | `onlyAccountsWithTheCreatePermissionCanCreate`, `membersCannotUseTheOperatorsInvitation` | PASÓ | `OWNER` de otra organización `403`; anónimo `401`; sin CSRF `403`; un miembro no usa el endpoint del operador |
+| Validación | `invalidOrDuplicateSlugsAreRejected` | PASÓ | *Slug* repetido `409`; *slug* o nombre inválidos `400` |
+| Primer responsable | `theFirstOwnerAcceptsAndThenTheOperatorCannotInviteAgain`, `theFirstInvitationCanGrantAdminButNoOtherRole`, `anOrganizationWithAnActiveAdministratorIsManagedByItsMembers` | PASÓ | Acepta por el flujo normal como `OWNER`; después `409`; `ADMIN` sí, `AGENT`/`CUSTOMER` `400` |
+| Reemisión | `aNewFirstInvitationRevokesThePreviousOne` | PASÓ | El enlace anterior da `404` en la vista previa y al aceptar |
+| Organización no válida | `theOperatorOnlyInvitesIntoActiveOrganizationsThatExist` | PASÓ | Suspendida o inexistente `404` |
+| Arranque local real | Backend `local` reiniciado; `curl` con `operator@demo.vernudesk.test` | PASÓ | Login 200; alta 201 (`ACTIVE`); primera invitación 201 (`OWNER`, token de 43 caracteres); lectura de la organización por el operador 404. Organización de prueba borrada después como rol dueño |
+
 ### Evidencias de VD-S1-09
 
 | Comprobación | Comando o procedimiento | Resultado | Observación |
@@ -262,7 +279,7 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Mutación | Procesar solo el primer fragmento | PASÓ | La prueba del segundo enlace falla con el error original y pasa con la corrección |
 | Recorrido real | Compose + backend `local` (8080) + `ng serve` con proxy; Chrome sin interfaz por CDP, 1440×900 y 390×844, claro y oscuro | PASÓ | Login erróneo y correcto; `AGENT` con una organización entra directamente en `/o/<demo>`; selector; cierre de sesión; enlace inválido; invitación a cuenta existente (paso de inicio de sesión); cuenta nueva: contraseña corta rechazada, alta, inicio de sesión y llegada a `/o/<demo>` como `CUSTOMER`; el fragmento desaparece de la URL |
 | Limpieza | SQL como dueño con contexto de la organización demo | PASÓ | Borradas la cuenta `s109-new@local.invalid` y las dos invitaciones de la prueba; servicios y PostgreSQL detenidos |
-| Auditoría de diseño | *skill* `web-design-guidelines` | NO EJECUTADO | Revisión manual de accesibilidad: etiquetas visibles, errores enlazados con `aria-describedby`, `role=alert`, foco visible, objetivos de 44 px y movimiento reducido |
+| Auditoría de diseño | *skill* `web-design-guidelines` | PASÓ (2026-12-18) | Ejecutada después sobre todas las vistas y hallazgos corregidos (ver registro del 2026-12-18); los no aplicados están justificados allí |
 
 ### Evidencias de VD-S1-10
 
@@ -272,8 +289,8 @@ El número de cada historia es su orden de ejecución recomendado. Las historias
 | Pruebas unitarias | `npm test -- --watch=false` | PASÓ | 94 pruebas en 14 archivos tras la mejora visual (80 en la primera versión; 33 nuevas): navegación y capacidades por rol, `ThemeService`, shell (organización confirmada por el servidor, entradas por rol, `404` al selector con aviso, colapsar y recordar, `[`/`J`/`Esc`, selector de organización, tema, cierre de sesión, miga de pan), Members (marca «You», `403`, sin conexión) e Invitations (lista, vacío, `403`, roles ofrecidos por rol, validación, enlace mostrado una vez, copiar, `409` con el motivo del servidor, revocación con confirmación, sin revocar invitaciones `ADMIN` siendo `ADMIN`) |
 | Recorrido real | Compose + backend `local` (8080) + `ng serve` con proxy; Chrome sin interfaz por CDP con las cuentas de demostración; 1440×900 y 390×844; tema del sistema claro y oscuro | PASÓ, sin errores de consola | `OWNER`: Home, Members, invitación a `CUSTOMER` con enlace y revocación; colapsado, tema oscuro, asistente y menú de organizaciones. `AGENT`: Home y Members. `CUSTOMER`: solo Home, y `/members` por dirección muestra el `403` del servidor. `ADMIN` en móvil: cajón y formulario. Organización ajena: vuelta al selector con aviso. Login con tema oscuro elegido y sistema claro |
 | Limpieza | SQL como dueño con contexto de la organización demo | PASÓ | Borradas las dos invitaciones revocadas de `shell-check@example.test`; servicios y PostgreSQL detenidos |
-| Auditoría de diseño | *skill* `web-design-guidelines` | NO EJECUTADO | Revisión manual: nombres accesibles en botones de icono, `aria-current`, `aria-expanded`, `aria-keyshortcuts`, asistente `inert` cerrado, enlace para saltar al contenido |
+| Auditoría de diseño | *skill* `web-design-guidelines` | PASÓ (2026-12-18) | Ejecutada sobre todas las vistas y hallazgos corregidos (ver registro del 2026-12-18) |
 
 ## 8. Siguiente acción única
 
-**Revisión del responsable de VD-S1-10 y de los ajustes de VD-S1-09 (ya en `main`, commit `13ada62`).** Para probarlo: arranque local, cuenta `owner@demo.vernudesk.test` y `/o/<demo>`. Después, VD-S1-04 cuando se resuelva P-5 (mecanismo de alta de organizaciones).
+**Cierre documentado del Sprint 1** con la plantilla de la sección 7 de [VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md): repasar los criterios de aceptación y la Definition of Done con evidencias, registrar el cierre y preparar el `CURRENT_SPRINT.md` del Sprint 2 (tickets), cuyo alcance aún depende de P-11.

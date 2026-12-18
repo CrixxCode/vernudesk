@@ -68,6 +68,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-035 | Documentación OpenAPI y Swagger UI con springdoc, solo en el perfil `local` | CONFIRMADA |
 | VD-036 | Catálogo RBAC en el esquema `organizations` y matriz de permisos v1 (resuelve P-12 y P-13) | CONFIRMADA |
 | VD-037 | Flujo de invitaciones: enlace devuelto una vez, aceptación con el token como credencial, cuentas nuevas y reactivación | CONFIRMADA (entrega y verificación de correo provisionales hasta P-3) |
+| VD-038 | Alta de organizaciones mediante una API interna del operador de plataforma, sin pantalla (resuelve P-5) | CONFIRMADA |
 
 ---
 
@@ -576,6 +577,22 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** en el Sprint 5 el enlace pasará a enviarse por correo y dejará de devolverse a quien invita, lo que cierra el riesgo de usurpación de direcciones. Cualquier otro uso del contexto de organización sin membresía necesita un ADR nuevo.
 
+### VD-038 — Alta de organizaciones por el operador de plataforma (VD-S1-04)
+
+**Estado:** CONFIRMADA (el responsable aprobó la opción recomendada el 18-12-2026). Resuelve P-5. Detalle en [ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md).
+
+**Contexto:** VD-023 fijó el flujo (el operador crea la organización e invita a su primer propietario o administrador, sin acceso a sus datos), pero faltaba el mecanismo: *seed* SQL, comando o administración interna.
+
+**Decisión:**
+- **API interna sin pantalla:** `POST /api/platform/organizations` (`tenants:create`) crea la organización ya `ACTIVE`; `POST /api/platform/organizations/{id}/first-admin-invitation` (`tenants:invite_first_admin`) invita a su primer `OWNER` o `ADMIN` mientras no tenga ninguno activo.
+- **Autorización por permiso de plataforma** con la cuenta de la sesión; el permiso nunca concede acceso a datos de la organización.
+- **Segunda excepción al contexto RLS sin membresía,** acotada a crear la organización y emitir o revocar su primera invitación, tras comprobar el permiso.
+- Una nueva primera invitación revoca las que el operador emitió antes. Asignar el rol de operador sigue siendo tarea del rol dueño de la base de datos.
+
+**Justificación:** usa los permisos `tenants:*` ya sembrados en la matriz v1, respeta las reglas del dominio y se puede demostrar desde Swagger UI sin adelantar una pantalla de administración.
+
+**Consecuencias:** sin listado de organizaciones ni pantalla de operador hasta que una historia los necesite; las acciones del operador deberán auditarse cuando exista el módulo `audit` (P-16).
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -620,7 +637,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
-| P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). | VD-S1-04 |
+| P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). **RESUELTO (VD-038)** el 18-12-2026: API interna del operador sin pantalla ([ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md)). | VD-S1-04 |
 | P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets. | Cada historia con persistencia |
 | P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-06 en adelante |
 | P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-09 |

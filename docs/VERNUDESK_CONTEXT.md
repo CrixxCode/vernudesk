@@ -79,7 +79,7 @@ Este documento recopila decisiones tomadas durante la planificación del proyect
 
 **[DECIDIDO] RBAC (VD-022):** catálogo de roles y permisos (`resource:action`) separado por ámbito `PLATFORM` u `ORGANIZATION`. **[DECIDIDO] (VD-036):** catálogo en el esquema `organizations` y matriz de permisos v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md).
 
-**[DECIDIDO] Roles de plataforma (VD-023):** el **operador de plataforma** tiene roles globales independientes de las membresías; crea organizaciones e invita a su primer propietario o administrador, pero **no** tiene acceso automático al contenido privado de tickets y documentos. El mecanismo concreto de alta (seed, CLI o administración interna) está **[PENDIENTE]** (P-5).
+**[DECIDIDO] Roles de plataforma (VD-023):** el **operador de plataforma** tiene roles globales independientes de las membresías; crea organizaciones e invita a su primer propietario o administrador, pero **no** tiene acceso automático al contenido privado de tickets y documentos. El mecanismo de alta está **[DECIDIDO]** (VD-038, ADR-0008): una API interna del operador, sin pantalla, protegida por los permisos `tenants:create` y `tenants:invite_first_admin`.
 
 ### Altas e invitaciones
 
@@ -486,7 +486,7 @@ No presentarlas al usuario como si ya estuvieran resueltas. La lista oficial, co
 2. Alcance MVP del diseño de datos v1.0 frente al MVP vigente (P-11).
 3. ~~Nombre/ubicación del esquema RBAC y matriz de permisos (P-12, P-13).~~ Resuelto en VD-036.
 4. Mecanismo de UUID v7 y versión de PostgreSQL/pgvector (P-15).
-5. Mecanismo de alta de organizaciones por el operador (P-5).
+5. ~~Mecanismo de alta de organizaciones por el operador (P-5).~~ Resuelto en VD-038 (API interna del operador, ADR-0008).
 6. Proveedores de IA/embeddings, correo y almacenamiento (P-2 a P-4); despliegue de la demo (P-9).
 7. Alcance exacto del historial de respuestas del asistente y nivel de telemetría aceptable (parte de P-11).
 

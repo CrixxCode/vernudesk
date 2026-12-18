@@ -81,8 +81,7 @@ class OrganizationInvitations {
 		var token = tokens.issue();
 		var invitation = invitations.saveAndFlush(new OrganizationInvitation(organizationId, normalized, role,
 				member.membershipId(), token.hash(), now.plus(timeToLive)));
-		return new IssuedInvitation(summaryOf(invitation, now), token.value(),
-				acceptUrl + "#organization=" + organizationId + "&token=" + token.value());
+		return issuedOf(invitation, token.value(), acceptUrl, now);
 	}
 
 	/** Pending invitations, newest first; never their tokens ({@code invitations:read}). */
@@ -118,7 +117,13 @@ class OrganizationInvitations {
 		}
 	}
 
-	private static InvitationSummary summaryOf(OrganizationInvitation invitation, Instant now) {
+	/** The response that shows the token: built once, when the invitation is created. */
+	static IssuedInvitation issuedOf(OrganizationInvitation invitation, String token, String acceptUrl, Instant now) {
+		return new IssuedInvitation(summaryOf(invitation, now), token,
+				acceptUrl + "#organization=" + invitation.getOrganizationId() + "&token=" + token);
+	}
+
+	static InvitationSummary summaryOf(OrganizationInvitation invitation, Instant now) {
 		var status = invitation.isPending() && !invitation.isUsableAt(now) ? InvitationStatus.EXPIRED
 				: invitation.getStatus();
 		return new InvitationSummary(invitation.getId(), invitation.getEmailNormalized(), invitation.getRole(), status,

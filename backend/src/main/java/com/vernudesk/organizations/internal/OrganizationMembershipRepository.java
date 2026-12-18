@@ -1,5 +1,6 @@
 package com.vernudesk.organizations.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,4 +17,7 @@ interface OrganizationMembershipRepository extends JpaRepository<OrganizationMem
 	List<OrganizationMembership> findByOrganizationIdAndStatus(UUID organizationId, MembershipStatus status);
 
 	Optional<OrganizationMembership> findByOrganizationIdAndUserId(UUID organizationId, UUID userId);
+
+	boolean existsByOrganizationIdAndStatusAndRoleIn(UUID organizationId, MembershipStatus status,
+			Collection<MembershipRole> roles);
 }
