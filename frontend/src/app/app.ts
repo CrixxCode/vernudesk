@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+
+import { ThemeService } from './shared/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -7,4 +9,9 @@ import { RouterOutlet } from '@angular/router';
   imports: [RouterOutlet],
   template: '<router-outlet />',
 })
-export class App {}
+export class App {
+  constructor() {
+    // Applies the stored light/dark choice before the first screen renders, on every route.
+    inject(ThemeService);
+  }
+}

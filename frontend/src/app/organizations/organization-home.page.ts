@@ -1,92 +1,92 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { AccountBar } from '../shared/account-bar';
-import { Icon } from '../shared/icon';
-import { UNREACHABLE_MESSAGE, statusOf } from '../shared/problem';
-import { AccountOrganization, OrganizationsService, roleLabel } from './organizations.service';
+import { AuthService } from '../auth/auth.service';
+import { OrganizationInvitationsService } from '../invitations/organization-invitations.service';
+import { ActiveOrganization } from '../shell/active-organization';
+import { initialsOf } from '../shell/navigation';
+import { Icon, IconName } from '../shared/icon';
+import { RoleChip } from '../shared/role-chip';
+import { OrganizationsService } from './organizations.service';
+
+interface Upcoming {
+  icon: IconName;
+  title: string;
+  text: string;
+}
+
+const STAFF_UPCOMING: Upcoming[] = [
+  { icon: 'inbox', title: 'Requests', text: 'Every request from the portal and email, with status, priority and assignee.' },
+  { icon: 'book', title: 'Knowledge base', text: 'Articles and PDFs, internal or shared with customers.' },
+  { icon: 'sparkles', title: 'Assistant', text: 'Answers from the knowledge base your role can read, with sources.' },
+];
+
+const CUSTOMER_UPCOMING: Upcoming[] = [
+  { icon: 'inbox', title: 'Your requests', text: 'Open a request and follow it until it is solved.' },
+  { icon: 'book', title: 'Help center', text: 'Articles the organization shares with its customers.' },
+  { icon: 'sparkles', title: 'Assistant', text: 'Ask a question and get an answer with its sources.' },
+];
 
 /**
- * Landing screen of an organization. Provisional (VD-S1-09): it confirms where the account is and
- * with which role until the Application Shell exists (VD-S1-10, P-17). The backend decides access:
- * an organization the account cannot open answers 404 and the person goes back to the picker.
+ * Home of an organization inside the Application Shell (VD-S1-10): where the account is, with
+ * which role, the sections that role can open with a figure for each, and what comes next.
+ * The figures come from the same endpoints as the sections, so the server authorizes them too.
  */
 @Component({
   selector: 'vd-organization-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, AccountBar],
-  host: { class: 'vd-task' },
-  template: `
-    @if (organization(); as current) {
-      <span class="mark"><vd-icon name="building" [size]="22" /></span>
-      <h1 class="vd-page-title">{{ current.name }}</h1>
-      <p class="vd-page-lead">
-        You're signed in as <span class="vd-role">{{ roleLabel(current.role) }}</span> in this organization.
-        Requests, knowledge and the assistant will appear here.
-      </p>
-      <a class="switch" routerLink="/organizations">Switch organization</a>
-    } @else if (error(); as message) {
-      <div class="vd-alert" role="alert">
-        <vd-icon name="alert" [size]="18" />
-        <span>{{ message }}</span>
-      </div>
-      <a class="switch" routerLink="/organizations">Back to your organizations</a>
-    } @else {
-      <p class="loading" role="status"><span class="vd-spinner" aria-hidden="true"></span> Opening organization…</p>
-    }
-    <vd-account-bar />
-  `,
-  styles: `
-    .mark {
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      border-radius: var(--vd-radius-modal);
-      background: var(--vd-accent-subtle);
-      color: var(--vd-accent-on-subtle);
-    }
-    .switch {
-      justify-self: start;
-      font-weight: 500;
-    }
-    .loading {
-      display: flex;
-      align-items: center;
-      gap: var(--vd-space-2);
-      color: var(--vd-text-muted);
-    }
-  `,
+  imports: [RouterLink, Icon, RoleChip],
+  templateUrl: './organization-home.page.html',
+  styleUrl: './organization-home.page.css',
 })
 export class OrganizationHomePage {
-  /** From the route (`/o/:organizationId`). Never trusted: the backend checks the membership. */
-  readonly organizationId = input.required<string>();
-
+  protected readonly active = inject(ActiveOrganization);
+  private readonly auth = inject(AuthService);
   private readonly organizations = inject(OrganizationsService);
-  private readonly router = inject(Router);
-  protected readonly organization = signal<AccountOrganization | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly roleLabel = roleLabel;
+  private readonly invitations = inject(OrganizationInvitationsService);
+
+  protected readonly initialsOf = initialsOf;
+  /** `undefined` while loading; `null` when the figure isn't available (the card stays). */
+  protected readonly memberCount = signal<number | null | undefined>(undefined);
+  protected readonly pendingCount = signal<number | null | undefined>(undefined);
+
+  protected readonly firstName = computed(
+    () => (this.auth.account()?.displayName ?? '').trim().split(/\s+/)[0] || 'there',
+  );
+  protected readonly greeting = greetingFor(new Date().getHours());
+  protected readonly upcoming = computed(() =>
+    this.active.capabilities()?.readMembers ? STAFF_UPCOMING : CUSTOMER_UPCOMING,
+  );
 
   constructor() {
-    effect(() => void this.load(this.organizationId()));
-  }
-
-  private async load(organizationId: string): Promise<void> {
-    this.organization.set(null);
-    this.error.set(null);
-    try {
-      this.organization.set(await this.organizations.get(organizationId));
-    } catch (error) {
-      const status = statusOf(error);
-      if (status === 404 || status === 400) {
-        await this.router.navigate(['/organizations'], {
-          replaceUrl: true,
-          state: { notice: "That organization isn't available to your account." },
+    effect(() => {
+      const organization = this.active.organization();
+      const can = this.active.capabilities();
+      if (organization && can) {
+        untracked(() => {
+          this.memberCount.set(undefined);
+          this.pendingCount.set(undefined);
+          if (can.readMembers) {
+            this.organizations
+              .members(organization.id)
+              .then((members) => this.memberCount.set(members.length))
+              .catch(() => this.memberCount.set(null));
+          }
+          if (can.readInvitations) {
+            this.invitations
+              .list(organization.id)
+              .then((list) => this.pendingCount.set(list.filter((item) => item.status === 'PENDING').length))
+              .catch(() => this.pendingCount.set(null));
+          }
         });
-      } else if (status !== 401) {
-        this.error.set(UNREACHABLE_MESSAGE);
       }
-    }
+    });
   }
+}
+
+export function greetingFor(hour: number): string {
+  if (hour < 5 || hour >= 19) {
+    return 'Good evening';
+  }
+  return hour < 12 ? 'Good morning' : 'Good afternoon';
 }

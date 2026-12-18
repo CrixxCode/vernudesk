@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChi
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
+import { focusFirstInvalid } from '../shared/focus-first-invalid';
 import { Icon } from '../shared/icon';
 import { UNREACHABLE_MESSAGE, statusOf } from '../shared/problem';
 import { AfterSignIn } from './after-sign-in';
@@ -19,6 +20,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly afterSignIn = inject(AfterSignIn);
   private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -29,6 +31,8 @@ export class LoginPage {
   /** Password reset does not exist yet (no outgoing email until Sprint 5): the link explains it. */
   protected readonly showResetNote = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Shown under the password field: a common cause of "incorrect password". */
+  protected readonly capsLock = signal(false);
   private readonly errorBox = viewChild<ElementRef<HTMLElement>>('errorBox');
 
   protected async submit(): Promise<void> {
@@ -37,6 +41,7 @@ export class LoginPage {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement, this.form);
       return;
     }
     this.submitting.set(true);
@@ -46,12 +51,21 @@ export class LoginPage {
       await this.auth.signIn(email.trim(), password);
       await this.afterSignIn.navigate(this.route.snapshot.queryParamMap.get('returnUrl'));
     } catch (error) {
-      this.error.set(statusOf(error) === 401 ? 'Incorrect email or password.' : UNREACHABLE_MESSAGE);
+      this.error.set(statusOf(error) === 401 ? 'Incorrect email or password. Check both and try again.' : UNREACHABLE_MESSAGE);
       this.form.controls.password.reset();
       queueMicrotask(() => this.errorBox()?.nativeElement.focus());
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  protected trackCapsLock(event: KeyboardEvent): void {
+    this.capsLock.set(event.getModifierState?.('CapsLock') ?? false);
+  }
+
+  protected passwordDescription(): string | null {
+    const ids = [this.showError('password') ? 'login-password-error' : '', this.capsLock() ? 'login-caps-lock' : ''];
+    return ids.filter(Boolean).join(' ') || null;
   }
 
   protected showError(control: 'email' | 'password'): boolean {

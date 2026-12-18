@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — tres direcciones para el Application Shell</title>
+<meta name="claude:search" content="Comparison board of three Application Shell directions for the VernuDesk helpdesk: Console, Canvas and Rail. Each card shows screenshots in light and dark, the sidebar, assistant and organization switcher choices, pros and cons, and opens a clickable prototype. Also known as a design direction review or UI layout options.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+body { background: var(--vd-bg); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 48px 32px 72px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 48px; align-items: end; margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 15px; font-weight: 600; }
+.brand svg { width: 26px; height: 20px; }
+h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 18ch; }
+.lede { margin: 14px 0 0; max-width: 62ch; font-size: 16px; color: var(--vd-text-muted); }
+.chosen { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; }
+.chosen a { color: inherit; }
+.try { margin: 0; padding: 16px 18px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); background: var(--vd-surface); font-size: 13px; color: var(--vd-text-muted); }
+.try strong { display: block; margin-bottom: 6px; color: var(--vd-text); font-size: 13px; }
+.try ul { margin: 0; padding-left: 18px; }
+.try li + li { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.dir.is-chosen { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.dir { display: flex; flex-direction: column; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); overflow: hidden; }
+.shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vd-border); background: var(--vd-bg); }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform var(--vd-duration-normal) var(--ease-out); }
+.shot:hover img { transform: scale(1.015); }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--vd-border); border-bottom: 1px solid var(--vd-border); }
+.thumbs a { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--vd-bg); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 20px 22px 22px; }
+.body h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.body h2 span { color: var(--vd-text-muted); font-weight: 500; }
+.pitch { margin: 0; font-size: 14px; }
+dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--vd-text-muted); }
+dd { margin: 0; }
+.pros { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pros li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.pros .plus { color: var(--vd-success); font-weight: 600; }
+.pros .minus { color: var(--vd-danger); font-weight: 600; }
+.body .btn { align-self: flex-start; margin-top: auto; text-decoration: none; }
+.foot { margin-top: 36px; font-size: 13px; color: var(--vd-text-muted); }
+.foot a { color: var(--vd-accent); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 640px; } .intro { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 600px) { .wrap { padding: 28px 16px 56px; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg>VernuDesk</div>
+      <h1>Tres direcciones para el Application Shell</h1>
+      <p class="lede">Misma marca, mismos datos de ejemplo y misma navegación por rol. Cambia la estructura: cómo se colapsa el sidebar, dónde vive el asistente y cómo se cambia de organización.</p>
+      <p class="chosen">Elegida el 18-12-2026: <strong>2 · Canvas</strong>, con el logotipo arriba, el selector de organización abajo, colapsado a iconos y tablas como en Console. Detalle en <a href="direction-approved.md">direction-approved.md</a>.</p>
+    </div>
+    <div class="try">
+      <strong>Qué probar en cada prototipo</strong>
+      <ul>
+        <li>Cambiar de organización: cada una tiene un rol distinto (Agent, Owner, Admin, Customer) y la navegación cambia.</li>
+        <li>Colapsar el sidebar con el botón o la tecla <kbd>[</kbd>.</li>
+        <li>Abrir el asistente con <kbd>J</kbd>; <kbd>Esc</kbd> lo cierra.</li>
+        <li>Tema claro u oscuro en el menú de la cuenta, y una ventana estrecha para ver el móvil.</li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="grid">
+    <article class="dir">
+      <a class="shot" href="dir-1-console.html"><img src="screenshots/d1-light.png" alt="Console: sidebar oscuro, bandeja de entrada en área clara"></a>
+      <div class="thumbs">
+        <a href="screenshots/d1-dark-ai.png"><img src="screenshots/d1-dark-ai.png" alt="Console en oscuro, colapsado y con el asistente abierto"></a>
+        <a href="screenshots/d1-collapsed.png"><img src="screenshots/d1-collapsed.png" alt="Console colapsado con el menú de organizaciones"></a>
+      </div>
+      <div class="body">
+        <h2>1 <span>·</span> Console</h2>
+        <p class="pitch">La ventana de producto que ya promete el login, hecha realidad.</p>
+        <dl>
+          <dt>Sidebar</dt><dd>Vernu Black en los dos temas; colapsa a un riel de iconos.</dd>
+          <dt>Asistente</dt><dd>Tercera columna que empuja el contenido.</dd>
+          <dt>Organización</dt><dd>Selector bajo el logotipo, con tu rol.</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Coherente con el login; el asistente nunca tapa el trabajo.</li>
+          <li><span class="minus">−</span>La tabla se estrecha con el asistente abierto; la más convencional.</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-1-console.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir is-chosen">
+      <a class="shot" href="dir-2-canvas.html"><img src="screenshots/d2-light.png" alt="Canvas: sidebar sobre el marco y lienzo elevado"></a>
+      <div class="thumbs">
+        <a href="screenshots/d2-dark-ai.png"><img src="screenshots/d2-dark-ai.png" alt="Canvas en oscuro con el asistente como segundo lienzo"></a>
+        <a href="screenshots/d2-collapsed.png"><img src="screenshots/d2-collapsed.png" alt="Canvas con el sidebar oculto"></a>
+      </div>
+      <div class="body">
+        <h2>2 <span>·</span> Canvas</h2>
+        <p class="pitch">El marco se calla y el trabajo ocupa un lienzo elevado.</p>
+        <dl>
+          <dt>Sidebar</dt><dd>Sin borde, sobre el marco; colapsa a una columna de iconos.</dd>
+          <dt>Asistente</dt><dd>Segundo lienzo al lado del principal.</dd>
+          <dt>Organización</dt><dd>Selector abajo del todo, con la inicial en violeta; el logotipo va arriba.</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>La más tranquila; la que más espacio da al contenido.</li>
+          <li><span class="minus">−</span>El marco y el lienzo restan unos píxeles de ancho útil.</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-2-canvas.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-3-rail.html"><img src="screenshots/d3-light.png" alt="Rail: riel de organizaciones y sidebar de la organización activa"></a>
+      <div class="thumbs">
+        <a href="screenshots/d3-dark-ai.png"><img src="screenshots/d3-dark-ai.png" alt="Rail en oscuro con el asistente flotante"></a>
+        <a href="screenshots/d3-collapsed.png"><img src="screenshots/d3-collapsed.png" alt="Rail con el sidebar oculto y el riel visible"></a>
+      </div>
+      <div class="body">
+        <h2>3 <span>·</span> Rail</h2>
+        <p class="pitch">Una cuenta, varias organizaciones y un rol en cada una, a la vista.</p>
+        <dl>
+          <dt>Sidebar</dt><dd>Riel fijo con una ficha por organización y sidebar de la activa; colapsar oculta solo este último.</dd>
+          <dt>Asistente</dt><dd>Panel flotante sobre el trabajo.</dd>
+          <dt>Organización</dt><dd>Siempre visible en el riel, a un clic.</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Explica el producto: aislamiento y rol propio por organización.</li>
+          <li><span class="minus">−</span>Con una sola organización el riel aporta poco; el asistente tapa parte de la tabla.</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-3-rail.html">Abrir prototipo</a>
+      </div>
+    </article>
+  </main>
+
+  <p class="foot">Propuesta para VD-S1-10 (P-17); nada está implementado en Angular. Detalle, navegación por rol y verificación en <a href="directions.md">directions.md</a>. Todos los tickets, miembros y conversaciones son datos de ejemplo.</p>
+</div>
+</body>
+</html>

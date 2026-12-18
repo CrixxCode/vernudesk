@@ -1,18 +1,24 @@
 @let list = organizations();
 
 @if (list && list.length === 0) {
-  <h1 class="vd-page-title">No organizations yet</h1>
-  <p class="vd-page-lead">
-    Your account isn't part of any organization. Ask an administrator of your organization to send you an
-    invitation, then open the link they share with you.
-  </p>
+  <span class="vd-status-icon vd-status-icon--accent"><vd-icon name="mail-plus" [size]="22" /></span>
+  <div class="vd-task__head">
+    <h1 class="vd-page-title">No organizations yet</h1>
+    <p class="vd-page-lead">Your account isn't part of any organization. You join one by invitation:</p>
+  </div>
+  <ol class="steps">
+    <li><span class="steps__number" aria-hidden="true">1</span>Ask an admin of your organization to invite this email address.</li>
+    <li><span class="steps__number" aria-hidden="true">2</span>Open the link they share with you. It works once and expires.</li>
+  </ol>
 } @else {
-  <h1 class="vd-page-title">Choose an organization</h1>
-  <p class="vd-page-lead">Your role can be different in each one.</p>
+  <div class="vd-task__head">
+    <h1 class="vd-page-title">Choose an organization</h1>
+    <p class="vd-page-lead">Your role can be different in each one.</p>
+  </div>
 }
 
 @if (notice(); as message) {
-  <div class="vd-alert" role="status">
+  <div class="vd-notice" role="status">
     <vd-icon name="alert" [size]="18" />
     <span>{{ message }}</span>
   </div>
@@ -26,18 +32,26 @@
 }
 
 @if (list === null && !error()) {
-  <p class="loading" role="status"><span class="vd-spinner" aria-hidden="true"></span> Loading your organizations…</p>
+  <div class="organizations" aria-busy="true">
+    <p class="vd-visually-hidden" role="status">Loading your organizations…</p>
+    @for (row of [0, 1]; track row) {
+      <div class="organization organization--placeholder" aria-hidden="true">
+        <span class="vd-skeleton organization__skeleton-tile"></span>
+        <span class="vd-skeleton" [style.width.px]="row ? 110 : 150"></span>
+      </div>
+    }
+  </div>
 }
 
 @if (list && list.length > 0) {
-  <ul class="organizations" aria-label="Your organizations">
+  <ul class="organizations vd-stagger" aria-label="Your organizations">
     @for (organization of list; track organization.id) {
-      <li>
+      <li [style.--i]="$index">
         <a class="organization" [routerLink]="['/o', organization.id]">
-          <span class="organization__mark"><vd-icon name="building" [size]="18" /></span>
-          <span class="organization__name">{{ organization.name }}</span>
-          <span class="vd-role">{{ roleLabel(organization.role) }}</span>
-          <span class="organization__go"><vd-icon name="chevron-right" [size]="18" /></span>
+          <span class="vd-org-tile organization__tile" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
+          <span class="organization__name" translate="no">{{ organization.name }}</span>
+          <vd-role-chip [role]="organization.role" />
+          <span class="organization__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
         </a>
       </li>
     }

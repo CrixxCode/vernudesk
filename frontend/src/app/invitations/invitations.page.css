@@ -1,0 +1,198 @@
+.panel {
+  display: grid;
+  gap: var(--vd-space-4);
+  margin-bottom: var(--vd-space-6);
+  padding: var(--vd-space-5);
+  border: 1px solid var(--vd-border);
+  border-radius: var(--vd-radius-card);
+  background: var(--vd-surface);
+  animation: vd-task-in 200ms var(--vd-ease-out) both;
+}
+
+.panel .vd-section-title {
+  margin: 0;
+}
+
+.panel__head,
+.panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vd-space-3);
+}
+
+.panel__head {
+  margin: -6px -8px -4px 0;
+}
+
+.panel__foot {
+  flex-wrap: wrap;
+  padding-top: var(--vd-space-4);
+  border-top: 1px solid var(--vd-border);
+}
+
+.panel__actions {
+  display: flex;
+  gap: var(--vd-space-2);
+  margin-left: auto;
+}
+
+.invite__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: var(--vd-space-3);
+  align-items: start;
+}
+
+.invite__field {
+  display: grid;
+  gap: 6px;
+}
+
+.invite__select select {
+  padding-left: 14px;
+  padding-right: 36px;
+  appearance: none;
+  /* Explicit colours: Windows paints native select lists light otherwise, even in dark mode. */
+  background-color: var(--vd-surface);
+  color: var(--vd-text);
+  cursor: pointer;
+}
+
+.invite__select option {
+  background-color: var(--vd-surface);
+  color: var(--vd-text);
+}
+
+/* A select always has a value, so its label stays floated like a filled field. */
+.invite__select .vd-field__label {
+  left: 14px;
+}
+
+.invite__chevron {
+  position: absolute;
+  right: 12px;
+  display: flex;
+  color: var(--vd-text-muted);
+  pointer-events: none;
+}
+
+.issued {
+  border-color: color-mix(in srgb, var(--vd-success) 40%, var(--vd-border));
+  background: color-mix(in srgb, var(--vd-success) 4%, var(--vd-surface));
+}
+
+.issued__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--vd-space-3);
+  align-items: start;
+}
+
+.issued__icon {
+  display: flex;
+  margin-top: 1px;
+  color: var(--vd-success);
+}
+
+.issued__head p {
+  margin-top: var(--vd-space-1);
+  color: var(--vd-text-muted);
+}
+
+.issued__head strong {
+  color: var(--vd-text);
+}
+
+.issued__link {
+  display: flex;
+  gap: var(--vd-space-2);
+}
+
+.issued__link input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--vd-border);
+  border-radius: var(--vd-radius-button);
+  background: var(--vd-surface);
+  color: var(--vd-text);
+  font-family: var(--vd-font-mono);
+  font-size: var(--vd-font-label);
+}
+
+.issued__link .vd-action {
+  height: 40px;
+  min-width: 116px;
+}
+
+.is-copied {
+  background: var(--vd-success);
+}
+
+.page-note {
+  margin-bottom: var(--vd-space-4);
+}
+
+.email {
+  font-weight: 500;
+}
+
+.is-expired .email,
+.is-expired .expires {
+  color: var(--vd-text-muted);
+}
+
+.expires {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.expires vd-icon,
+.expires svg {
+  color: var(--vd-text-muted);
+}
+
+.confirm {
+  margin-right: var(--vd-space-2);
+  color: var(--vd-text-muted);
+}
+
+.vd-table__actions .vd-action + .vd-action {
+  margin-left: var(--vd-space-1);
+}
+
+.retry {
+  margin-top: var(--vd-space-3);
+}
+
+@media (max-width: 760px) {
+  .invite__row {
+    grid-template-columns: 1fr;
+  }
+
+  .panel__actions {
+    width: 100%;
+  }
+
+  .panel__actions .vd-action {
+    flex: 1;
+  }
+
+  .issued__link {
+    flex-wrap: wrap;
+  }
+
+  .issued__link .vd-action {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

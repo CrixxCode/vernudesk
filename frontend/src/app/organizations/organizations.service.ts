@@ -12,6 +12,13 @@ export interface AccountOrganization {
   role: OrganizationRole;
 }
 
+/** An active member of an organization, as `GET /api/organizations/{id}/members` lists it (no email). */
+export interface OrganizationMember {
+  userId: string;
+  displayName: string;
+  role: OrganizationRole;
+}
+
 const ROLE_LABELS: Record<OrganizationRole, string> = {
   OWNER: 'Owner',
   ADMIN: 'Admin',
@@ -38,6 +45,13 @@ export class OrganizationsService {
   get(organizationId: string): Promise<AccountOrganization> {
     return firstValueFrom(
       this.http.get<AccountOrganization>(`/api/organizations/${encodeURIComponent(organizationId)}`),
+    );
+  }
+
+  /** Requires `members:read` in that organization; 403 otherwise. */
+  members(organizationId: string): Promise<OrganizationMember[]> {
+    return firstValueFrom(
+      this.http.get<OrganizationMember[]>(`/api/organizations/${encodeURIComponent(organizationId)}/members`),
     );
   }
 }

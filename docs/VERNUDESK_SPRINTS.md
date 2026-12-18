@@ -145,7 +145,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [x] **VD-S1-07 (P0) [BE][BD]:** validar membresía activa y permiso en cada petición de recursos empresariales; denegar acceso por defecto; fijar el contexto RLS de la organización validada. *(Completada el 2026-12-16: `OrganizationAccess.require(...)`, `GET /api/organizations/{id}` y `/members`.)*
 - [x] **VD-S1-08 (P0) [BE]:** administrar invitaciones con token de un solo uso y expiración; vincular identidad existente o crear nueva. *(Completada el 2026-12-16: VD-037, ADR-0007; entrega del enlace provisional hasta el correo del Sprint 5.)*
 - [ ] **VD-S1-09 (P1) [FE]:** interfaz Angular mínima de login, elección de organización y aceptación de invitación. *(El esqueleto Angular 22.3.0 ya existe; ADR-0002. Implementada y verificada el 2026-12-16 según `docs/design/login_mockup.png`; pendiente de revisión y commit.)*
-- [ ] **VD-S1-10 (P1) [FE][DOC]:** Application Shell mínimo según VD-031 (alternativa D, sidebar colapsable, navegación adaptada al rol y espacio para el panel IA bajo demanda, sin funcionalidad IA). Requiere incorporar la descripción de la alternativa D (P-17). *(Nueva en v0.3; ubicación en Sprint 1 propuesta, pendiente de confirmar.)*
+- [x] **VD-S1-10 (P1) [FE][DOC]:** Application Shell mínimo según VD-031 (alternativa D, sidebar colapsable, navegación adaptada al rol y espacio para el panel IA bajo demanda, sin funcionalidad IA). Descripción de la alternativa D en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md) (P-17 resuelto el 2026-12-18). *(Nueva en v0.3; confirmada en el Sprint 1 el 2026-12-18 con las entradas Home, Members e Invitations; implementada el 2026-12-18, pendiente de revisión.)*
 
 **Renumeración del 2026-12-09:** las historias se renumeraron para que el número indique el orden de ejecución. Los commits y documentos anteriores a esa fecha usan los números antiguos:
 
@@ -405,4 +405,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** cerrar `VD-S1-09` (implementada el 2026-12-16, pendiente de revisión y commit) y continuar con `VD-S1-10` en cuanto el responsable aporte la descripción de la alternativa D (P-17); `VD-S1-04` sigue esperando P-5. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.
+**Siguiente paso recomendado:** revisar y cerrar `VD-S1-09` y `VD-S1-10` (implementadas el 2026-12-16 y el 2026-12-18); `VD-S1-04` sigue esperando P-5. No desarrollar tickets, RAG ni correo antes de cerrar identidad, organizaciones, autorización y aislamiento.

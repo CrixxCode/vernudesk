@@ -1,15 +1,17 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
-import { roleLabel } from '../organizations/organizations.service';
+import { initialsOf } from '../shell/navigation';
 import { AccountBar } from '../shared/account-bar';
+import { focusFirstInvalid } from '../shared/focus-first-invalid';
 import { Icon } from '../shared/icon';
 import { MIN_PASSWORD_LENGTH, notBlank, passwordPolicy } from '../shared/password-rules';
 import { UNREACHABLE_MESSAGE, detailOf, statusOf } from '../shared/problem';
+import { RoleChip } from '../shared/role-chip';
 import { InvitationLink, InvitationPreview, InvitationsService, parseInvitationFragment } from './invitations.service';
 
 /**
@@ -29,7 +31,7 @@ type Step = 'register' | 'sign-in' | 'confirm' | 'other-account';
 @Component({
   selector: 'vd-accept-invitation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Icon, AccountBar],
+  imports: [ReactiveFormsModule, RouterLink, Icon, AccountBar, RoleChip],
   templateUrl: './accept-invitation.page.html',
   styleUrl: './accept-invitation.page.css',
   host: { class: 'vd-task' },
@@ -42,6 +44,7 @@ export class AcceptInvitationPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private link: InvitationLink | null = null;
   protected readonly preview = signal<InvitationPreview | null>(null);
@@ -50,7 +53,7 @@ export class AcceptInvitationPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly showPassword = signal(false);
-  protected readonly roleLabel = roleLabel;
+  protected readonly initialsOf = initialsOf;
   protected readonly minPasswordLength = MIN_PASSWORD_LENGTH;
 
   protected readonly registerForm = this.formBuilder.group({
@@ -60,6 +63,9 @@ export class AcceptInvitationPage implements OnInit {
   protected readonly signInForm = this.formBuilder.group({
     password: ['', Validators.required],
   });
+  private readonly newPassword = toSignal(this.registerForm.controls.password.valueChanges, { initialValue: '' });
+  /** Live feedback on the length rule while typing; the server checks the policy again. */
+  protected readonly passwordLongEnough = computed(() => [...(this.newPassword() ?? '')].length >= MIN_PASSWORD_LENGTH);
 
   protected readonly step = computed<Step | null>(() => {
     const invitation = this.preview();
@@ -119,6 +125,7 @@ export class AcceptInvitationPage implements OnInit {
     const invitation = this.preview();
     if (!invitation || this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement, this.registerForm);
       return;
     }
     const { displayName, password } = this.registerForm.getRawValue();
@@ -134,6 +141,7 @@ export class AcceptInvitationPage implements OnInit {
     const invitation = this.preview();
     if (!invitation || this.signInForm.invalid) {
       this.signInForm.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement, this.signInForm);
       return;
     }
     this.busy.set(true);
@@ -142,7 +150,7 @@ export class AcceptInvitationPage implements OnInit {
       await this.auth.signIn(invitation.email, this.signInForm.getRawValue().password);
     } catch (error) {
       this.signInForm.reset();
-      this.error.set(statusOf(error) === 401 ? 'Incorrect password for this account.' : UNREACHABLE_MESSAGE);
+      this.error.set(statusOf(error) === 401 ? 'Incorrect password for this account. Check it and try again.' : UNREACHABLE_MESSAGE);
       this.busy.set(false);
       return;
     }

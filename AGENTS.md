@@ -2,7 +2,7 @@
 
 > **Propósito:** instrucciones permanentes para cualquier agente de programación que trabaje en este repositorio.  
 > **Proyecto:** VernuDesk (nombre provisional; no implica disponibilidad comercial).  
-> **Última revisión:** 2026-12-09 · Sprint 0 completado; Sprint 1 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
+> **Última revisión:** 2026-12-18 · Sprint 0 completado; Sprint 1 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
 
 ## 1. Lecturas obligatorias y prioridades
 
@@ -46,7 +46,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Backend | Java 25 LTS (VD-034) + Spring Boot 4.2.0, **un único monolito modular** | Implementado (base) |
 | Modularidad | Spring Modulith 2.2.x; paquete raíz = API pública, `internal` = privado | Implementado; verificación en `ApplicationModulesTests` |
 | Módulos | `identity`, `organizations`, `tickets`, `knowledge`, `assistant`, `communications`, `audit`, `governance`, `storage` (VD-024) | Los seis primeros creados (`identity` con entidades, autenticación y los contratos públicos `CurrentAccount`, `AccountDirectory`, `AccountRegistration` y `EmailAddresses`; `organizations` con entidades, el contrato de autorización `OrganizationAccess`, `GET /api/organizations[/{id}[/members]]` e invitaciones (`/api/organizations/{id}/invitations`, `/api/invitations/preview` y `/accept`); el resto vacíos); los tres últimos sin crear |
-| Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Login, selección de organización y aceptación de invitación (VD-S1-09); proxy `/api` en `proxy.conf.json`; sin shell |
+| Frontend | **Angular** 22.3.0 + TypeScript, una sola aplicación (VD-014, ADR-0002) | Login, selección de organización y aceptación de invitación (VD-S1-09); Application Shell en `/o/:organizationId` con Home, Members e Invitations (VD-S1-10); proxy `/api` en `proxy.conf.json` |
 | Base de datos | PostgreSQL compartido, esquemas por dominio, RLS, UUID v7 (VD-025 a VD-027); pgvector para RAG | PostgreSQL 17.12; roles dueño/aplicación, esquemas `identity` y `organizations`, `uuid_generate_v7()` y contexto RLS (`V2`, ADR-0003); `identity.users`, organizaciones, membresías e invitaciones con RLS (`V3`, ADR-0004); credenciales de contraseña (`V4`); catálogo RBAC y matriz de permisos v1 (`V5`, ADR-0006); sin pgvector |
 | Persistencia | Spring Data JPA / Hibernate (VD-032); Flyway obligatorio para el esquema | Implementado; Hibernate solo valida (`ddl-auto=validate`), `open-in-view` desactivado |
 | Autenticación | Sesión de servidor con cookie y CSRF (VD-033, ADR-0005) | Implementado: `/api/auth/csrf`, `/login`, `/me`, `/logout` en `identity.internal` |
@@ -81,10 +81,11 @@ CURRENT_SPRINT.md, AGENTS.md, README.md
 ## 5. Reglas para el frontend Angular
 
 - **Una sola aplicación Angular** para clientes, agentes, administradores y propietarios; áreas por rol con el Router. No crear varias aplicaciones desplegables.
-- **Application Shell (VD-031):** alternativa visual D, sidebar colapsable, navegación adaptada al rol en la organización activa y asistente IA como panel lateral bajo demanda. No cambiar estas decisiones sin aprobación. La descripción de la alternativa D aún no está en el repositorio (P-17): pídela antes de implementar el shell.
+- **Application Shell (VD-031):** alternativa visual D, sidebar colapsable, navegación adaptada al rol en la organización activa y asistente IA como panel lateral bajo demanda. No cambiar estas decisiones sin aprobación. La alternativa D está descrita en [`docs/design/shell/direction-approved.md`](docs/design/shell/direction-approved.md) (P-17 resuelto), con el prototipo `docs/design/shell/dir-2-canvas.html` como referencia visual.
 - Sugerencias, no obligaciones: componentes *standalone*, `HttpClient` con tipos, formularios reactivos, TypeScript estricto, carpetas por funcionalidad (`auth`, `organizations`, `tickets`, `knowledge`, `assistant`, `shared`).
 - Los *guards* y la adaptación por rol solo mejoran la navegación; **no** sustituyen la autorización en Spring Boot. No confiar en `organizationId`, roles o recursos enviados por el navegador.
 - Autenticación (VD-033, ADR-0005): sesión con cookie; Angular usa el soporte XSRF de `HttpClient` (cookie `XSRF-TOKEN`, cabecera `X-XSRF-TOKEN`) y llama a la API desde el mismo origen mediante el proxy de desarrollo. No guardar tokens ni datos de sesión en `localStorage`.
+- **Cada vista nueva** (página o pantalla) se diseña con la *skill* `ui-ux-pro-max` y después se le añaden animaciones y transiciones con las *skills* de Emil Kowalski (`emilkowalski/skills`): `animate` para crearlas, con el criterio de `emil-design-eng`, y `animation-performance` si hay riesgo de perder fotogramas. Están en `~/.agents/skills/`; si la herramienta no las ofrece, leer su `SKILL.md` directamente. La paleta y la tipografía genéricas de `ui-ux-pro-max` no sustituyen la marca ni la alternativa D: de ella se aplican las reglas de UX (estados vacíos, carga, errores, accesibilidad). Las animaciones respetan `prefers-reduced-motion`, animan preferentemente `transform` y `opacity` y solo existen si aportan algo (orientar, confirmar, dar continuidad). Al terminar la vista, auditarla con la *skill* `web-design-guidelines` y corregir los hallazgos antes de darla por hecha; si alguno no se corrige (por contradecir la marca, la alternativa D o una decisión vigente), indicarlo en la entrega con el motivo.
 - Evitar librerías de estado, generadores y frameworks de componentes por defecto. Usar los tokens de [`frontend/src/styles/brand-tokens.css`](frontend/src/styles/brand-tokens.css) y [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
 
 ## 6. Reglas de PostgreSQL, multitenancy y RLS

@@ -20,8 +20,28 @@
   display: block;
 }
 
+/* Dark scenery: chosen in the account menu (data-theme on <html>) or, without a choice, by the system. */
+:host-context(html[data-theme='dark']) {
+  --window-bg: #17141f;
+  --window-border: rgb(150 118 255 / 0.55);
+  --window-shadow: 0 0 34px rgb(124 84 255 / 0.4), 0 26px 50px -18px rgb(0 0 0 / 0.7);
+  --nav-bg: #110f19;
+  --nav-ink: rgb(255 255 255 / 0.16);
+  --nav-active: rgb(255 255 255 / 0.07);
+  --ink: #35314a;
+  --ink-strong: #575170;
+  --search: #221e30;
+  --divider: #1f1c2b;
+  --card: #211c35;
+  --spark: #b092f9;
+  --brand-chip: #6f4fe0;
+  --warning-chip: #c9a94c;
+  --success-chip: #4f9b78;
+  --pill: #8b67f5;
+}
+
 @media (prefers-color-scheme: dark) {
-  :host {
+  :host-context(html:not([data-theme='light'])) {
     --window-bg: #17141f;
     --window-border: rgb(150 118 255 / 0.55);
     --window-shadow: 0 0 34px rgb(124 84 255 / 0.4), 0 26px 50px -18px rgb(0 0 0 / 0.7);

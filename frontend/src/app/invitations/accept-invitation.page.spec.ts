@@ -181,4 +181,20 @@ describe('AcceptInvitationPage', () => {
     expect(invitations.preview).toHaveBeenCalledWith({ organizationId: ORGANIZATION, token: OTHER_TOKEN });
     expect(textOf(fixture)).toContain('Join Second Organization');
   });
+
+  it('shows the invitation as a card and the password rule turning met while typing', async () => {
+    setUp(fragmentFor(TOKEN));
+    invitations.preview.mockResolvedValue(invitation());
+    const fixture = await render();
+
+    expect(query(fixture, '.invitation .vd-chip').textContent).toContain('Customer');
+    expect(query(fixture, '.invitation .email').textContent).toContain('new.person@example.test');
+    expect(query(fixture, '.vd-requirement').classList).not.toContain('is-met');
+
+    typeInto(fixture, '#invitation-new-password', 'long-enough-password');
+    await settle(fixture);
+
+    expect(query(fixture, '.vd-requirement').classList).toContain('is-met');
+    expect(query(fixture, '#invitation-password-hint').className).toBe('vd-hint');
+  });
 });

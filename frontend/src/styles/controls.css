@@ -184,7 +184,8 @@
   color: var(--vd-text);
 }
 
-.vd-alert > svg {
+.vd-alert > svg,
+.vd-alert > vd-icon > svg {
   flex: none;
   margin-top: 2px;
   color: var(--vd-danger);
@@ -253,4 +254,98 @@
       opacity: 0;
     }
   }
+}
+
+/*
+ * ---- Access screens polish (ui-ux-pro-max review, 2026-12-18) ----
+ * Informative messages use the info tone; red stays for errors only.
+ */
+.vd-notice {
+  display: flex;
+  gap: var(--vd-space-2);
+  padding: var(--vd-space-3) var(--vd-space-4);
+  border: 1px solid color-mix(in oklab, var(--vd-info) 32%, transparent);
+  border-radius: var(--vd-radius-card);
+  background: color-mix(in oklab, var(--vd-info) 7%, var(--vd-surface));
+  color: var(--vd-text);
+}
+
+.vd-notice > svg,
+.vd-notice > vd-icon > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--vd-info);
+}
+
+.vd-button--secondary {
+  justify-self: start;
+  border-color: var(--vd-border);
+  background: var(--vd-surface);
+  color: var(--vd-text);
+  text-decoration: none;
+}
+
+.vd-button--secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vd-text) 5%, var(--vd-surface));
+}
+
+/* A requirement that turns green once met, such as the password length. */
+.vd-requirement {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color var(--vd-duration-normal) ease;
+}
+
+.vd-requirement.is-met {
+  color: var(--vd-success);
+}
+
+/* Icon above the title of a screen that ends here (invalid link, no organizations). */
+.vd-status-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vd-text) 7%, transparent);
+  color: var(--vd-text-muted);
+}
+
+.vd-status-icon--accent {
+  background: var(--vd-accent-subtle);
+  color: var(--vd-accent-on-subtle);
+}
+
+/* Quiet line at the end of a screen, such as how to get an account. */
+.vd-foot-note {
+  display: flex;
+  gap: var(--vd-space-2);
+  padding-top: var(--vd-space-4);
+  border-top: 1px solid var(--vd-border);
+  color: var(--vd-text-muted);
+  font-size: var(--vd-font-label);
+}
+
+.vd-foot-note > svg,
+.vd-foot-note > vd-icon > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.vd-hint--warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--vd-warning) 85%, var(--vd-text));
+}
+
+/* Title and lead of a screen, kept close together. */
+.vd-task__head {
+  display: grid;
+  gap: var(--vd-space-2);
+}
+
+.vd-task__head + .vd-form {
+  margin-top: var(--vd-space-2);
 }

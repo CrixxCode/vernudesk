@@ -1,0 +1,209 @@
+import { Location } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { httpError, query, settle, textOf } from '../../testing/dom';
+import { AuthService } from '../auth/auth.service';
+import { AccountOrganization, OrganizationsService } from '../organizations/organizations.service';
+import { ActiveOrganization } from './active-organization';
+import { OrganizationShell } from './organization-shell';
+
+/** Stands in for the pages outside the shell (picker, sign-in). */
+@Component({ selector: 'vd-test-page', template: '<p>Outside</p>' })
+class OutsidePage {}
+
+/** Stands in for a page inside the shell: it reads the organization the shell provides. */
+@Component({ selector: 'vd-test-child', template: '<p class="child">Page of {{ active.organization()?.name }}</p>' })
+class ChildPage {
+  protected readonly active = inject(ActiveOrganization);
+}
+
+describe('OrganizationShell', () => {
+  const demo: AccountOrganization = { id: 'org-1', slug: 'demo', name: 'Demo Support', role: 'OWNER' };
+  const lumen: AccountOrganization = { id: 'org-2', slug: 'lumen', name: 'Lumen Clinic', role: 'CUSTOMER' };
+  let get: ReturnType<typeof vi.fn>;
+  let list: ReturnType<typeof vi.fn>;
+  let signOut: ReturnType<typeof vi.fn>;
+
+  async function open(url: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [
+            {
+              path: 'o/:organizationId',
+              component: OrganizationShell,
+              children: [
+                { path: '', component: ChildPage },
+                { path: 'members', component: ChildPage },
+                { path: 'invitations', component: ChildPage },
+              ],
+            },
+            { path: 'organizations', component: OutsidePage },
+            { path: 'login', component: OutsidePage },
+          ],
+          withComponentInputBinding(),
+        ),
+        { provide: OrganizationsService, useValue: { get, list } },
+        {
+          provide: AuthService,
+          useValue: {
+            account: signal({ id: 'u-1', email: 'owner@demo.vernudesk.test', displayName: 'Olivia Owner' }),
+            signOut,
+          },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await settle(harness.fixture);
+    return harness;
+  }
+
+  const host = (harness: RouterTestingHarness) => harness.fixture.nativeElement as HTMLElement;
+  const navLabels = (harness: RouterTestingHarness) =>
+    [...host(harness).querySelectorAll('.vd-nav-item')].map((item) => item.textContent?.trim());
+
+  beforeEach(() => {
+    localStorage.clear();
+    get = vi.fn((id: string) => Promise.resolve(id === 'org-2' ? lumen : demo));
+    list = vi.fn().mockResolvedValue([demo, lumen]);
+    signOut = vi.fn().mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('opens the organization the server confirms and shares it with the page', async () => {
+    const harness = await open('/o/org-1');
+
+    expect(get).toHaveBeenCalledWith('org-1');
+    expect(query(harness.fixture, '.child').textContent).toContain('Demo Support');
+    expect(query(harness.fixture, '.vd-side__button--organization').getAttribute('aria-label')).toBe(
+      'Demo Support, Owner. Switch organization',
+    );
+  });
+
+  it('shows Home, Members and Invitations to an owner and marks the open section', async () => {
+    const harness = await open('/o/org-1/members');
+
+    expect(navLabels(harness)).toEqual(['Home', 'Members', 'Invitations']);
+    expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Members');
+    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
+  });
+
+  it('shows only Home to a customer', async () => {
+    const harness = await open('/o/org-2');
+
+    expect(navLabels(harness)).toEqual(['Home']);
+  });
+
+  it('names the section from the address even when the sidebar does not offer it', async () => {
+    const harness = await open('/o/org-2/members');
+
+    expect(navLabels(harness)).toEqual(['Home']);
+    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
+  });
+
+  it('goes back to the picker with a notice when the organization is not available (404)', async () => {
+    get.mockRejectedValue(httpError(404));
+
+    const harness = await open('/o/someone-elses');
+
+    expect(TestBed.inject(Location).path()).toBe('/organizations');
+    expect(TestBed.inject(Location).getState()).toEqual(
+      expect.objectContaining({ notice: "That organization isn't available to your account." }),
+    );
+    expect(host(harness).querySelector('.vd-shell')).toBeNull();
+  });
+
+  it('says the server is unreachable on other failures', async () => {
+    get.mockRejectedValue(httpError(0));
+
+    const harness = await open('/o/org-1');
+
+    expect(textOf(harness.fixture)).toContain("We couldn't reach VernuDesk");
+  });
+
+  it('collapses the sidebar to icons and remembers it', async () => {
+    const harness = await open('/o/org-1');
+    const toggle = query<HTMLButtonElement>(harness.fixture, 'button[aria-controls=vd-sidebar].vd-only-desktop');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    toggle.click();
+    await settle(harness.fixture);
+
+    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-collapsed');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-label')).toBe('Expand sidebar');
+    expect(localStorage.getItem('vd-sidebar-collapsed')).toBe('1');
+    expect(query(harness.fixture, '.vd-crumbs').textContent).toContain('Demo Support');
+  });
+
+  it('toggles the sidebar with [ and the assistant with J, and closes the assistant with Escape', async () => {
+    const harness = await open('/o/org-1');
+    const press = async (key: string) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await settle(harness.fixture);
+    };
+
+    await press('[');
+    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-collapsed');
+
+    await press('j');
+    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-assistant-open');
+    expect(query(harness.fixture, '#vd-assistant').hasAttribute('inert')).toBe(false);
+
+    await press('Escape');
+    expect(query(harness.fixture, '.vd-shell').classList).not.toContain('is-assistant-open');
+    expect(query(harness.fixture, '#vd-assistant').hasAttribute('inert')).toBe(true);
+  });
+
+  it('lists the organizations of the account in the selector, with the open one marked', async () => {
+    const harness = await open('/o/org-1');
+
+    query<HTMLButtonElement>(harness.fixture, '.vd-side__button--organization').click();
+    await settle(harness.fixture);
+
+    const menu = query(harness.fixture, '#vd-organization-menu');
+    expect(menu.classList).toContain('is-open');
+    const items = [...menu.querySelectorAll('a.vd-menu__item')];
+    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/o/org-1', '/o/org-2']);
+    expect(items[0].getAttribute('aria-current')).toBe('true');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle(harness.fixture);
+    expect(menu.classList).not.toContain('is-open');
+  });
+
+  it('changes the theme from the account menu', async () => {
+    const harness = await open('/o/org-1');
+    query<HTMLButtonElement>(harness.fixture, '.vd-side__account .vd-side__button').click();
+    await settle(harness.fixture);
+
+    const dark = [...host(harness).querySelectorAll<HTMLButtonElement>('.vd-segmented button')].find((button) =>
+      button.textContent?.includes('Dark'),
+    )!;
+    dark.click();
+    await settle(harness.fixture);
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(dark.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('signs out and goes to the sign-in screen', async () => {
+    const harness = await open('/o/org-1');
+
+    [...host(harness).querySelectorAll<HTMLButtonElement>('.vd-menu__item')]
+      .find((button) => button.textContent?.includes('Sign out'))!
+      .click();
+    await settle(harness.fixture);
+
+    expect(signOut).toHaveBeenCalled();
+    expect(TestBed.inject(Location).path()).toBe('/login');
+  });
+});

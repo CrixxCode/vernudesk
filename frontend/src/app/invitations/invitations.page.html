@@ -1,0 +1,290 @@
+<div class="vd-page">
+  <header class="vd-page-head">
+    <div>
+      <h1>
+        Invitations
+        @if (pendingCount() !== null) {
+          <span class="vd-count">{{ pendingCount() }}<span class="vd-visually-hidden"> pending</span></span>
+        }
+      </h1>
+      <p>People join {{ active.organization()?.name }} by invitation. Each link works once and expires.</p>
+    </div>
+    @if (canManage() && !formOpen()) {
+      <button
+        class="vd-action"
+        [class.vd-action--secondary]="issued() !== null"
+        id="invite-open"
+        type="button" aria-controls="invite-form" aria-expanded="false" (click)="openForm()">
+        <vd-icon name="plus" [size]="16" />
+        Invite
+      </button>
+    }
+  </header>
+
+  <div class="vd-visually-hidden" role="status" aria-live="polite">{{ note() }}{{ copied() ? 'Link copied.' : '' }}</div>
+
+  @if (formOpen()) {
+    <form class="panel invite" id="invite-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="panel__head">
+        <h2 class="vd-section-title">Invite someone</h2>
+        <button class="vd-icon-button" type="button" aria-label="Close" (click)="closeForm()">
+          <vd-icon name="x" [size]="18" />
+        </button>
+      </div>
+      @if (formError(); as message) {
+        <div class="vd-alert" role="alert">
+          <vd-icon name="alert" [size]="18" />
+          <span>{{ message }}</span>
+        </div>
+      }
+      <div class="invite__row">
+        <div class="invite__field">
+          <div class="vd-field" [attr.data-invalid]="showEmailError()">
+            <span class="vd-field__icon"><vd-icon name="mail" [size]="18" /></span>
+            <input
+              class="vd-field__input"
+              id="invite-email"
+              type="email"
+              name="email"
+              formControlName="email"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder=" "
+              [attr.aria-invalid]="showEmailError()"
+              [attr.aria-describedby]="showEmailError() ? 'invite-email-error' : null"
+            />
+            <label class="vd-field__label" for="invite-email">Email address</label>
+          </div>
+          @if (showEmailError()) {
+            <p class="vd-field-error" id="invite-email-error">Enter a valid email address.</p>
+          }
+        </div>
+        <div class="invite__field">
+          <div class="vd-field invite__select">
+            <select class="vd-field__input" id="invite-role" name="role" formControlName="role" aria-describedby="invite-role-hint">
+              @for (role of roleOptions(); track role) {
+                <option [value]="role">{{ roleLabel(role) }}</option>
+              }
+            </select>
+            <label class="vd-field__label" for="invite-role">Role</label>
+            <span class="invite__chevron" aria-hidden="true"><vd-icon name="chevrons-up-down" [size]="16" /></span>
+          </div>
+          <p class="vd-hint" id="invite-role-hint">{{ roleHint() }}</p>
+        </div>
+      </div>
+      <div class="panel__foot">
+        <p class="vd-hint">You'll get a link to send yourself: VernuDesk doesn't send email yet.</p>
+        <div class="panel__actions">
+          <button class="vd-action vd-action--ghost" type="button" (click)="closeForm()">Cancel</button>
+          <button class="vd-action" type="submit" [disabled]="submitting()">
+            @if (submitting()) {
+              <span class="vd-spinner" aria-hidden="true"></span>
+              Creating link…
+            } @else {
+              Create invitation
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+
+  @if (issued(); as result) {
+    <section class="panel issued" aria-labelledby="issued-title">
+      <div class="issued__head">
+        <span class="issued__icon"><vd-icon name="circle-check" [size]="22" /></span>
+        <div>
+          <h2 id="issued-title" class="vd-section-title">Invitation ready for <span translate="no">{{ result.invitation.email }}</span></h2>
+          <p>
+            Joins as <vd-role-chip [role]="result.invitation.role" />. Send them this link: it works once, expires
+            <span [title]="result.invitation.expiresAt | date: 'medium'">{{ relativeTime(result.invitation.expiresAt) }}</span>, and
+            <strong>is shown only now</strong>.
+          </p>
+        </div>
+        <button class="vd-icon-button" type="button" aria-label="Dismiss link" (click)="issued.set(null)">
+          <vd-icon name="x" [size]="16" />
+        </button>
+      </div>
+      <div class="issued__link">
+        <label class="vd-visually-hidden" for="issued-url">Invitation link</label>
+        <input id="issued-url" name="invitation-link" type="text" readonly translate="no" autocomplete="off" spellcheck="false" [value]="result.acceptUrl" (focus)="$any($event.target).select()" />
+        <button
+          class="vd-action"
+          id="issued-copy"
+          type="button"
+          [class.is-copied]="copied()"
+          (click)="copyLink(result.acceptUrl)"
+        >
+          <vd-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
+          {{ copied() ? 'Copied' : 'Copy link' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (note(); as message) {
+    <p class="vd-success-note page-note">
+      <vd-icon name="circle-check" [size]="18" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (rowError(); as message) {
+    <div class="vd-alert page-note" role="alert">
+      <vd-icon name="alert" [size]="18" />
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  @switch (state()) {
+    @case ('ready') {
+      @if (list()!.length > 0) {
+        <div class="vd-table-wrap">
+          <table class="vd-table">
+            <caption class="vd-visually-hidden">Invitations of {{ active.organization()?.name }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Invited person</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Expires</th>
+                @if (canManage()) {
+                  <th scope="col"><span class="vd-visually-hidden">Actions</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (invitation of list(); track invitation.id) {
+                <tr [class.is-expired]="invitation.status !== 'PENDING'">
+                  <td>
+                    <span class="vd-person">
+                      <span class="vd-avatar vd-avatar--row" [attr.data-tone]="avatarToneOf(invitation.email)" aria-hidden="true">
+                        <vd-icon name="mail" [size]="15" />
+                      </span>
+                      <span class="vd-cell-stack">
+                        <span class="email" translate="no">{{ invitation.email }}</span>
+                        <small [title]="invitation.createdAt | date: 'medium'">Invited {{ relativeTime(invitation.createdAt) }}</small>
+                      </span>
+                    </span>
+                  </td>
+                  <td><vd-role-chip [role]="invitation.role" /></td>
+                  <td>
+                    @if (invitation.status === 'PENDING') {
+                      <span class="vd-badge vd-badge--info">Pending</span>
+                    } @else {
+                      <span class="vd-badge vd-badge--neutral">Expired</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="vd-num expires" [title]="invitation.expiresAt | date: 'medium'">
+                      <vd-icon name="clock" [size]="14" />
+                      {{ relativeTime(invitation.expiresAt) }}
+                    </span>
+                  </td>
+                  @if (canManage()) {
+                    <td class="vd-table__actions">
+                      @if (canRevoke(invitation)) {
+                        @if (confirming() === invitation.id) {
+                          <span class="confirm">Revoke this invitation?</span>
+                          <button
+                            class="vd-action vd-action--danger"
+                            type="button"
+                            [id]="'revoke-confirm-' + invitation.id"
+                            [attr.aria-label]="'Confirm revoking the invitation for ' + invitation.email"
+                            [disabled]="revoking() === invitation.id"
+                            (click)="revoke(invitation)"
+                          >
+                            Revoke
+                          </button>
+                          <button class="vd-action vd-action--ghost" type="button" (click)="cancelRevoke(invitation)">
+                            Cancel
+                          </button>
+                        } @else {
+                          <button
+                            class="vd-action vd-action--quiet-danger"
+                            type="button"
+                            [id]="'revoke-' + invitation.id"
+                            [attr.aria-label]="'Revoke invitation for ' + invitation.email"
+                            (click)="askRevoke(invitation)"
+                          >
+                            Revoke
+                          </button>
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="vd-empty">
+          <span class="vd-empty__icon"><vd-icon name="mail-plus" [size]="22" /></span>
+          <h2>No pending invitations</h2>
+          <p>
+            {{
+              !canManage()
+                ? 'Nobody has been invited yet.'
+                : roleOptions().includes('ADMIN')
+                  ? 'Invite admins, agents and customers to work in this organization.'
+                  : 'Invite agents and customers to work in this organization.'
+            }}
+          </p>
+          @if (canManage() && !formOpen()) {
+            <div class="vd-empty__actions">
+              <button class="vd-action vd-action--secondary" type="button" (click)="openForm()">
+                <vd-icon name="plus" [size]="16" />
+                Invite someone
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+    @case ('forbidden') {
+      <div class="vd-empty vd-empty--quiet">
+        <span class="vd-empty__icon"><vd-icon name="lock" [size]="22" /></span>
+        <h2>Invitations are managed by owners and admins</h2>
+        <p>Your role in {{ active.organization()?.name }} doesn't include invitations.</p>
+        <div class="vd-empty__actions">
+          <a class="vd-action vd-action--secondary" routerLink="..">Back to Home</a>
+        </div>
+      </div>
+    }
+    @case ('failed') {
+      <div class="vd-alert" role="alert">
+        <vd-icon name="alert" [size]="18" />
+        <span>{{ unreachable }}</span>
+      </div>
+      <div class="retry">
+        <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
+          <vd-icon name="refresh" [size]="16" />
+          Try again
+        </button>
+      </div>
+    }
+    @default {
+      <div class="vd-table-wrap" aria-busy="true">
+        <p class="vd-visually-hidden" role="status">Loading invitations…</p>
+        <table class="vd-table" aria-hidden="true">
+          <tbody>
+            @for (width of placeholders; track $index) {
+              <tr>
+                <td>
+                  <span class="vd-person">
+                    <span class="vd-skeleton vd-skeleton--circle"></span>
+                    <span class="vd-skeleton" [style.width.px]="width"></span>
+                  </span>
+                </td>
+                <td><span class="vd-skeleton" style="width: 64px"></span></td>
+                <td><span class="vd-skeleton" style="width: 72px"></span></td>
+                <td><span class="vd-skeleton" style="width: 80px"></span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

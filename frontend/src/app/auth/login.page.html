@@ -1,4 +1,7 @@
-<h1 class="vd-page-title">Sign in</h1>
+<div class="vd-task__head">
+  <h1 class="vd-page-title">Sign in</h1>
+  <p class="vd-page-lead">Welcome back. Use the email and password of your VernuDesk account.</p>
+</div>
 
 <form class="vd-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   @if (error(); as message) {
@@ -14,6 +17,7 @@
       class="vd-field__input"
       id="login-email"
       type="email"
+      name="email"
       formControlName="email"
       autocomplete="username"
       spellcheck="false"
@@ -33,11 +37,15 @@
       class="vd-field__input"
       id="login-password"
       [type]="showPassword() ? 'text' : 'password'"
+      name="password"
       formControlName="password"
       autocomplete="current-password"
       placeholder=" "
       [attr.aria-invalid]="showError('password')"
-      [attr.aria-describedby]="showError('password') ? 'login-password-error' : null"
+      [attr.aria-describedby]="passwordDescription()"
+      (keydown)="trackCapsLock($event)"
+      (keyup)="trackCapsLock($event)"
+      (blur)="capsLock.set(false)"
     />
     <label class="vd-field__label" for="login-password">Password</label>
     <button
@@ -52,6 +60,12 @@
   </div>
   @if (showError('password')) {
     <p class="vd-field-error" id="login-password-error">Enter your password.</p>
+  }
+  @if (capsLock()) {
+    <p class="vd-hint vd-hint--warning" id="login-caps-lock">
+      <vd-icon name="alert" [size]="14" />
+      Caps Lock is on.
+    </p>
   }
 
   <button
@@ -76,3 +90,8 @@
     }
   </button>
 </form>
+
+<p class="vd-foot-note">
+  <vd-icon name="mail-plus" [size]="16" />
+  <span>No account yet? People join VernuDesk through an invitation from their organization.</span>
+</p>

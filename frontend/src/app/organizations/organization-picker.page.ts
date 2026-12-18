@@ -2,16 +2,18 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
+import { initialsOf } from '../shell/navigation';
 import { AccountBar } from '../shared/account-bar';
 import { Icon } from '../shared/icon';
 import { UNREACHABLE_MESSAGE } from '../shared/problem';
-import { AccountOrganization, OrganizationsService, roleLabel } from './organizations.service';
+import { RoleChip } from '../shared/role-chip';
+import { AccountOrganization, OrganizationsService } from './organizations.service';
 
 /** Choice of the organization to work in (VD-S1-09). Each role applies only to its organization. */
 @Component({
   selector: 'vd-organization-picker-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, AccountBar],
+  imports: [RouterLink, Icon, AccountBar, RoleChip],
   templateUrl: './organization-picker.page.html',
   styleUrl: './organization-picker.page.css',
   host: { class: 'vd-task' },
@@ -21,7 +23,7 @@ export class OrganizationPickerPage implements OnInit {
 
   protected readonly organizations = signal<AccountOrganization[] | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly roleLabel = roleLabel;
+  protected readonly initialsOf = initialsOf;
   /** Message passed by a screen that could not open an organization. */
   protected readonly notice = signal<string | null>(noticeFrom(inject(Location).getState()));
 

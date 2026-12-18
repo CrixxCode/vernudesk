@@ -491,6 +491,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** la adaptación por rol en la interfaz es solo de navegación y presentación; la autorización sigue en el backend (VD-017). El panel IA no tiene funcionalidad hasta el Sprint 4. **La descripción gráfica de la alternativa D no existe en el repositorio**; debe incorporarse a `docs/` antes de implementar el shell (P-17). No implementado.
 
+**Actualización (18-12-2026):** descripción incorporada en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md): el responsable eligió la dirección «Canvas» con el logotipo arriba, el selector de organización abajo, el sidebar colapsado a iconos y las tablas de «Console»; se registra como la alternativa D (resuelve P-17). La decisión no cambia.
+
 ---
 
 ## 6c. Decisiones registradas en el Sprint 1 (09-12-2026)
@@ -630,7 +632,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |
 | P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
-| P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. | VD-S1-10 |
+| P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. **RESUELTO** el 18-12-2026: dirección «Canvas» con el cambio pedido, en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md). | VD-S1-10 |
 
 **Criterio para resolverlas:** tomar decisiones justo antes del hito que las necesite y documentar la solución en `docs/adr/`.
 

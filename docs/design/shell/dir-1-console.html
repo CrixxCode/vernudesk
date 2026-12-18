@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — shell, direction 1: Console</title>
+<meta name="claude:search" content="Clickable prototype of a helpdesk app shell with a dark collapsible sidebar, a ticket inbox and an assistant panel docked as a third column. Switch organizations to see navigation adapt to each role, collapse the sidebar, open the assistant and change the theme. Sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* Direction 1 · Console
+   The product window drawn on the sign-in screen, made real: a Vernu Black sidebar in both
+   themes, a light working area, and the assistant docked as a third column that pushes content. */
+:root {
+  --side-w: 252px;
+  --side-w-collapsed: 68px;
+  --ai-w: 392px;
+  --side-bg: #0C0D12;
+  --side-line: rgb(255 255 255 / 0.07);
+  --side-text: #C9CBD6;
+  --side-muted: #8A8EA0;
+  --side-hover: rgb(255 255 255 / 0.06);
+  --side-active: rgb(169 154 251 / 0.16);
+}
+:root[data-theme="dark"] { --side-bg: #08090C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --side-bg: #08090C; } }
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) 0;
+  height: 100vh; height: 100dvh;
+  transition: grid-template-columns var(--vd-duration-normal) var(--ease-out);
+}
+.ai-open .shell { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--ai-w); }
+
+/* Sidebar */
+.side {
+  position: relative; z-index: 20;
+  display: flex; flex-direction: column; min-width: 0;
+  background: var(--side-bg); color: var(--side-text);
+  border-right: 1px solid var(--side-line);
+}
+.side :focus-visible { outline-color: #A99AFB; }
+.side-top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 10px 0 18px; flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; }
+.brand svg { width: 26px; height: 20px; }
+.side .icon-btn { color: var(--side-muted); }
+.side .icon-btn:hover { background: var(--side-hover); color: #fff; }
+.side-close { display: none; }
+
+.org { position: relative; flex: none; padding: 4px 10px 10px; }
+.org-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px;
+  border: 1px solid var(--side-line); border-radius: 8px; background: rgb(255 255 255 / 0.03);
+  color: #fff; text-align: left;
+  transition: background-color var(--vd-duration-fast) var(--ease-out);
+}
+.org-btn:hover { background: var(--side-hover); }
+.org-btn .org-tile { background: #6D5CE7; color: #fff; }
+.org-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.org-text > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.org-text small { font-size: 12px; font-weight: 400; color: var(--side-muted); }
+.org-btn > svg { color: var(--side-muted); }
+.org .menu { top: calc(100% - 4px); left: 10px; }
+
+.side-nav { flex: 1; min-height: 0; overflow: hidden auto; padding: 6px 10px; }
+.nav-group + .nav-group { margin-top: 20px; }
+.nav-label { padding: 0 10px 6px; font-size: 12px; color: var(--side-muted); white-space: nowrap; }
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px;
+  border-radius: 7px; color: var(--side-text); text-decoration: none; white-space: nowrap;
+  font-size: 13px; font-weight: 500;
+  transition: background-color var(--vd-duration-fast) var(--ease-out), color var(--vd-duration-fast) var(--ease-out);
+}
+.nav-item + .nav-item { margin-top: 2px; }
+.nav-item:hover { background: var(--side-hover); color: #fff; }
+.nav-item[aria-current] { background: var(--side-active); color: #fff; }
+.nav-item[aria-current] svg { color: #A99AFB; }
+.nav-item[aria-current]::before {
+  content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px;
+  border-radius: 0 3px 3px 0; background: #A99AFB;
+}
+.nav-count { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--side-muted); }
+
+.side-foot { position: relative; flex: none; padding: 10px; border-top: 1px solid var(--side-line); }
+.user-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px;
+  border: 0; border-radius: 8px; background: none; color: #fff; text-align: left;
+}
+.user-btn:hover { background: var(--side-hover); }
+.user-btn .avatar { width: 32px; height: 32px; font-size: 12px; background: #22203A; color: #A99AFB; }
+.user-text { display: flex; flex-direction: column; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.user-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--side-muted); }
+.side-foot .menu { bottom: calc(100% + 4px); left: 10px; transform-origin: bottom left; }
+.side-foot .menu:not(.is-open) { transform: scale(0.97) translateY(4px); }
+
+/* Collapsed rail (desktop only) */
+@media (min-width: 761px) {
+  .is-collapsed .shell { grid-template-columns: var(--side-w-collapsed) minmax(0, 1fr) 0; }
+  .is-collapsed.ai-open .shell { grid-template-columns: var(--side-w-collapsed) minmax(0, 1fr) var(--ai-w); }
+  .is-collapsed .side-top { justify-content: center; padding: 0; }
+  .is-collapsed .brand,
+  .is-collapsed .org-text, .is-collapsed .org-btn > svg,
+  .is-collapsed .nav-label, .is-collapsed .nav-text, .is-collapsed .nav-count,
+  .is-collapsed .user-text { display: none; }
+  .is-collapsed .org-btn { justify-content: center; padding: 6px; border-color: transparent; background: none; }
+  .is-collapsed .org-btn .org-tile { width: 32px; height: 32px; }
+  .is-collapsed .side-nav { overflow: visible; }
+  .is-collapsed .nav-group + .nav-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--side-line); }
+  .is-collapsed .nav-item { justify-content: center; padding: 0; }
+  .is-collapsed .user-btn { justify-content: center; }
+  .is-collapsed [data-tip] { position: relative; }
+  .is-collapsed [data-tip]:hover::after,
+  .is-collapsed [data-tip]:focus-visible::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; z-index: 70;
+    transform: translateY(-50%); padding: 5px 9px; border-radius: 6px; pointer-events: none;
+    background: #181A23; color: #F4F4F7; font-size: 12px; font-weight: 500; white-space: nowrap;
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Working area */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.top {
+  display: flex; align-items: center; gap: 12px; flex: none; height: 56px; padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--vd-border); background: var(--vd-surface);
+}
+.crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--vd-text-muted); white-space: nowrap; }
+.crumbs > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.crumbs .sep { color: var(--vd-border-control); }
+.crumbs strong { color: var(--vd-text); font-weight: 600; }
+.top-actions { display: flex; gap: 8px; margin-left: auto; }
+.content { flex: 1; min-height: 0; overflow: auto; }
+.org-changed .content .page { animation: settle var(--vd-duration-normal) var(--ease-out); }
+@keyframes settle { from { opacity: 0.4; transform: translateY(4px); } }
+
+/* Assistant: third column, pushes content */
+.assistant { min-width: 0; overflow: hidden; border-left: 1px solid var(--vd-border); }
+html:not(.ai-open) .assistant { border-left-color: transparent; }
+.assistant > .ai { width: var(--ai-w); }
+
+.only-mobile, .scrim { display: none; }
+
+@media (max-width: 760px) {
+  .shell, .ai-open .shell { display: block; }
+  .main { height: 100vh; height: 100dvh; }
+  .side {
+    position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(300px, 86vw);
+    transform: translateX(-100%); transition: transform var(--vd-duration-normal) var(--ease-out);
+  }
+  .nav-open .side { transform: none; }
+  .side-collapse { display: none; }
+  .side-close { display: inline-grid; }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 30; background: rgb(12 13 18 / 0.5);
+    opacity: 0; pointer-events: none; transition: opacity var(--vd-duration-normal) var(--ease-out);
+  }
+  .nav-open .scrim { opacity: 1; pointer-events: auto; }
+  .only-mobile { display: inline-grid; }
+  .top { padding: 0 8px; }
+  .crumbs > span:first-child, .crumbs .sep, .hide-sm, .top kbd { display: none; }
+  .assistant {
+    position: fixed; inset: 0; z-index: 50; border: 0;
+    transform: translateY(100%); transition: transform var(--vd-duration-normal) var(--ease-out);
+  }
+  .ai-open .assistant { transform: none; }
+  .assistant > .ai { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="sidebar" aria-label="Sidebar">
+    <div class="side-top">
+      <span class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg><span class="brand-name">VernuDesk</span></span>
+      <button class="icon-btn side-collapse" type="button" data-action="collapse" aria-controls="sidebar" data-tip="Expand sidebar  [">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+      <button class="icon-btn side-close" type="button" data-action="nav" aria-label="Close navigation">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="org">
+      <button class="org-btn" type="button" data-action="menu" data-target="org" aria-controls="org-menu" aria-expanded="false" data-tip="Switch organization">
+        <span class="org-tile" data-slot="org-initials"></span>
+        <span class="org-text"><span data-slot="org-name"></span><small>Your role: <span data-slot="org-role"></span></small></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+        <span class="sr-only">Switch organization</span>
+      </button>
+      <div class="menu" id="org-menu" data-menu="org" data-slot="org-menu"></div>
+    </div>
+    <nav class="side-nav" data-slot="nav" aria-label="Organization navigation"></nav>
+    <div class="side-foot">
+      <button class="user-btn" type="button" data-action="menu" data-target="user" aria-controls="user-menu" aria-expanded="false" data-tip="Account and theme">
+        <span class="avatar" data-slot="account-initials"></span>
+        <span class="user-text"><span data-slot="account-name"></span><small data-slot="account-email"></small></span>
+      </button>
+      <div class="menu" id="user-menu" data-menu="user" data-slot="user-menu"></div>
+    </div>
+  </aside>
+  <div class="scrim" data-action="nav" aria-hidden="true"></div>
+
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn only-mobile" type="button" data-action="nav" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="crumbs"><span data-slot="org-name"></span><span class="sep" aria-hidden="true">/</span><strong data-slot="page-title"></strong></div>
+      <div class="top-actions">
+        <button class="btn btn-secondary" type="button" data-action="assistant" aria-controls="assistant" aria-expanded="false" aria-label="Assistant" aria-keyshortcuts="J">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
+          <span class="hide-sm">Assistant</span><kbd>J</kbd>
+        </button>
+        <button class="btn btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span data-slot="new-label"></span>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="main"><div class="page" data-slot="page"></div></main>
+  </div>
+
+  <aside class="assistant" id="assistant" data-slot="assistant" aria-label="Assistant"></aside>
+</div>
+<script src="assets/prototype.js"></script>
+<script>VDShell.mount({ id: 'console', number: 1 });</script>
+</body>
+</html>

@@ -16,8 +16,25 @@
   display: block;
 }
 
+/* Dark scenery: chosen in the account menu (data-theme on <html>) or, without a choice, by the system. */
+:host-context(html[data-theme='dark']) {
+  --panel-from: #131122;
+  --panel-to: #1d1739;
+  --hill-back: rgb(46 34 92 / 0.45);
+  --hill-top: #2b1f5a;
+  --hill-bottom: #452a96;
+  --hill-rim: rgb(140 104 255 / 0.75);
+  --swoosh-start: #4a2aa6;
+  --swoosh-end: #7a4cf0;
+  --swoosh-rim: rgb(186 154 255 / 0.95);
+  --headline: #f5f4fb;
+  --accent-word: #b092f9;
+  --lead: #a9a8c3;
+  --task-bg: #0e0e1c;
+}
+
 @media (prefers-color-scheme: dark) {
-  :host {
+  :host-context(html:not([data-theme='light'])) {
     --panel-from: #131122;
     --panel-to: #1d1739;
     --hill-back: rgb(46 34 92 / 0.45);
@@ -98,6 +115,29 @@
   display: block;
   width: clamp(170px, 13vw, 220px);
   height: auto;
+}
+
+/* One logo per theme, following the same choice as the scenery. */
+.brand__logo--dark {
+  display: none;
+}
+
+:host-context(html[data-theme='dark']) .brand__logo--light {
+  display: none;
+}
+
+:host-context(html[data-theme='dark']) .brand__logo--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(html:not([data-theme='light'])) .brand__logo--light {
+    display: none;
+  }
+
+  :host-context(html:not([data-theme='light'])) .brand__logo--dark {
+    display: block;
+  }
 }
 
 .brand__headline {

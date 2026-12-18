@@ -41,10 +41,36 @@ p {
   margin: 0;
 }
 
+/* Headings without a lonely last word; body text without widows. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
+}
+
+/* No double-tap zoom delay on controls; a tap shows the brand tint, not the browser's grey. */
+html {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--vd-accent) 14%, transparent);
+}
+
+a,
+button,
+input,
+select,
+label,
+summary {
+  touch-action: manipulation;
 }
 
 a {

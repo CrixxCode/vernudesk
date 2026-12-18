@@ -41,6 +41,19 @@ describe('LoginPage', () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 
+  it('moves focus to the first field that needs fixing', async () => {
+    const fixture = await render();
+
+    submit(fixture);
+    await settle(fixture);
+    expect(document.activeElement?.id).toBe('login-email');
+
+    typeInto(fixture, '#login-email', 'owner@example.test');
+    submit(fixture);
+    await settle(fixture);
+    expect(document.activeElement?.id).toBe('login-password');
+  });
+
   it('says the credentials are wrong on 401 and clears the password', async () => {
     const fixture = await render();
     signIn.mockRejectedValue(httpError(401));
@@ -50,7 +63,7 @@ describe('LoginPage', () => {
     submit(fixture);
     await settle(fixture);
 
-    expect(query(fixture, '[role=alert]').textContent).toContain('Incorrect email or password.');
+    expect(query(fixture, '[role=alert]').textContent).toContain('Incorrect email or password. Check both and try again.');
     expect(query<HTMLInputElement>(fixture, '#login-password').value).toBe('');
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -102,5 +115,31 @@ describe('LoginPage', () => {
 
     expect(query<HTMLInputElement>(fixture, '#login-password').type).toBe('text');
     expect(toggle.getAttribute('aria-label')).toBe('Hide password');
+  });
+
+  it('warns while Caps Lock is on in the password field', async () => {
+    const fixture = await render();
+    const password = query<HTMLInputElement>(fixture, '#login-password');
+    const capsLockKey = (on: boolean) => {
+      const event = new KeyboardEvent('keyup', { key: 'a' });
+      Object.defineProperty(event, 'getModifierState', { value: (key: string) => key === 'CapsLock' && on });
+      password.dispatchEvent(event);
+    };
+
+    capsLockKey(true);
+    await settle(fixture);
+    expect(query(fixture, '#login-caps-lock').textContent).toContain('Caps Lock is on');
+    expect(password.getAttribute('aria-describedby')).toBe('login-caps-lock');
+
+    capsLockKey(false);
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#login-caps-lock')).toBeNull();
+    expect(password.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('explains how to get an account', async () => {
+    const fixture = await render();
+
+    expect(textOf(fixture)).toContain('People join VernuDesk through an invitation');
   });
 });

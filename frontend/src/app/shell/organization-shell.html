@@ -1,0 +1,211 @@
+@if (active.organization(); as organization) {
+  <a class="vd-skip-link" href="#vd-main">Skip to content</a>
+  <div
+    class="vd-shell"
+    [class.is-collapsed]="collapsed()"
+    [class.is-nav-open]="navOpen()"
+    [class.is-assistant-open]="assistantOpen()"
+  >
+    <aside class="vd-side" id="vd-sidebar" aria-label="Sidebar">
+      <div class="vd-side__inner">
+        <a class="vd-side__brand" [routerLink]="linkFor('')" data-tip="Home">
+          <svg class="vd-side__symbol" viewBox="8 12 96 72" aria-hidden="true" focusable="false">
+            <path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7" />
+            <path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB" />
+          </svg>
+          <span class="vd-side__text" translate="no">VernuDesk</span>
+          <span class="vd-visually-hidden">, home of {{ organization.name }}</span>
+        </a>
+
+        <nav class="vd-side__nav" aria-label="Organization navigation">
+          @for (group of navigation(); track group.label) {
+            <div class="vd-nav-group" role="group" [attr.aria-labelledby]="'vd-nav-' + $index">
+              <div class="vd-nav-group__label" [id]="'vd-nav-' + $index">{{ group.label }}</div>
+              @for (entry of group.entries; track entry.path) {
+                <a
+                  class="vd-nav-item"
+                  [routerLink]="linkFor(entry.path)"
+                  routerLinkActive="is-active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  ariaCurrentWhenActive="page"
+                  [attr.data-tip]="entry.label"
+                >
+                  <vd-icon [name]="entry.icon" [size]="18" />
+                  <span class="vd-side__text">{{ entry.label }}</span>
+                </a>
+              }
+            </div>
+          }
+        </nav>
+
+        <div class="vd-side__account vd-menu-root">
+          <button
+            class="vd-side__button"
+            type="button"
+            aria-controls="vd-account-menu"
+            [attr.aria-expanded]="openMenu() === 'account'"
+            data-tip="Account and theme"
+            [attr.aria-label]="auth.account()?.displayName + ', account and theme'"
+            (click)="toggleMenu('account')"
+          >
+            <span class="vd-avatar" aria-hidden="true">{{ initialsOf(auth.account()?.displayName) }}</span>
+            <span class="vd-side__text" translate="no">{{ auth.account()?.displayName }}</span>
+          </button>
+          <div class="vd-menu vd-menu--up" id="vd-account-menu" [class.is-open]="openMenu() === 'account'">
+            <div class="vd-menu__account">
+              <span class="vd-avatar vd-avatar--large" aria-hidden="true">{{ initialsOf(auth.account()?.displayName) }}</span>
+              <span>
+                <strong translate="no">{{ auth.account()?.displayName }}</strong>
+                <small translate="no">{{ auth.account()?.email }}</small>
+              </span>
+            </div>
+            <div class="vd-menu__separator"></div>
+            <div class="vd-menu__label" id="vd-theme-label">Theme</div>
+            <div class="vd-segmented vd-segmented--theme" role="group" aria-labelledby="vd-theme-label">
+              @for (option of themes; track option.value) {
+                <button type="button" [attr.aria-pressed]="theme.preference() === option.value" (click)="setTheme(option.value)">
+                  <vd-icon [name]="option.icon" [size]="15" />
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+            <div class="vd-menu__separator"></div>
+            <button class="vd-menu__item" type="button" [disabled]="signingOut()" (click)="signOut()">
+              <vd-icon name="log-out" [size]="16" />
+              Sign out
+            </button>
+          </div>
+        </div>
+
+        <div class="vd-side__organization vd-menu-root">
+          <button
+            class="vd-side__button vd-side__button--organization"
+            type="button"
+            aria-controls="vd-organization-menu"
+            [attr.aria-expanded]="openMenu() === 'organization'"
+            data-tip="Switch organization"
+            [attr.aria-label]="organization.name + ', ' + roleLabel(organization.role) + '. Switch organization'"
+            (click)="toggleMenu('organization')"
+          >
+            <span class="vd-org-tile" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
+            <span class="vd-side__organization-text vd-side__text">
+              <span translate="no">{{ organization.name }}</span>
+              <small>{{ roleLabel(organization.role) }}</small>
+            </span>
+            <span class="vd-side__chevrons vd-side__text"><vd-icon name="chevrons-up-down" [size]="16" /></span>
+          </button>
+          <div class="vd-menu vd-menu--up" id="vd-organization-menu" [class.is-open]="openMenu() === 'organization'">
+            <div class="vd-menu__label">Your organizations</div>
+            @for (option of organizations(); track option.id) {
+              <a
+                class="vd-menu__item"
+                [routerLink]="['/o', option.id]"
+                [attr.aria-current]="option.id === organization.id ? 'true' : null"
+              >
+                <span class="vd-org-tile vd-org-tile--quiet" aria-hidden="true">{{ initialsOf(option.name) }}</span>
+                <span class="vd-menu__text">
+                  <span translate="no">{{ option.name }}</span>
+                  <small>{{ roleLabel(option.role) }}</small>
+                </span>
+                @if (option.id === organization.id) {
+                  <span class="vd-menu__check"><vd-icon name="check" [size]="16" /></span>
+                }
+              </a>
+            }
+            <p class="vd-menu__note">You join an organization by invitation.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="vd-shell__scrim" aria-hidden="true" (click)="navOpen.set(false)"></div>
+
+    <div class="vd-stage">
+      <section class="vd-canvas" aria-label="Workspace">
+        <header class="vd-canvas__top">
+          <button
+            class="vd-icon-button vd-only-desktop"
+            type="button"
+            aria-controls="vd-sidebar"
+            aria-keyshortcuts="["
+            [attr.aria-expanded]="!collapsed()"
+            [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            (click)="toggleCollapsed()"
+          >
+            <vd-icon name="panel-left" [size]="18" />
+          </button>
+          <button
+            class="vd-icon-button vd-only-mobile"
+            type="button"
+            aria-controls="vd-sidebar"
+            aria-label="Open navigation"
+            [attr.aria-expanded]="navOpen()"
+            (click)="navOpen.set(true)"
+          >
+            <vd-icon name="menu" [size]="20" />
+          </button>
+          <div class="vd-crumbs">
+            @if (collapsed()) {
+              <span class="vd-crumbs__organization" translate="no">{{ organization.name }}</span>
+              <span class="vd-crumbs__separator" aria-hidden="true">/</span>
+            }
+            <strong>{{ sectionLabel() }}</strong>
+          </div>
+          <div class="vd-canvas__actions">
+            <button
+              class="vd-action vd-action--ghost"
+              id="vd-assistant-toggle"
+              type="button"
+              aria-controls="vd-assistant"
+              aria-keyshortcuts="J"
+              aria-label="Ask the assistant"
+              [attr.aria-expanded]="assistantOpen()"
+              (click)="toggleAssistant()"
+            >
+              <vd-icon name="sparkles" [size]="16" />
+              <span class="vd-hide-mobile">Ask</span>
+              <kbd class="vd-hide-mobile" translate="no">J</kbd>
+            </button>
+          </div>
+        </header>
+        <main class="vd-canvas__content" id="vd-main" tabindex="-1">
+          <router-outlet />
+        </main>
+      </section>
+
+      <aside class="vd-assistant" id="vd-assistant" aria-labelledby="vd-assistant-title" [attr.inert]="assistantOpen() ? null : ''">
+        <div class="vd-assistant__panel">
+          <header class="vd-assistant__head">
+            <span class="vd-assistant__mark"><vd-icon name="sparkles" [size]="16" /></span>
+            <h2 id="vd-assistant-title">Assistant</h2>
+            <button class="vd-icon-button" id="vd-assistant-close" type="button" aria-label="Close assistant" (click)="toggleAssistant()">
+              <vd-icon name="x" [size]="18" />
+            </button>
+          </header>
+          <div class="vd-assistant__body">
+            <span class="vd-empty__icon"><vd-icon name="sparkles" [size]="22" /></span>
+            <h3>The assistant isn't available yet</h3>
+            <p>
+              It will answer questions using only {{ organization.name }}'s knowledge base that your role can read, and
+              show the sources of each answer.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+} @else if (error(); as message) {
+  <div class="vd-shell-status">
+    <div class="vd-alert" role="alert">
+      <vd-icon name="alert" [size]="18" />
+      <span>{{ message }}</span>
+    </div>
+    <a routerLink="/organizations">Back to your organizations</a>
+  </div>
+} @else {
+  <div class="vd-shell-status">
+    <p class="vd-shell-status__loading" role="status">
+      <span class="vd-spinner" aria-hidden="true"></span>
+      Opening organization…
+    </p>
+  </div>
+}

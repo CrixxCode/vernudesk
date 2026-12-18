@@ -23,7 +23,7 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 | Capa | Tecnología | Estado |
 |---|---|---|
 | Backend | Java 25 LTS, Spring Boot 4.2.0, Spring Modulith 2.2.0, Maven | Implementado (base) |
-| Frontend | Angular 22.3.0 + TypeScript | Implementado: login, selección de organización y aceptación de invitación (VD-S1-09); sin shell |
+| Frontend | Angular 22.3.0 + TypeScript | Implementado: login, selección de organización y aceptación de invitación (VD-S1-09); Application Shell con Home, Members e Invitations (VD-S1-10) |
 | Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, RLS y UUID v7; usuarios, organizaciones, membresías e invitaciones | Implementado (esquema y entidades JPA) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Seguridad | Spring Security: sesión con cookie y CSRF (ADR-0005); RBAC | Autenticación implementada; RBAC pendiente |

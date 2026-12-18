@@ -33,10 +33,8 @@ import { ProductIllustration } from './product-illustration';
           <path class="hill-rim" d="M0 345 C 45 318, 90 300, 128 304 C 170 309, 205 340, 250 348 C 298 342, 345 302, 388 297 C 404 296, 416 300, 425 305" />
         </svg>
 
-        <picture>
-          <source srcset="/brand/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img class="brand__logo" src="/brand/logo-light.svg" alt="VernuDesk" width="190" height="43" />
-        </picture>
+        <img class="brand__logo brand__logo--light" src="/brand/logo-light.svg" alt="VernuDesk" width="190" height="43" />
+        <img class="brand__logo brand__logo--dark" src="/brand/logo-dark.svg" alt="VernuDesk" width="190" height="43" />
         <p class="brand__headline">Support,<br />made <span class="brand__accent">smarter.</span></p>
         <p class="brand__lead">Manage support, knowledge and<br />AI-assisted resolution in one workspace.</p>
         <vd-product-illustration class="brand__art" />
