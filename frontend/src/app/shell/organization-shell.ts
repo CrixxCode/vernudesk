@@ -10,11 +10,13 @@ import { Icon } from '../shared/icon';
 import { UNREACHABLE_MESSAGE, statusOf } from '../shared/problem';
 import { ThemePreference, ThemeService } from '../shared/theme.service';
 import { ActiveOrganization } from './active-organization';
-import { initialsOf, navigationFor } from './navigation';
+import { initialsOf, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
+import { ShellCrumb } from './shell-crumb';
 
 const COLLAPSED_KEY = 'vd-sidebar-collapsed';
 type Menu = 'account' | 'organization';
 const SECTION_LABELS: Record<string, string> = { members: 'Members', invitations: 'Invitations' };
+const TICKETS_SECTION = 'tickets';
 
 /**
  * Application Shell (VD-031, VD-S1-10), alternative D as approved in
@@ -30,7 +32,7 @@ const SECTION_LABELS: Record<string, string> = { members: 'Members', invitations
   selector: 'vd-organization-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
-  providers: [ActiveOrganization],
+  providers: [ActiveOrganization, ShellCrumb],
   templateUrl: './organization-shell.html',
   host: {
     '(document:keydown)': 'onKeydown($event)',
@@ -47,6 +49,7 @@ export class OrganizationShell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly active = inject(ActiveOrganization);
+  protected readonly crumb = inject(ShellCrumb);
 
   protected readonly organizations = signal<AccountOrganization[]>([]);
   protected readonly error = signal<string | null>(null);
@@ -81,9 +84,18 @@ export class OrganizationShell {
    * Label of the open section, from the address. Independent of the role: someone who types the
    * address of a section the sidebar doesn't offer still sees where they are (and the server's 403).
    */
+  protected readonly section = computed(() => this.url().split(/[?#]/)[0].split('/')[3] ?? '');
   protected readonly sectionLabel = computed(() => {
-    const path = this.url().split(/[?#]/)[0].split('/')[3] ?? '';
+    const path = this.section();
+    if (path === TICKETS_SECTION) {
+      const organization = this.active.organization();
+      return organization ? ticketsLabel(organization.role) : 'Tickets';
+    }
     return SECTION_LABELS[path] ?? 'Home';
+  });
+  protected readonly newTicketLabel = computed(() => {
+    const organization = this.active.organization();
+    return organization ? newTicketLabel(organization.role) : 'New ticket';
   });
 
   constructor() {
@@ -103,7 +115,7 @@ export class OrganizationShell {
 
   protected linkFor(path: string): string[] {
     const id = this.active.organization()?.id ?? this.organizationId();
-    return path ? ['/o', id, path] : ['/o', id];
+    return ['/o', id, ...path.split('/').filter(Boolean)];
   }
 
   protected toggleCollapsed(): void {

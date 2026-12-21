@@ -1,0 +1,351 @@
+/*
+ * Ticket screens (VD-S2-06), disposition "Page" as approved in
+ * docs/design/tickets/direction-approved.md. Shared by the list, the ticket and the form.
+ */
+
+/* ---- Status and priority ---- */
+.vd-status[data-status='NEW'] {
+  color: var(--vd-info);
+}
+
+.vd-status[data-status='IN_PROGRESS'] {
+  color: var(--vd-warning);
+}
+
+.vd-status[data-status='RESOLVED'] {
+  color: var(--vd-success);
+}
+
+.vd-status[data-status='CLOSED'] {
+  color: var(--vd-text-muted);
+}
+
+.vd-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vd-text);
+  white-space: nowrap;
+}
+
+.vd-priority svg {
+  color: var(--vd-text-muted);
+}
+
+.vd-priority[data-priority='MEDIUM'] svg {
+  color: var(--vd-warning);
+}
+
+.vd-priority[data-priority='HIGH'] svg {
+  color: var(--vd-danger);
+}
+
+/* ---- Rows that open as a whole ---- */
+.vd-table tbody tr.vd-row-link {
+  cursor: pointer;
+}
+
+.vd-row-link .vd-row-link__title {
+  color: var(--vd-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vd-row-link .vd-row-link__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vd-unassigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vd-text-muted);
+}
+
+.vd-unassigned::before {
+  width: 22px;
+  height: 22px;
+  border: 1px dashed var(--vd-border-control);
+  border-radius: 50%;
+  content: '';
+}
+
+/* ---- Back link ---- */
+.vd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px -8px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 6px;
+  color: var(--vd-text-muted);
+  font-size: var(--vd-font-label);
+  text-decoration: none;
+}
+
+.vd-back:hover {
+  background: var(--vd-hover);
+  color: var(--vd-text);
+}
+
+/* ---- Plain form controls (label above the control) ---- */
+.vd-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--vd-font-label);
+  font-weight: 500;
+}
+
+.vd-label small {
+  color: var(--vd-text-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.vd-input,
+.vd-textarea,
+.vd-select {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--vd-border-control);
+  border-radius: var(--vd-radius-button);
+  background: var(--vd-surface);
+  color: var(--vd-text);
+  font: inherit;
+  font-size: var(--vd-font-body);
+  transition: border-color var(--vd-duration-fast) var(--vd-ease-out);
+}
+
+.vd-input {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.vd-textarea {
+  min-height: 180px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.vd-select {
+  height: 36px;
+  padding: 0 32px 0 10px;
+  border-color: var(--vd-border);
+  appearance: none;
+  background: var(--vd-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23818698' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  font-size: var(--vd-font-label);
+  cursor: pointer;
+}
+
+/* Explicit colours: Windows paints native select lists light otherwise, even in dark mode. */
+.vd-select option {
+  background-color: var(--vd-surface);
+  color: var(--vd-text);
+}
+
+.vd-select:hover:not(:disabled) {
+  border-color: var(--vd-border-control);
+}
+
+.vd-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.vd-input:focus-visible,
+.vd-textarea:focus-visible,
+.vd-select:focus-visible {
+  outline: 2px solid var(--vd-focus);
+  outline-offset: 1px;
+}
+
+.vd-input[aria-invalid='true'],
+.vd-textarea[aria-invalid='true'] {
+  border-color: var(--vd-danger);
+}
+
+.vd-help {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--vd-space-3);
+  margin-top: 6px;
+  color: var(--vd-text-muted);
+  font-size: var(--vd-font-caption);
+}
+
+.vd-help .vd-counter {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-error-text {
+  margin-top: 6px;
+  color: var(--vd-danger);
+  font-size: var(--vd-font-caption);
+}
+
+/* ---- Files ---- */
+.vd-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vd-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--vd-border);
+  border-radius: var(--vd-radius-button);
+  background: var(--vd-surface);
+  color: var(--vd-text);
+  font-size: var(--vd-font-caption);
+  text-decoration: none;
+  transition: border-color var(--vd-duration-fast) var(--vd-ease-out);
+}
+
+a.vd-file:hover {
+  border-color: var(--vd-border-control);
+}
+
+.vd-file svg {
+  color: var(--vd-text-muted);
+}
+
+.vd-file__name {
+  max-width: 28ch;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vd-file__size {
+  color: var(--vd-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-file__remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--vd-text-muted);
+  cursor: pointer;
+}
+
+.vd-file__remove:hover {
+  background: var(--vd-hover);
+  color: var(--vd-text);
+}
+
+.vd-file-errors {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--vd-danger);
+  font-size: var(--vd-font-caption);
+}
+
+/* ---- Error summary of a form ---- */
+.vd-error-summary {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--vd-danger) 40%, var(--vd-border));
+  border-radius: var(--vd-radius-card);
+  background: color-mix(in srgb, var(--vd-danger) 6%, var(--vd-surface));
+  font-size: var(--vd-font-label);
+  animation: vd-task-in 180ms var(--vd-ease-out) both;
+}
+
+.vd-error-summary:focus {
+  outline: 2px solid var(--vd-danger);
+  outline-offset: 2px;
+}
+
+.vd-error-summary h2 {
+  margin-bottom: 4px;
+  color: var(--vd-danger);
+  font-size: var(--vd-font-label);
+  font-weight: 600;
+}
+
+.vd-error-summary ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.vd-error-summary a {
+  color: var(--vd-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-error-summary {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .vd-col-optional {
+    display: none;
+  }
+}
+
+/* ---- Facts of a ticket (definition list) and the closed-request note ---- */
+.vd-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--vd-font-caption);
+}
+
+.vd-facts div {
+  display: contents;
+}
+
+.vd-facts dt {
+  color: var(--vd-text-muted);
+}
+
+.vd-facts dd {
+  margin: 0;
+}
+
+.vd-closed-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--vd-border);
+  border-radius: var(--vd-radius-card);
+  background: color-mix(in srgb, var(--vd-text) 3%, var(--vd-surface));
+  font-size: var(--vd-font-label);
+}
+
+.vd-closed-note p {
+  flex: 1;
+  min-width: 200px;
+}
+
+.vd-closed-note vd-icon,
+.vd-closed-note > svg {
+  color: var(--vd-text-muted);
+}
+

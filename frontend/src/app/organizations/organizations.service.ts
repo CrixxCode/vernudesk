@@ -14,6 +14,8 @@ export interface AccountOrganization {
 
 /** An active member of an organization, as `GET /api/organizations/{id}/members` lists it (no email). */
 export interface OrganizationMember {
+  /** The membership in this organization: what ticket assignment expects. */
+  membershipId: string;
   userId: string;
   displayName: string;
   role: OrganizationRole;

@@ -26,7 +26,7 @@
                   class="vd-nav-item"
                   [routerLink]="linkFor(entry.path)"
                   routerLinkActive="is-active"
-                  [routerLinkActiveOptions]="{ exact: true }"
+                  [routerLinkActiveOptions]="{ exact: entry.path === '' }"
                   ariaCurrentWhenActive="page"
                   [attr.data-tip]="entry.label"
                 >
@@ -148,7 +148,13 @@
               <span class="vd-crumbs__organization" translate="no">{{ organization.name }}</span>
               <span class="vd-crumbs__separator" aria-hidden="true">/</span>
             }
-            <strong>{{ sectionLabel() }}</strong>
+            @if (crumb.detail(); as detail) {
+              <a class="vd-crumbs__link" [routerLink]="linkFor(section())">{{ sectionLabel() }}</a>
+              <span class="vd-crumbs__separator vd-crumbs__separator--always" aria-hidden="true">/</span>
+              <strong class="vd-crumbs__detail">{{ detail }}</strong>
+            } @else {
+              <strong>{{ sectionLabel() }}</strong>
+            }
           </div>
           <div class="vd-canvas__actions">
             <button
@@ -165,6 +171,10 @@
               <span class="vd-hide-mobile">Ask</span>
               <kbd class="vd-hide-mobile" translate="no">J</kbd>
             </button>
+            <a class="vd-action" id="vd-new-ticket" [routerLink]="linkFor('tickets/new')" [attr.aria-label]="newTicketLabel()">
+              <vd-icon name="plus" [size]="16" />
+              <span class="vd-hide-mobile">{{ newTicketLabel() }}</span>
+            </a>
           </div>
         </header>
         <main class="vd-canvas__content" id="vd-main" tabindex="-1">

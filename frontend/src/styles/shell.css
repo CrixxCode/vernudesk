@@ -493,6 +493,22 @@
   font-weight: 600;
 }
 
+.vd-crumbs__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.vd-crumbs__link:hover {
+  color: var(--vd-text);
+}
+
+/* The open item (a ticket subject) gives way first when the bar is narrow. */
+.vd-crumbs__detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .vd-assistant {
   flex: none;
   width: 0;
@@ -1130,7 +1146,7 @@
   .vd-hide-mobile,
   .vd-shell kbd.vd-hide-mobile,
   .vd-crumbs__organization,
-  .vd-crumbs__separator {
+  .vd-crumbs__separator:not(.vd-crumbs__separator--always) {
     display: none;
   }
 

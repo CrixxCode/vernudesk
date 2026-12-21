@@ -22,6 +22,23 @@ export const routes: Routes = [
     canActivate: [requireSignedIn],
     children: [
       { path: '', component: OrganizationHomePage, title: 'Home · VernuDesk' },
+      // The pages set a title by role ("Inbox" or "My requests") and the ticket's subject.
+      // Loaded on first use, so signing in doesn't download the ticket screens.
+      {
+        path: 'tickets',
+        loadComponent: () => import('./tickets/tickets.page').then((page) => page.TicketsPage),
+        title: 'Tickets · VernuDesk',
+      },
+      {
+        path: 'tickets/new',
+        loadComponent: () => import('./tickets/new-ticket.page').then((page) => page.NewTicketPage),
+        title: 'New ticket · VernuDesk',
+      },
+      {
+        path: 'tickets/:ticketId',
+        loadComponent: () => import('./tickets/ticket.page').then((page) => page.TicketPage),
+        title: 'Ticket · VernuDesk',
+      },
       { path: 'members', component: MembersPage, title: 'Members · VernuDesk' },
       { path: 'invitations', component: InvitationsPage, title: 'Invitations · VernuDesk' },
     ],

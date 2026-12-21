@@ -26,7 +26,7 @@
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
-| `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **En curso** (2026-12-21; disposición Page aprobada) |
+| `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **Completada** (2026-12-21) |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
 
 Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-ux-pro-max`, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`.
@@ -41,12 +41,12 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 
 ## 4. Criterios de aceptación del sprint
 
-- [ ] Cliente A solo ve tickets propios en su organización.
-- [ ] Agente ve tickets de su organización, nunca de otra.
+- [x] Cliente A solo ve tickets propios en su organización. *(VD-S2-02: `customersListOnlyTheirOwnTicketsAndStaffListTheWholeOrganization`, `anotherCustomersTicketLooksLikeAMissingOne`; en la interfaz, el ticket de otra persona muestra «This ticket isn't available»)*
+- [x] Agente ve tickets de su organización, nunca de otra. *(VD-S2-02: `staffNeverListAnotherOrganizationsTickets`, `nobodyReadsATicketOfAnotherOrganization`)*
 - [x] Un cliente no puede ver notas internas, aunque conozca sus identificadores. *(VD-S2-04: la consulta del cliente excluye las notas internas y no existe lectura de un comentario por identificador; `customersSeeThePublicConversationAndStaffAlsoSeeInternalNotes`)*
 - [x] Un agente no puede asignar a un usuario de otra organización. *(VD-S2-03: `onlyActiveStaffOfTheSameOrganizationCanBeAssigned`)*
 - [x] Un archivo no puede descargarse sin autorización sobre el ticket. *(VD-S2-05: `anotherCustomersTicketLooksLikeAMissingOne`, `attachmentsOfInternalNotesAreHiddenFromCustomers`, `nobodyReachesTheAttachmentsOfAnotherOrganization`)*
-- [ ] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
+- [x] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz. *(VD-S2-06: recorrido en Chrome contra el backend local, 2026-12-21)*
 
 **Demo:** dos organizaciones con clientes y tickets diferentes; recorrido completo con un agente.
 **Riesgo a vigilar:** filtrado multiempresa en repositorios, IDOR y autorizaciones de adjuntos.
@@ -204,7 +204,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Sesión y CSRF | `requiresAnAuthenticatedSessionAndACsrfToken` | PASÓ | Sin sesión → `401`; subida sin CSRF → `403` |
 | Módulos y esquema | `ApplicationModulesTests`, `PostgreSqlIntegrationTests` | PASÓ | Siete módulos y `storage` sin dependencias; V1–V7 por el rol dueño; `ticket_attachments` del dueño, sin `TRUNCATE`, con RLS |
 
-## 11. Evidencias de VD-S2-06 (en curso)
+## 11. Evidencias de VD-S2-06
 
 **Nombres para las pantallas (backend):**
 - El contrato `organizations.OrganizationMemberships` gana `displayNames(organizationId, membershipIds)`. No autoriza nada: se llama después de `OrganizationAccess.require`. Devuelve los nombres de las membresías de esa organización, también de las desactivadas, y omite las de otras organizaciones y los identificadores desconocidos.
@@ -217,6 +217,21 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 |---|---|---|---|
 | Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 209 pruebas, 0 fallos; `displayNames` con membresías propias, desactivadas, ajenas y desconocidas; nombres en las respuestas de tickets, comentarios y adjuntos; `membershipId` en miembros |
 | Prototipos | Prueba de clics en Chrome sin interfaz (las tres disposiciones) | PASÓ | Abrir, cambiar estado, asignar, respuesta vacía, nota interna, cerrar con confirmación, formulario vacío y relleno, vista de cliente con ticket cerrado |
+
+**Pantallas Angular (disposición Page):**
+- Rutas del shell, con carga diferida: `tickets` (bandeja del personal, «Inbox», o «My requests» del cliente), `tickets/new` y `tickets/:ticketId`. La barra superior gana la acción «New ticket» o «New request» y las migas muestran el asunto del ticket abierto (`ShellCrumb`).
+- `TicketsService` tipado para tickets, comentarios y adjuntos (todos los identificadores van codificados en la URL). Las reglas de estado y de archivos de `ticket-rules.ts` solo orientan: el backend sigue siendo la autoridad (409, 400 y 413).
+- Ticket: conversación con la descripción y sus archivos, notas internas en ámbar solo para el personal, y columna de propiedades: pasos de estado guiados (VD-041) con confirmación en línea para cerrar, responsable («Assign to me»), prioridad y datos. El cliente ve «Handled by» y, con el ticket cerrado, un enlace a una solicitud nueva. Un `404` muestra «This ticket isn't available», igual para un ticket ajeno que para uno inexistente.
+- Respuesta y nota interna en el mismo cuadro; un ticket cerrado solo admite notas internas (VD-042). Ctrl+Enter envía. El navegador pide confirmación si se sale de la página con una respuesta o un formulario a medio escribir.
+- Formulario de creación: asunto y descripción obligatorios, prioridad solo para el personal (VD-040), archivos con las reglas de ADR-0009 y resumen de errores que recibe el foco.
+- Animaciones: entrada de página, mensajes nuevos y confirmación de cierre, solo con `transform` y `opacity`; con movimiento reducido queda solo el fundido.
+- Auditoría `web-design-guidelines`: corregidos los textos de ejemplo (terminan en «…»), los espacios no separables en tamaños («10 MB»), el aviso de cambios sin guardar, la sangría de la leyenda de prioridad y el destinatario de la respuesta cuando el solicitante es la propia cuenta. **No aplicados:** mayúsculas de título en botones y encabezados (la aplicación usa mayúscula inicial en todas sus vistas) y llevar el foco al primer campo con error (se lleva al resumen de errores, que enlaza cada campo).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite frontend | `cd frontend && npm test -- --watch=false` | PASÓ | 20 archivos, 152 pruebas; servicio, reglas, bandeja, formulario, ticket de personal y de cliente, `404`, reintento, shell y navegación |
+| Compilación | `cd frontend && npm run build` | PASÓ | Sin avisos; inicial 473 kB; trozos diferidos `ticket-page` 32 kB, `new-ticket-page` 10 kB, `tickets-page` 7 kB |
+| Recorrido en la app real | Backend con perfil `local`, `ng serve` y datos de demostración; Chrome sin interfaz por DevTools | PASÓ | El cliente crea una solicitud desde el formulario; el agente se la asigna, la inicia, responde, la resuelve y la cierra con confirmación; el cliente la ve cerrada sin notas internas. Capturas claras, oscuras y móviles revisadas |
 
 ## 12. Registro
 
@@ -231,7 +246,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | ADR-0009 aceptado por el responsable (VD-043): opción A, 10 MB y 5 archivos, PDF/PNG/JPEG/WebP/texto, adjuntos del ticket permitidos. P-4 resuelto | Solo documentación | VD-S2-05 |
 | 2026-12-21 | **VD-S2-05 completada:** módulo `storage` (`ObjectStorage` en disco), `V7__ticket_attachments.sql`, subida, listado y descarga autorizados con validación por contenido, límites y cabeceras seguras | `.\mvnw.cmd test`: PASÓ (208 pruebas, 26 nuevas); arranque local con V7 no ejecutado | VD-S2-06 |
 | 2026-12-21 | VD-S2-06 (en curso): nombres en las respuestas (`OrganizationMemberships.displayNames`) y `membershipId` en miembros; tres prototipos de tickets; el responsable aprueba la disposición Page | `.\mvnw.cmd test`: PASÓ (209 pruebas); prueba de clics de los prototipos: PASÓ | Pantallas Angular de VD-S2-06 |
+| 2026-12-21 | **VD-S2-06 completada:** pantallas Angular de tickets con la disposición Page (bandeja, creación y ticket con conversación, estado, responsable, prioridad, respuestas, notas internas y adjuntos); auditoría `web-design-guidelines` aplicada | `npm test -- --watch=false`: PASÓ (152 pruebas); `npm run build`: PASÓ; recorrido completo en la app local: PASÓ | VD-S2-07 |
 
 ## 13. Siguiente acción única
 
-**VD-S2-06:** construir en Angular la disposición Page aprobada ([`docs/design/tickets/direction-approved.md`](docs/design/tickets/direction-approved.md)): rutas `tickets`, `tickets/new` y `tickets/:ticketId` en el shell, servicios tipados para tickets, comentarios y adjuntos, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`; `npm run build` y `npm test -- --watch=false`.
+**VD-S2-07:** paginación y filtros sencillos (estado, responsable) en `GET /api/organizations/{id}/tickets` y en la bandeja de Angular, sin consultas por fila; después, cerrar el Sprint 2 con la plantilla de la sección 7 de [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md).

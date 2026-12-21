@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injectable, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,6 +9,7 @@ import { AuthService } from '../auth/auth.service';
 import { AccountOrganization, OrganizationsService } from '../organizations/organizations.service';
 import { ActiveOrganization } from './active-organization';
 import { OrganizationShell } from './organization-shell';
+import { ShellCrumb } from './shell-crumb';
 
 /** Stands in for the pages outside the shell (picker, sign-in). */
 @Component({ selector: 'vd-test-page', template: '<p>Outside</p>' })
@@ -18,6 +19,16 @@ class OutsidePage {}
 @Component({ selector: 'vd-test-child', template: '<p class="child">Page of {{ active.organization()?.name }}</p>' })
 class ChildPage {
   protected readonly active = inject(ActiveOrganization);
+
+  constructor() {
+    inject(ShellCrumbProbe).crumb.set(inject(ShellCrumb));
+  }
+}
+
+/** Hands the test the ShellCrumb the shell provides to its pages. */
+@Injectable({ providedIn: 'root' })
+class ShellCrumbProbe {
+  readonly crumb = signal<ShellCrumb | null>(null);
 }
 
 describe('OrganizationShell', () => {
@@ -39,6 +50,8 @@ describe('OrganizationShell', () => {
                 { path: '', component: ChildPage },
                 { path: 'members', component: ChildPage },
                 { path: 'invitations', component: ChildPage },
+                { path: 'tickets', component: ChildPage },
+                { path: 'tickets/:ticketId', component: ChildPage },
               ],
             },
             { path: 'organizations', component: OutsidePage },
@@ -88,25 +101,48 @@ describe('OrganizationShell', () => {
     );
   });
 
-  it('shows Home, Members and Invitations to an owner and marks the open section', async () => {
+  it('shows Home, the Inbox, Members and Invitations to an owner and marks the open section', async () => {
     const harness = await open('/o/org-1/members');
 
-    expect(navLabels(harness)).toEqual(['Home', 'Members', 'Invitations']);
+    expect(navLabels(harness)).toEqual(['Home', 'Inbox', 'Members', 'Invitations']);
     expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Members');
     expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
   });
 
-  it('shows only Home to a customer', async () => {
+  it('shows Home and My requests to a customer', async () => {
     const harness = await open('/o/org-2');
 
-    expect(navLabels(harness)).toEqual(['Home']);
+    expect(navLabels(harness)).toEqual(['Home', 'My requests']);
   });
 
   it('names the section from the address even when the sidebar does not offer it', async () => {
     const harness = await open('/o/org-2/members');
 
-    expect(navLabels(harness)).toEqual(['Home']);
+    expect(navLabels(harness)).toEqual(['Home', 'My requests']);
     expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
+  });
+
+  it('offers New ticket to the staff and New request to a customer', async () => {
+    const owner = await open('/o/org-1');
+    expect(query(owner.fixture, '#vd-new-ticket').getAttribute('aria-label')).toBe('New ticket');
+    expect(query(owner.fixture, '#vd-new-ticket').getAttribute('href')).toBe('/o/org-1/tickets/new');
+
+    TestBed.resetTestingModule();
+    const customer = await open('/o/org-2');
+    expect(query(customer.fixture, '#vd-new-ticket').getAttribute('aria-label')).toBe('New request');
+  });
+
+  it('keeps the ticket section marked inside a ticket and shows the page set by it in the path', async () => {
+    const harness = await open('/o/org-1/tickets/t-1');
+
+    expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Inbox');
+    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Inbox');
+
+    TestBed.inject(ShellCrumbProbe).crumb()!.set('Printer offline');
+    await settle(harness.fixture);
+
+    expect(query(harness.fixture, '.vd-crumbs__link').getAttribute('href')).toBe('/o/org-1/tickets');
+    expect(query(harness.fixture, '.vd-crumbs__detail').textContent).toBe('Printer offline');
   });
 
   it('goes back to the picker with a notice when the organization is not available (404)', async () => {

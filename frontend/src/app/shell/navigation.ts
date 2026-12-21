@@ -15,16 +15,29 @@ export interface RoleCapabilities {
   manageInvitations: boolean;
   /** `members:manage_admins`: invite and revoke ADMIN invitations. */
   manageAdmins: boolean;
+  /**
+   * Staff work on tickets: `tickets:read_all`, `tickets:update`, `tickets:assign` and
+   * `ticket_comments:internal`, which matrix v1 grants together to OWNER, ADMIN and AGENT.
+   * Without it, `tickets:read_own`: only the account's own requests and their public comments.
+   */
+  workTickets: boolean;
 }
 
+const STAFF = { readMembers: true, workTickets: true };
 const CAPABILITIES: Record<OrganizationRole, RoleCapabilities> = {
-  OWNER: { readMembers: true, readInvitations: true, manageInvitations: true, manageAdmins: true },
-  ADMIN: { readMembers: true, readInvitations: true, manageInvitations: true, manageAdmins: false },
-  AGENT: { readMembers: true, readInvitations: false, manageInvitations: false, manageAdmins: false },
-  CUSTOMER: { readMembers: false, readInvitations: false, manageInvitations: false, manageAdmins: false },
+  OWNER: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: true },
+  ADMIN: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: false },
+  AGENT: { ...STAFF, readInvitations: false, manageInvitations: false, manageAdmins: false },
+  CUSTOMER: { readMembers: false, readInvitations: false, manageInvitations: false, manageAdmins: false, workTickets: false },
 };
 
-const NONE: RoleCapabilities = { readMembers: false, readInvitations: false, manageInvitations: false, manageAdmins: false };
+const NONE: RoleCapabilities = {
+  readMembers: false,
+  readInvitations: false,
+  manageInvitations: false,
+  manageAdmins: false,
+  workTickets: false,
+};
 
 export function capabilitiesOf(role: OrganizationRole): RoleCapabilities {
   return CAPABILITIES[role] ?? NONE;
@@ -32,7 +45,7 @@ export function capabilitiesOf(role: OrganizationRole): RoleCapabilities {
 
 /** A sidebar entry; `path` is relative to `/o/:organizationId`. */
 export interface NavigationEntry {
-  path: '' | 'members' | 'invitations';
+  path: '' | 'tickets' | 'members' | 'invitations';
   label: string;
   icon: IconName;
 }
@@ -42,9 +55,19 @@ export interface NavigationGroup {
   entries: NavigationEntry[];
 }
 
+/** "Inbox" for the staff, who see every ticket; "My requests" for a customer. */
+export function ticketsLabel(role: OrganizationRole): string {
+  return capabilitiesOf(role).workTickets ? 'Inbox' : 'My requests';
+}
+
+/** The primary action of the top bar. */
+export function newTicketLabel(role: OrganizationRole): string {
+  return capabilitiesOf(role).workTickets ? 'New ticket' : 'New request';
+}
+
 /**
- * Sidebar of the Application Shell (VD-S1-10). Only the sections that exist in Sprint 1:
- * requests, knowledge, dashboard and audit join when their stories are built.
+ * Sidebar of the Application Shell (VD-S1-10). The sections built so far: knowledge, dashboard
+ * and audit join when their stories are built.
  */
 export function navigationFor(role: OrganizationRole): NavigationGroup[] {
   const can = capabilitiesOf(role);
@@ -55,7 +78,11 @@ export function navigationFor(role: OrganizationRole): NavigationGroup[] {
   if (can.readInvitations) {
     organization.push({ path: 'invitations', label: 'Invitations', icon: 'mail-plus' });
   }
-  const groups: NavigationGroup[] = [{ label: 'Workspace', entries: [{ path: '', label: 'Home', icon: 'home' }] }];
+  const workspace: NavigationEntry[] = [
+    { path: '', label: 'Home', icon: 'home' },
+    { path: 'tickets', label: ticketsLabel(role), icon: can.workTickets ? 'inbox' : 'ticket' },
+  ];
+  const groups: NavigationGroup[] = [{ label: 'Workspace', entries: workspace }];
   if (organization.length > 0) {
     groups.push({ label: 'Organization', entries: organization });
   }

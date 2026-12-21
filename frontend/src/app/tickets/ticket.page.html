@@ -1,0 +1,257 @@
+<div class="vd-page">
+  <a class="vd-back" routerLink=".."><vd-icon name="arrow-left" [size]="16" />{{ listLabel() }}</a>
+
+  @switch (state()) {
+    @case ('ready') {
+      @if (ticket(); as ticket) {
+        <header class="head">
+          <div class="head__meta">
+            <vd-ticket-status [status]="ticket.status" />
+            <vd-ticket-priority [priority]="ticket.priority" />
+          </div>
+          <h1 id="ticket-title" tabindex="-1">{{ ticket.subject }}</h1>
+          <p class="head__sub">
+            Opened by <span translate="no">{{ ticket.requesterName }}</span> ·
+            <time [attr.datetime]="ticket.createdAt" [title]="ticket.createdAt | date: 'medium'">{{ ticket.createdAt | date: 'MMM d, HH:mm' }}</time>
+          </p>
+        </header>
+
+        <div class="feedback" aria-live="polite">
+          @if (note(); as message) {
+            <div class="vd-success-note" role="status">
+              <vd-icon name="circle-check" [size]="18" />
+              <span>{{ message }}</span>
+            </div>
+          }
+        </div>
+        @if (actionError(); as message) {
+          <div class="vd-alert" role="alert">
+            <vd-icon name="alert" [size]="18" />
+            <span>{{ message }}</span>
+          </div>
+        }
+
+        <div class="layout">
+          <div class="main">
+            <h2 class="section-title">
+              Conversation
+              <span class="vd-muted">
+                @switch (comments().length) {
+                  @case (0) { No replies yet }
+                  @case (1) { 1 reply }
+                  @default { {{ comments().length }} replies }
+                }
+              </span>
+            </h2>
+            <ol class="thread">
+              <li class="post">
+                <div class="post__head">
+                  <span class="vd-avatar" [attr.data-tone]="avatarToneOf(ticket.requesterName)" aria-hidden="true">{{ initialsOf(ticket.requesterName) }}</span>
+                  <strong translate="no">{{ ticket.requesterName }}</strong>
+                  <span class="vd-muted">opened this · <time [attr.datetime]="ticket.createdAt" [title]="ticket.createdAt | date: 'medium'">{{ relativeTime(ticket.createdAt) }}</time></span>
+                </div>
+                <div class="post__body">{{ ticket.description }}</div>
+                @if (ticketFiles().length) {
+                  <ul class="vd-files" aria-label="Files of this ticket">
+                    @for (file of ticketFiles(); track file.id) {
+                      <li>
+                        <a class="vd-file" [href]="downloadUrl(file)" [attr.download]="file.filename" [title]="'Download ' + file.filename">
+                          <vd-icon [name]="isImage(file.filename) ? 'image' : 'file'" [size]="16" />
+                          <span class="vd-file__name">{{ file.filename }}</span>
+                          <span class="vd-file__size">{{ fileSize(file.sizeBytes) }}</span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+              @for (comment of comments(); track comment.id) {
+                <li class="post" [class.is-internal]="comment.visibility === 'INTERNAL'" [class.is-new]="comment.id === freshComment()">
+                  <div class="post__head">
+                    <span class="vd-avatar" [attr.data-tone]="avatarToneOf(comment.authorName)" aria-hidden="true">{{ initialsOf(comment.authorName) }}</span>
+                    <strong translate="no">{{ comment.authorName }}</strong>
+                    @if (isMe(comment.authorMembershipId)) {
+                      <span class="vd-tag">You</span>
+                    }
+                    @if (comment.visibility === 'INTERNAL') {
+                      <span class="post__tag post__tag--internal"><vd-icon name="lock" [size]="12" />Internal note</span>
+                    } @else if (!staff() && comment.authorMembershipId !== ticket.requesterMembershipId) {
+                      <span class="post__tag">Support team</span>
+                    }
+                    <time class="vd-muted" [attr.datetime]="comment.createdAt" [title]="comment.createdAt | date: 'medium'">{{ relativeTime(comment.createdAt) }}</time>
+                  </div>
+                  <div class="post__body">{{ comment.body }}</div>
+                  @if (filesOf(comment).length) {
+                    <ul class="vd-files" aria-label="Files of this comment">
+                      @for (file of filesOf(comment); track file.id) {
+                        <li>
+                          <a class="vd-file" [href]="downloadUrl(file)" [attr.download]="file.filename" [title]="'Download ' + file.filename">
+                            <vd-icon [name]="isImage(file.filename) ? 'image' : 'file'" [size]="16" />
+                            <span class="vd-file__name">{{ file.filename }}</span>
+                            <span class="vd-file__size">{{ fileSize(file.sizeBytes) }}</span>
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ol>
+
+            @if (closed() && !staff()) {
+              <div class="vd-closed-note">
+                <vd-icon name="info" [size]="16" />
+                <p>This request is closed. If you still need help, open a new request.</p>
+                <a class="vd-action vd-action--secondary" routerLink="../new">{{ newLabel() }}</a>
+              </div>
+            } @else {
+              <vd-ticket-composer
+                #composer
+                [staff]="staff()"
+                [closed]="closed()"
+                [requesterName]="ticket.requesterMembershipId === myMembershipId() ? '' : ticket.requesterName"
+                [busy]="busy() === 'comment'"
+                [(mode)]="composeMode"
+                (send)="send($event)"
+              />
+            }
+          </div>
+
+          <aside class="props" [attr.aria-label]="staff() ? 'Ticket properties' : 'Request details'">
+            <div>
+              <span class="props__label">Status</span>
+              <div class="props__value"><vd-ticket-status [status]="ticket.status" /></div>
+              @if (staff()) {
+                @if (transitions().length) {
+                  <div class="transitions">
+                    @for (transition of transitions(); track transition.to) {
+                      <button
+                        class="vd-action vd-action--secondary props__button"
+                        [class.vd-action--danger]="transition.final"
+                        type="button"
+                        [id]="'transition-' + transition.to"
+                        [disabled]="busy() !== null"
+                        [attr.aria-expanded]="transition.final ? confirmingClose() : null"
+                        [attr.aria-controls]="transition.final ? 'close-confirm-panel' : null"
+                        (click)="choose(transition)"
+                      >
+                        {{ transition.label }}
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <p class="props__help">Closed. Its status, assignee and priority can't change.</p>
+                }
+                @if (confirmingClose()) {
+                  <div class="confirm" id="close-confirm-panel" role="group" aria-labelledby="close-confirm-text">
+                    <p id="close-confirm-text">Close this ticket? It can't be reopened or changed afterwards. Only internal notes can be added.</p>
+                    <div class="transitions">
+                      <button class="vd-action props__button confirm__yes" id="close-confirm" type="button" [disabled]="busy() !== null" (click)="changeStatus('CLOSED')">
+                        Close ticket
+                      </button>
+                      <button class="vd-action vd-action--ghost props__button" type="button" (click)="cancelClose()">Cancel</button>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="props__separator"></div>
+
+            @if (staff()) {
+              <div>
+                <label class="props__label" for="ticket-assignee">Assignee</label>
+                <select
+                  class="vd-select"
+                  id="ticket-assignee"
+                  [disabled]="closed() || busy() !== null"
+                  (change)="assign($any($event.target).value)"
+                >
+                  <option value="" [selected]="!ticket.assigneeMembershipId">Unassigned</option>
+                  @for (option of assigneeOptions(); track option.id) {
+                    <option [value]="option.id" [selected]="option.id === ticket.assigneeMembershipId">
+                      {{ option.name }}{{ option.me ? ' (you)' : '' }}
+                    </option>
+                  }
+                </select>
+                @if (!closed() && myMembershipId() && ticket.assigneeMembershipId !== myMembershipId()) {
+                  <button class="assign-me" type="button" [disabled]="busy() !== null" (click)="assignToMe()">Assign to me</button>
+                }
+              </div>
+              <div>
+                <label class="props__label" for="ticket-priority">Priority</label>
+                <select
+                  class="vd-select"
+                  id="ticket-priority"
+                  [disabled]="closed() || busy() !== null"
+                  (change)="changePriority($any($event.target).value)"
+                >
+                  @for (priority of priorities; track priority) {
+                    <option [value]="priority" [selected]="priority === ticket.priority">{{ priorityLabels[priority] }}</option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <div>
+                <span class="props__label">Handled by</span>
+                <div class="props__value">
+                  @if (ticket.assigneeName; as assignee) {
+                    <span class="vd-person">
+                      <span class="vd-avatar" [attr.data-tone]="avatarToneOf(assignee)" aria-hidden="true">{{ initialsOf(assignee) }}</span>
+                      <span translate="no">{{ assignee }}</span>
+                    </span>
+                  } @else {
+                    <span class="vd-muted">Waiting for an agent</span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="props__separator"></div>
+
+            <dl class="vd-facts">
+              @if (staff()) {
+                <div><dt>Requester</dt><dd translate="no">{{ ticket.requesterName }}</dd></div>
+              } @else {
+                <div><dt>Priority</dt><dd>{{ priorityLabels[ticket.priority] }}</dd></div>
+              }
+              <div><dt>Created</dt><dd><time [attr.datetime]="ticket.createdAt">{{ ticket.createdAt | date: 'MMM d, HH:mm' }}</time></dd></div>
+              <div><dt>Updated</dt><dd><time [attr.datetime]="ticket.updatedAt" [title]="ticket.updatedAt | date: 'medium'">{{ relativeTime(ticket.updatedAt) }}</time></dd></div>
+            </dl>
+          </aside>
+        </div>
+      }
+    }
+    @case ('missing') {
+      <div class="vd-empty vd-empty--quiet">
+        <span class="vd-empty__icon"><vd-icon name="ticket" [size]="22" /></span>
+        <h1 class="missing-title" id="ticket-title" tabindex="-1">This ticket isn't available</h1>
+        <p>It doesn't exist, or your account can't open it in {{ active.organization()?.name }}.</p>
+        <div class="vd-empty__actions">
+          <a class="vd-action vd-action--secondary" routerLink="..">Back to {{ listLabel() }}</a>
+        </div>
+      </div>
+    }
+    @case ('failed') {
+      <div class="vd-alert" role="alert">
+        <vd-icon name="alert" [size]="18" />
+        <span>{{ unreachable }}</span>
+      </div>
+      <div class="retry">
+        <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
+          <vd-icon name="refresh" [size]="16" />
+          Try again
+        </button>
+      </div>
+    }
+    @default {
+      <div class="loading" aria-busy="true">
+        <p class="vd-visually-hidden" role="status">Loading the ticket…</p>
+        <span class="vd-skeleton" style="width: 140px"></span>
+        <span class="vd-skeleton loading__title"></span>
+        <span class="vd-skeleton" style="width: 220px"></span>
+        <span class="vd-skeleton loading__block"></span>
+      </div>
+    }
+  }
+</div>

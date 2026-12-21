@@ -1,21 +1,31 @@
-import { avatarToneOf, capabilitiesOf, initialsOf, navigationFor } from './navigation';
+import { avatarToneOf, capabilitiesOf, initialsOf, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
 
 describe('navigationFor', () => {
   const paths = (role: Parameters<typeof navigationFor>[0]) =>
     navigationFor(role).flatMap((group) => group.entries.map((entry) => entry.path));
 
-  it('offers Home, Members and Invitations to owners and admins', () => {
-    expect(paths('OWNER')).toEqual(['', 'members', 'invitations']);
-    expect(paths('ADMIN')).toEqual(['', 'members', 'invitations']);
+  const labels = (role: Parameters<typeof navigationFor>[0]) =>
+    navigationFor(role).flatMap((group) => group.entries.map((entry) => entry.label));
+
+  it('offers Home, the Inbox, Members and Invitations to owners and admins', () => {
+    expect(paths('OWNER')).toEqual(['', 'tickets', 'members', 'invitations']);
+    expect(paths('ADMIN')).toEqual(['', 'tickets', 'members', 'invitations']);
+    expect(labels('OWNER')).toEqual(['Home', 'Inbox', 'Members', 'Invitations']);
   });
 
   it('offers Members but not Invitations to agents', () => {
-    expect(paths('AGENT')).toEqual(['', 'members']);
+    expect(paths('AGENT')).toEqual(['', 'tickets', 'members']);
   });
 
-  it('offers only Home to customers, without an empty Organization group', () => {
+  it('offers Home and My requests to customers, without an empty Organization group', () => {
     expect(navigationFor('CUSTOMER').map((group) => group.label)).toEqual(['Workspace']);
-    expect(paths('CUSTOMER')).toEqual(['']);
+    expect(paths('CUSTOMER')).toEqual(['', 'tickets']);
+    expect(labels('CUSTOMER')).toEqual(['Home', 'My requests']);
+  });
+
+  it('names the ticket section and its primary action by role', () => {
+    expect([ticketsLabel('AGENT'), newTicketLabel('AGENT')]).toEqual(['Inbox', 'New ticket']);
+    expect([ticketsLabel('CUSTOMER'), newTicketLabel('CUSTOMER')]).toEqual(['My requests', 'New request']);
   });
 });
 
@@ -26,7 +36,10 @@ describe('capabilitiesOf', () => {
       readInvitations: true,
       manageInvitations: true,
       manageAdmins: true,
+      workTickets: true,
     });
+    expect(capabilitiesOf('AGENT').workTickets).toBe(true);
+    expect(capabilitiesOf('CUSTOMER').workTickets).toBe(false);
     expect(capabilitiesOf('ADMIN').manageAdmins).toBe(false);
     expect(capabilitiesOf('ADMIN').manageInvitations).toBe(true);
     expect(capabilitiesOf('AGENT').readInvitations).toBe(false);
