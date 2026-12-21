@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -21,10 +23,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Tickets of one organization (VD-S2-02). The organization comes from the path and is always
+ * Tickets of one organization (VD-S2-02, VD-S2-03). The organization comes from the path and is always
  * checked on the server; the requester is the signed-in member, never a value from the request.
  */
 @RestController
@@ -83,8 +86,84 @@ class TicketController {
 		return tickets.read(organizationId, ticketId);
 	}
 
+	@PutMapping("/{ticketId}/assignee")
+	@Operation(summary = "Assign the ticket",
+			description = "Requires tickets:assign. Only to an active AGENT, ADMIN or OWNER of this organization; "
+					+ "the status does not change. Assigning the current assignee again changes nothing.")
+	@ApiResponse(responseCode = "200", description = "The ticket with its assignee.")
+	@ApiResponse(responseCode = "400",
+			description = "The membership is not an active agent, administrator or owner of this organization.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks tickets:assign.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "404", description = "No such ticket in this organization, or not a member.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "409", description = "The ticket is closed.",
+			content = @Content(mediaType = "application/problem+json"))
+	TicketDetails assign(@PathVariable UUID organizationId, @PathVariable UUID ticketId,
+			@Valid @RequestBody AssigneeRequest request) {
+		return tickets.assign(organizationId, ticketId, request.membershipId());
+	}
+
+	@DeleteMapping("/{ticketId}/assignee")
+	@Operation(summary = "Leave the ticket unassigned", description = "Requires tickets:assign.")
+	@ApiResponse(responseCode = "200", description = "The ticket without an assignee.")
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks tickets:assign.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "404", description = "No such ticket in this organization, or not a member.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "409", description = "The ticket is closed.",
+			content = @Content(mediaType = "application/problem+json"))
+	TicketDetails unassign(@PathVariable UUID organizationId, @PathVariable UUID ticketId) {
+		return tickets.unassign(organizationId, ticketId);
+	}
+
+	@PutMapping("/{ticketId}/status")
+	@Operation(summary = "Change the status of the ticket",
+			description = "Requires tickets:update. Allowed: NEW to IN_PROGRESS or RESOLVED; IN_PROGRESS to RESOLVED; "
+					+ "RESOLVED to IN_PROGRESS (reopen) or CLOSED. A closed ticket is final. Asking for the current "
+					+ "status changes nothing.")
+	@ApiResponse(responseCode = "200", description = "The ticket with its new status.")
+	@ApiResponse(responseCode = "400", description = "Missing or unknown status.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks tickets:update.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "404", description = "No such ticket in this organization, or not a member.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "409", description = "The transition is not allowed, or the ticket is closed.",
+			content = @Content(mediaType = "application/problem+json"))
+	TicketDetails changeStatus(@PathVariable UUID organizationId, @PathVariable UUID ticketId,
+			@Valid @RequestBody StatusRequest request) {
+		return tickets.changeStatus(organizationId, ticketId, request.status());
+	}
+
+	@PutMapping("/{ticketId}/priority")
+	@Operation(summary = "Change the priority of the ticket", description = "Requires tickets:update.")
+	@ApiResponse(responseCode = "200", description = "The ticket with its new priority.")
+	@ApiResponse(responseCode = "400", description = "Missing priority, or other than LOW, MEDIUM or HIGH.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks tickets:update.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "404", description = "No such ticket in this organization, or not a member.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "409", description = "The ticket is closed.",
+			content = @Content(mediaType = "application/problem+json"))
+	TicketDetails changePriority(@PathVariable UUID organizationId, @PathVariable UUID ticketId,
+			@Valid @RequestBody PriorityRequest request) {
+		return tickets.changePriority(organizationId, ticketId, request.priority());
+	}
+
 	/** The priority is optional: without it the ticket is created with {@code MEDIUM}. */
 	record TicketRequest(@NotBlank @Size(max = 200) String subject, @NotBlank @Size(max = 20000) String description,
 			TicketPriority priority) {
+	}
+
+	record AssigneeRequest(@NotNull UUID membershipId) {
+	}
+
+	record StatusRequest(@NotNull TicketStatus status) {
+	}
+
+	record PriorityRequest(@NotNull TicketPriority priority) {
 	}
 }

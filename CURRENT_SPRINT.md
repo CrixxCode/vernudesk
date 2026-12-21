@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|
 | `VD-S2-01` | P0 | BD, BE | `Ticket` y `TicketComment` con migración, restricciones y RLS, acotados a `organization_id` | Sprint 1 ✔ | **Completado** (2026-12-18; `V6__tickets.sql`) |
 | `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | **Completado** (2026-12-21; `TicketController`) |
-| `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | Pendiente |
+| `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | Pendiente |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 | Pendiente; P-4 abierto |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | Pendiente |
@@ -44,7 +44,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 - [ ] Cliente A solo ve tickets propios en su organización.
 - [ ] Agente ve tickets de su organización, nunca de otra.
 - [ ] Un cliente no puede ver notas internas, aunque conozca sus identificadores.
-- [ ] Un agente no puede asignar a un usuario de otra organización.
+- [x] Un agente no puede asignar a un usuario de otra organización. *(VD-S2-03: `onlyActiveStaffOfTheSameOrganizationCanBeAssigned`)*
 - [ ] Un archivo no puede descargarse sin autorización sobre el ticket.
 - [ ] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
 
@@ -103,14 +103,43 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Contrato `requireAny` | `requireAnyAcceptsAnyOneOfThePermissions`, `requireAnyDeniesWhenTheRoleHasNoneOfThePermissions` | PASÓ | Cliente (`read_own`) y agente (`read_all`) autorizados con el contexto RLS fijado; sin ninguno → `403` sin contexto; no miembro → `404`; sin transacción → `IllegalTransactionStateException` |
 | OpenAPI | `ApiDocumentationIntegrationTests` (ampliada) | PASÓ | Rutas de tickets documentadas |
 
-## 8. Registro
+## 8. Evidencias de VD-S2-03
+
+**Decisión aplicada (VD-041, confirmada el 2026-12-21):** `NEW` → `IN_PROGRESS` o `RESOLVED`; `IN_PROGRESS` → `RESOLVED`; `RESOLVED` → `IN_PROGRESS` (reabrir) o `CLOSED`. `CLOSED` es final para el estado, el responsable y la prioridad. Asignar no cambia el estado.
+
+**API (`tickets.internal`):**
+- `PUT /api/organizations/{organizationId}/tickets/{ticketId}/assignee` con `{"membershipId": …}` y `DELETE …/assignee` (`tickets:assign`). Solo se asigna a membresías `ACTIVE` con rol `AGENT`, `ADMIN` u `OWNER` de la misma organización. Un cliente, una membresía desactivada, una de otra organización o una inexistente reciben el mismo `400`, que no revela membresías ajenas.
+- `PUT …/status` con `{"status": …}` (`tickets:update`): una transición fuera del ciclo de vida o un ticket cerrado responden `409`.
+- `PUT …/priority` con `{"priority": …}` (`tickets:update`): es la consecuencia de VD-040 («el personal la ajusta después»).
+- Pedir el valor actual no cambia nada y responde `200`. Cada cambio bloquea la fila del ticket (`findForUpdateByOrganizationIdAndId`, `SELECT … FOR UPDATE`), así que dos peticiones simultáneas se aplican una tras otra y la segunda ve el estado que dejó la primera.
+- Las reglas del ciclo de vida están en la entidad (`Ticket.moveTo`, `assignTo`, `changePriority`) y en `TicketStatus.canMoveTo`.
+
+**Contrato nuevo en `organizations`:** `OrganizationMemberships.findActive(organizationId, membershipId)` devuelve un `ActiveMembership` (membresía, usuario, organización, rol), sin email. No autoriza nada: se llama después de `OrganizationAccess.require`, en la misma transacción, y sin contexto RLS no encuentra nada. La regla de qué roles se pueden asignar vive en `tickets`.
+
+**Pendiente:** la auditoría de asignaciones y cambios de estado sigue bloqueada por P-16. Tampoco hay historial (`ticket_events`) hasta que una historia lo necesite.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 172 pruebas, 0 fallos (22 nuevas); incluye `ApplicationModulesTests` y `DemoSeedIntegrationTests` |
+| Ciclo de vida (unitarias) | `TicketLifecycleTests` (5) | PASÓ | Las 16 combinaciones de estados contra la tabla de VD-041; reapertura; transición rechazada sin efectos; ticket cerrado inmutable; asignar no cambia el estado |
+| Asignación | `staffAssignToAnyActiveStaffMemberOfTheOrganizationWithoutChangingTheStatus`, `onlyActiveStaffOfTheSameOrganizationCanBeAssigned`, `assignmentRequiresAMembershipId` | PASÓ | `AGENT`, `ADMIN` y `OWNER` asignables; el estado sigue `NEW`; desasignar dos veces responde `200`; cliente, desactivada, de otra organización o inexistente → mismo `400` sin cambios; cuerpo sin `membershipId` → `400` |
+| Transiciones | `staffTakeATicketFromNewToClosedAndCanReopenItWhileResolved`, `disallowedTransitionsAreRejectedAndChangeNothing`, `askingForTheCurrentStatusChangesNothing`, `unknownStatusesAreRejected` | PASÓ | Flujo completo con reapertura y `updatedAt` actualizado; `NEW→CLOSED`, `IN_PROGRESS→NEW` e `IN_PROGRESS→CLOSED` → `409`; mismo estado → `200`; `REOPENED` o minúsculas → `400` |
+| Ticket cerrado | `aClosedTicketCannotBeChangedAnyMore` | PASÓ | Estado, asignar, desasignar y prioridad → `409` («A closed ticket cannot be changed.») sin cambios |
+| Prioridad | `staffChangeThePriorityOfAnOpenTicket` | PASÓ | `HIGH` → `200`; `URGENT` o vacío → `400` |
+| Autorización | `customersCannotAssignOrChangeTheirOwnTickets`, `staffCannotActOnAnotherOrganizationsTickets`, `requiresAnAuthenticatedSessionAndACsrfToken` | PASÓ | Cliente sobre su propio ticket → `403` en las cuatro acciones; `OWNER` ajeno → `404` por la ruta ajena y `404` de ticket por la propia, sin cambios; sin sesión → `401`; sin CSRF → `403` |
+| Bloqueo de fila | `TicketPersistenceIntegrationTests.findForUpdateLocksTheTicketUntilTheTransactionEnds` | PASÓ | Con la fila bloqueada, un segundo `findForUpdate` agota `lock_timeout` (`PessimisticLockingFailureException`), las lecturas normales no esperan y el bloqueo termina con la transacción |
+| Contrato `OrganizationMemberships` | `DatabaseOrganizationMembershipsIntegrationTests` (4) | PASÓ | Membresía activa encontrada; desactivada, de otra organización (también pidiéndola explícitamente) o sin contexto → vacío; sin transacción → `IllegalTransactionStateException` |
+| Módulos | `ApplicationModulesTests` | PASÓ | `tickets` sigue usando solo la API pública de `organizations` |
+
+## 9. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-18 | Sprint 1 cerrado ([SPRINT_1_CIERRE.md](docs/SPRINT_1_CIERRE.md)). P-11 resuelto (VD-039): rige VD-012. Sprint 2 iniciado; `TicketAttachment` se traslada a VD-S2-05 | Solo documentación | VD-S2-01 |
 | 2026-12-18 | **VD-S2-01 completada:** `V6__tickets.sql`, entidades y repositorios de `tickets.internal`, pruebas de esquema, RLS y JPA; `PostgreSqlIntegrationTests` ampliada al esquema `tickets` | `.\mvnw.cmd test`: PASÓ (136 pruebas); V6 aplicada en el arranque local | VD-S2-02 |
 | 2026-12-21 | **VD-S2-02 completada:** API de tickets (crear, listar, ver) en `tickets.internal`; `OrganizationAccess.requireAny`; prioridad al crear solo para el personal (VD-040) | `.\mvnw.cmd test`: PASÓ (150 pruebas, 14 nuevas) | VD-S2-03 |
+| 2026-12-21 | **VD-S2-03 completada:** asignación, desasignación, estado y prioridad; ciclo de vida VD-041 en la entidad; bloqueo de fila; contrato `OrganizationMemberships` | `.\mvnw.cmd test`: PASÓ (172 pruebas, 22 nuevas) | VD-S2-04 |
 
-## 9. Siguiente acción única
+## 10. Siguiente acción única
 
-**VD-S2-03:** asignación manual a agentes de la misma organización (`tickets:assign`; solo membresías `ACTIVE` con rol `AGENT`, `ADMIN` u `OWNER`, ADR-0006 §4 regla 3) y transiciones de estado autorizadas (`tickets:update`; los clientes no resuelven ni cierran, VD-036), con pruebas negativas entre organizaciones.
+**VD-S2-04:** comentarios `PUBLIC` e `INTERNAL` (`ticket_comments:create_public`, `ticket_comments:internal`). Antes de comentar hay que poder leer el ticket (ADR-0006 §4, regla 1), y un cliente nunca ve ni crea notas internas, aunque conozca sus identificadores. Con pruebas negativas entre organizaciones y entre clientes.

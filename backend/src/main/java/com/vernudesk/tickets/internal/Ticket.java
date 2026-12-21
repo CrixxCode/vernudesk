@@ -19,6 +19,10 @@ import jakarta.persistence.Table;
  * Support request of a member of an organization (VD-012, VD-S2-01). The requester and the
  * assignee are memberships of the same organization, which the composite foreign keys of
  * {@code V6__tickets.sql} guarantee. A new ticket starts {@code NEW} and unassigned.
+ *
+ * <p>The entity enforces the life cycle (VD-041): the status moves only along the transitions of
+ * {@link TicketStatus}, and a {@code CLOSED} ticket is never changed again. Who may change it, and
+ * which memberships may be assigned, is checked by {@link Tickets}.
  */
 @Entity
 @Table(schema = "tickets", name = "tickets")
@@ -72,6 +76,35 @@ class Ticket {
 		this.description = Objects.requireNonNull(description, "description must not be null");
 		this.priority = Objects.requireNonNull(priority, "priority must not be null");
 		this.status = TicketStatus.NEW;
+	}
+
+	/** Sets or clears the assignee; the caller has checked that it is assignable (VD-S2-03). */
+	void assignTo(UUID assigneeMembershipId) {
+		requireOpen();
+		this.assigneeMembershipId = assigneeMembershipId;
+	}
+
+	/** @throws IllegalTicketChangeException if the transition is not allowed (VD-041) */
+	void moveTo(TicketStatus target) {
+		Objects.requireNonNull(target, "target must not be null");
+		requireOpen();
+		if (!status.canMoveTo(target)) {
+			throw new IllegalTicketChangeException(
+					"The ticket cannot move from %s to %s.".formatted(status, target));
+		}
+		this.status = target;
+	}
+
+	void changePriority(TicketPriority priority) {
+		Objects.requireNonNull(priority, "priority must not be null");
+		requireOpen();
+		this.priority = priority;
+	}
+
+	private void requireOpen() {
+		if (status.isFinal()) {
+			throw new IllegalTicketChangeException("A closed ticket cannot be changed.");
+		}
 	}
 
 	UUID getId() {

@@ -5,6 +5,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+import jakarta.persistence.LockModeType;
 
 /**
  * Subject to row-level security: callers obtain access with {@code OrganizationAccess.require},
@@ -18,4 +21,11 @@ interface TicketRepository extends JpaRepository<Ticket, UUID> {
 			UUID requesterMembershipId);
 
 	Optional<Ticket> findByOrganizationIdAndId(UUID organizationId, UUID id);
+
+	/**
+	 * Locks the row, so that concurrent changes are applied one after another and each one checks
+	 * the status left by the previous one (a closed ticket stays closed).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<Ticket> findForUpdateByOrganizationIdAndId(UUID organizationId, UUID id);
 }

@@ -71,6 +71,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-038 | Alta de organizaciones mediante una API interna del operador de plataforma, sin pantalla (resuelve P-5) | CONFIRMADA |
 | VD-039 | El MVP vigente (VD-003, VD-012, VD-015) fija el alcance; el diseño de datos v1.0 queda como evolución posterior (resuelve P-11) | CONFIRMADA |
 | VD-040 | Solo el personal (`tickets:update`) elige la prioridad al crear un ticket; los clientes lo crean con `MEDIUM` | CONFIRMADA |
+| VD-041 | Ciclo de vida de los tickets: flujo guiado con reapertura desde `RESOLVED`, `CLOSED` final; asignar no cambia el estado | CONFIRMADA |
 
 ---
 
@@ -624,6 +625,22 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** la matriz de permisos no cambia. El formulario de creación del cliente (VD-S2-06) no muestra la prioridad. Permitir que el cliente la elija exigiría una decisión nueva.
 
+### VD-041 — Ciclo de vida de los tickets y asignación
+
+**Estado:** CONFIRMADA (el responsable eligió la opción recomendada el 21-12-2026, durante VD-S2-03). Concreta la «máquina exacta de transiciones» que VD-012 dejaba para el Hito 2 y la parte de P-6 sobre reglas de transición.
+
+**Contexto:** VD-012 fija los estados `NEW`, `IN_PROGRESS`, `RESOLVED` y `CLOSED`, pero no las transiciones. VD-036 ya establece que los clientes no resuelven ni cierran tickets.
+
+**Decisión:**
+- Transiciones permitidas: `NEW` → `IN_PROGRESS` o `RESOLVED`; `IN_PROGRESS` → `RESOLVED`; `RESOLVED` → `IN_PROGRESS` (reabrir) o `CLOSED`. `CLOSED` es final: un ticket cerrado no cambia de estado, de responsable ni de prioridad.
+- Solo cambia el estado quien tiene `tickets:update` (`OWNER`, `ADMIN`, `AGENT`).
+- Asignar (`tickets:assign`) solo cambia el responsable y no toca el estado. Solo se asigna a membresías `ACTIVE` con rol `AGENT`, `ADMIN` u `OWNER` de la misma organización (ADR-0006 §4, regla 3).
+- Pedir el valor que el ticket ya tiene no cambia nada y responde con éxito, así que repetir una petición no tiene efectos.
+
+**Justificación:** sigue el flujo de la demo (creado → atendido → resuelto → cerrado) y la regla del diseño v1.0 de que `RESOLVED` se reabre y `CLOSED` no. Separar la asignación del estado mantiene cada acción bajo un único permiso.
+
+**Consecuencias:** una transición no permitida o un cambio sobre un ticket cerrado responde `409`. Los cambios bloquean la fila del ticket (`SELECT … FOR UPDATE`) para que dos peticiones simultáneas no se salten el ciclo de vida. Cerrar sin pasar por `RESOLVED` (spam, duplicados) o que el cliente reabra exigirían una decisión nueva.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -669,7 +686,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
 | P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). **RESUELTO (VD-038)** el 18-12-2026: API interna del operador sin pantalla ([ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md)). | VD-S1-04 |
-| P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets. | Cada historia con persistencia |
+| P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets (**resueltas por VD-041** el 21-12-2026). | Cada historia con persistencia |
 | P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-06 en adelante |
 | P-8 | **Configuración Angular restante:** biblioteca de UI (o ninguna), manejo de estado y estrategia de pruebas más allá de las generadas. Angular 22.3.0 y Node 24.20.0 ya están fijados (ADR-0002). | VD-S1-09 |
 | P-9 | **Despliegue de demo:** proveedor, dominios, certificados, sesiones y observabilidad. | Sprint 6 |

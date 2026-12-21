@@ -18,6 +18,8 @@ interface OrganizationMembershipRepository extends JpaRepository<OrganizationMem
 
 	Optional<OrganizationMembership> findByOrganizationIdAndUserId(UUID organizationId, UUID userId);
 
+	Optional<OrganizationMembership> findByOrganizationIdAndId(UUID organizationId, UUID id);
+
 	boolean existsByOrganizationIdAndStatusAndRoleIn(UUID organizationId, MembershipStatus status,
 			Collection<MembershipRole> roles);
 }

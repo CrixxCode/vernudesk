@@ -1,11 +1,15 @@
 package com.vernudesk.tickets.internal;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -16,6 +20,7 @@ import com.vernudesk.TestDatabase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -95,6 +100,49 @@ class TicketPersistenceIntegrationTests {
 		assertTrue(inOrganization(beta, () -> tickets.findByOrganizationIdOrderByCreatedAtDesc(alpha)).isEmpty(),
 				"even asking for Alpha's id explicitly, Beta's context returns nothing");
 		assertEquals(1, inOrganization(alpha, () -> tickets.findByOrganizationIdOrderByCreatedAtDesc(alpha)).size());
+	}
+
+	@Test
+	void findForUpdateLocksTheTicketUntilTheTransactionEnds() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMembership(alpha, "CUSTOMER");
+		var ticket = inOrganization(alpha, () -> tickets.saveAndFlush(
+				new Ticket(alpha, customer, "Locked", "Changed by one request at a time.", TicketPriority.LOW)).getId());
+		var locked = new CountDownLatch(1);
+		var release = new CountDownLatch(1);
+
+		var holder = CompletableFuture.runAsync(() -> inOrganization(alpha, () -> {
+			tickets.findForUpdateByOrganizationIdAndId(alpha, ticket).orElseThrow();
+			locked.countDown();
+			await(release);
+			return null;
+		}));
+		try {
+			await(locked);
+			assertThrows(PessimisticLockingFailureException.class, () -> inOrganization(alpha, () -> {
+				jdbcTemplate.execute("SET LOCAL lock_timeout = '300ms'");
+				return tickets.findForUpdateByOrganizationIdAndId(alpha, ticket);
+			}), "a second request waits for the first one instead of reading a status about to change");
+			assertTrue(inOrganization(alpha, () -> tickets.findById(ticket)).isPresent(), "plain reads do not wait");
+		}
+		finally {
+			release.countDown();
+			holder.get(10, TimeUnit.SECONDS);
+		}
+		assertTrue(inOrganization(alpha, () -> tickets.findForUpdateByOrganizationIdAndId(alpha, ticket)).isPresent(),
+				"the lock ends with the transaction");
+	}
+
+	private static void await(CountDownLatch latch) {
+		try {
+			if (!latch.await(10, TimeUnit.SECONDS)) {
+				throw new IllegalStateException("timed out waiting for the other transaction");
+			}
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(ex);
+		}
 	}
 
 	// --- Helpers -------------------------------------------------------------------------------

@@ -2,6 +2,8 @@ package com.vernudesk.tickets.internal;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -10,10 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vernudesk.organizations.OrganizationAccess;
 import com.vernudesk.organizations.OrganizationAccessDeniedException;
 import com.vernudesk.organizations.OrganizationMember;
+import com.vernudesk.organizations.OrganizationMemberships;
 import com.vernudesk.organizations.OrganizationPermission;
 
 /**
- * Create, list and read the tickets of an organization (VD-S2-02). Every method checks access
+ * Create, list, read, assign and move the tickets of an organization (VD-S2-02, VD-S2-03). Every method checks access
  * with {@link OrganizationAccess} first, which binds the organization's RLS context; queries still
  * filter by the organization explicitly.
  *
@@ -26,16 +29,28 @@ import com.vernudesk.organizations.OrganizationPermission;
  * <li>Only a member with {@code tickets:update} (staff) may choose the priority when creating a
  * ticket, because deciding priorities belongs to that permission; everyone else creates it with
  * {@code MEDIUM} (VD-040).</li>
+ * <li>{@code tickets:assign} assigns a ticket only to an active {@code AGENT}, {@code ADMIN} or
+ * {@code OWNER} membership of the same organization (ADR-0006 section 4, rule 3). Assigning does
+ * not change the status (VD-041).</li>
+ * <li>{@code tickets:update} changes the status along the life cycle of {@link TicketStatus} and
+ * the priority (VD-041, VD-040). Customers have neither permission (VD-036).</li>
+ * <li>A closed ticket is never changed. Asking for the value a ticket already has changes nothing
+ * and succeeds, so that repeating a request is harmless.</li>
  * </ul>
  */
 @Service
 class Tickets {
 
+	/** Roles that may be assigned a ticket (ADR-0006 section 4, rule 3). */
+	private static final Set<String> ASSIGNABLE_ROLES = Set.of("OWNER", "ADMIN", "AGENT");
+
 	private final OrganizationAccess access;
+	private final OrganizationMemberships memberships;
 	private final TicketRepository tickets;
 
-	Tickets(OrganizationAccess access, TicketRepository tickets) {
+	Tickets(OrganizationAccess access, OrganizationMemberships memberships, TicketRepository tickets) {
 		this.access = access;
+		this.memberships = memberships;
 		this.tickets = tickets;
 	}
 
@@ -68,6 +83,72 @@ class Tickets {
 			.filter(ticket -> canRead(member, ticket))
 			.map(Tickets::detailsOf)
 			.orElseThrow(TicketProblems::ticketNotFound);
+	}
+
+	/** Assigns the ticket to a staff membership of the organization ({@code tickets:assign}). */
+	@Transactional
+	public TicketDetails assign(UUID organizationId, UUID ticketId, UUID assigneeMembershipId) {
+		Objects.requireNonNull(assigneeMembershipId, "assigneeMembershipId must not be null");
+		var member = access.require(organizationId, OrganizationPermission.TICKETS_ASSIGN);
+		var ticket = lockReadable(member, ticketId);
+		if (!assigneeMembershipId.equals(ticket.getAssigneeMembershipId())) {
+			var assignable = memberships.findActive(organizationId, assigneeMembershipId)
+				.filter(membership -> ASSIGNABLE_ROLES.contains(membership.role()))
+				.isPresent();
+			if (!assignable) {
+				throw TicketProblems.invalidAssignee();
+			}
+			ticket.assignTo(assigneeMembershipId);
+		}
+		return saved(ticket);
+	}
+
+	/** Leaves the ticket without an assignee ({@code tickets:assign}). */
+	@Transactional
+	public TicketDetails unassign(UUID organizationId, UUID ticketId) {
+		var member = access.require(organizationId, OrganizationPermission.TICKETS_ASSIGN);
+		var ticket = lockReadable(member, ticketId);
+		if (ticket.getAssigneeMembershipId() != null) {
+			ticket.assignTo(null);
+		}
+		return saved(ticket);
+	}
+
+	/** Moves the ticket along its life cycle ({@code tickets:update}, VD-041). */
+	@Transactional
+	public TicketDetails changeStatus(UUID organizationId, UUID ticketId, TicketStatus status) {
+		Objects.requireNonNull(status, "status must not be null");
+		var member = access.require(organizationId, OrganizationPermission.TICKETS_UPDATE);
+		var ticket = lockReadable(member, ticketId);
+		if (ticket.getStatus() != status) {
+			ticket.moveTo(status);
+		}
+		return saved(ticket);
+	}
+
+	/** Changes the priority of an open ticket ({@code tickets:update}, VD-040). */
+	@Transactional
+	public TicketDetails changePriority(UUID organizationId, UUID ticketId, TicketPriority priority) {
+		Objects.requireNonNull(priority, "priority must not be null");
+		var member = access.require(organizationId, OrganizationPermission.TICKETS_UPDATE);
+		var ticket = lockReadable(member, ticketId);
+		if (ticket.getPriority() != priority) {
+			ticket.changePriority(priority);
+		}
+		return saved(ticket);
+	}
+
+	/** The ticket, locked for the rest of the transaction, if it exists and the member can read it. */
+	private Ticket lockReadable(OrganizationMember member, UUID ticketId) {
+		return tickets.findForUpdateByOrganizationIdAndId(member.organizationId(), ticketId)
+			.filter(ticket -> canRead(member, ticket))
+			.orElseThrow(TicketProblems::ticketNotFound);
+	}
+
+	/** Flushes first, so that the response carries the new {@code updatedAt}. */
+	private TicketDetails saved(Ticket ticket) {
+		tickets.flush();
+		return detailsOf(ticket);
 	}
 
 	private OrganizationMember requireRead(UUID organizationId) {
