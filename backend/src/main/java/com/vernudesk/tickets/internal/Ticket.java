@@ -22,7 +22,8 @@ import jakarta.persistence.Table;
  *
  * <p>The entity enforces the life cycle (VD-041): the status moves only along the transitions of
  * {@link TicketStatus}, and a {@code CLOSED} ticket is never changed again. Who may change it, and
- * which memberships may be assigned, is checked by {@link Tickets}.
+ * which memberships may be assigned, is checked by {@link Tickets}. A closed ticket still accepts
+ * internal notes, never public comments (VD-042).
  */
 @Entity
 @Table(schema = "tickets", name = "tickets")
@@ -99,6 +100,19 @@ class Ticket {
 		Objects.requireNonNull(priority, "priority must not be null");
 		requireOpen();
 		this.priority = priority;
+	}
+
+	/**
+	 * A new comment on this ticket. Commenting never changes the status (VD-042).
+	 *
+	 * @throws IllegalTicketChangeException for a public comment on a closed ticket (VD-042)
+	 */
+	TicketComment comment(UUID authorMembershipId, CommentVisibility visibility, String body) {
+		Objects.requireNonNull(visibility, "visibility must not be null");
+		if (status.isFinal() && visibility == CommentVisibility.PUBLIC) {
+			throw new IllegalTicketChangeException("Only internal notes can be added to a closed ticket.");
+		}
+		return new TicketComment(organizationId, id, authorMembershipId, visibility, body);
 	}
 
 	private void requireOpen() {

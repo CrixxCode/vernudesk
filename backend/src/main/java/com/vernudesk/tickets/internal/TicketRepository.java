@@ -28,4 +28,11 @@ interface TicketRepository extends JpaRepository<Ticket, UUID> {
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Ticket> findForUpdateByOrganizationIdAndId(UUID organizationId, UUID id);
+
+	/**
+	 * Shared lock ({@code FOR SHARE}): comments on the same ticket do not wait for each other, but
+	 * a status change waits for them, so a public comment cannot slip in while the ticket closes.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	Optional<Ticket> findForShareByOrganizationIdAndId(UUID organizationId, UUID id);
 }

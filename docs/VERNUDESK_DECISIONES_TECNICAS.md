@@ -72,6 +72,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-039 | El MVP vigente (VD-003, VD-012, VD-015) fija el alcance; el diseño de datos v1.0 queda como evolución posterior (resuelve P-11) | CONFIRMADA |
 | VD-040 | Solo el personal (`tickets:update`) elige la prioridad al crear un ticket; los clientes lo crean con `MEDIUM` | CONFIRMADA |
 | VD-041 | Ciclo de vida de los tickets: flujo guiado con reapertura desde `RESOLVED`, `CLOSED` final; asignar no cambia el estado | CONFIRMADA |
+| VD-042 | Comentarios: un ticket cerrado solo admite notas internas; comentar nunca cambia el estado | CONFIRMADA |
 
 ---
 
@@ -640,6 +641,20 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** sigue el flujo de la demo (creado → atendido → resuelto → cerrado) y la regla del diseño v1.0 de que `RESOLVED` se reabre y `CLOSED` no. Separar la asignación del estado mantiene cada acción bajo un único permiso.
 
 **Consecuencias:** una transición no permitida o un cambio sobre un ticket cerrado responde `409`. Los cambios bloquean la fila del ticket (`SELECT … FOR UPDATE`) para que dos peticiones simultáneas no se salten el ciclo de vida. Cerrar sin pasar por `RESOLVED` (spam, duplicados) o que el cliente reabra exigirían una decisión nueva.
+
+### VD-042 — Comentarios en tickets cerrados y efecto sobre el estado
+
+**Estado:** CONFIRMADA (el responsable eligió las opciones recomendadas el 21-12-2026, durante VD-S2-04).
+
+**Contexto:** VD-041 congela el estado, el responsable y la prioridad de un ticket cerrado, pero no dice nada de los comentarios, ni de si comentar cambia el estado.
+
+**Decisión:**
+- En un ticket `CLOSED` nadie añade comentarios `PUBLIC` (`409`). El personal puede seguir añadiendo notas `INTERNAL` (seguimiento, referencias a otro ticket).
+- Comentar nunca cambia el estado. Tampoco lo cambia la primera respuesta del agente ni la respuesta de un cliente a un ticket `RESOLVED`.
+
+**Justificación:** el cliente no puede reabrir la conversación de un ticket cerrado, lo que es coherente con VD-041, y el personal conserva un lugar para anotar el seguimiento. Separar comentarios y estado mantiene cada acción bajo su propio permiso, igual que la asignación.
+
+**Consecuencias:** las pantallas (VD-S2-06) ocultan la respuesta pública en los tickets cerrados. Si se quiere que una respuesta del cliente reabra un ticket `RESOLVED`, hará falta una decisión nueva.
 
 ## 7. Entidades principales acordadas conceptualmente
 

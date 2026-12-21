@@ -85,6 +85,18 @@ class TicketLifecycleTests {
 		assertEquals(NEW, ticket.getStatus());
 	}
 
+	@Test
+	void aClosedTicketRefusesPublicComments() {
+		var ticket = newTicket();
+		ticket.moveTo(RESOLVED);
+		ticket.moveTo(CLOSED);
+
+		var problem = assertThrows(IllegalTicketChangeException.class,
+				() -> ticket.comment(UUID.randomUUID(), CommentVisibility.PUBLIC, "Any news?"));
+
+		assertEquals("Only internal notes can be added to a closed ticket.", problem.getBody().getDetail());
+	}
+
 	private static Ticket newTicket() {
 		return new Ticket(UUID.randomUUID(), UUID.randomUUID(), "Subject", "Description", TicketPriority.MEDIUM);
 	}

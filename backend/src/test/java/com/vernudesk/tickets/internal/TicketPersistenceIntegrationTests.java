@@ -133,6 +133,38 @@ class TicketPersistenceIntegrationTests {
 				"the lock ends with the transaction");
 	}
 
+	@Test
+	void findForShareLetsCommentsProceedTogetherButMakesStatusChangesWait() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMembership(alpha, "CUSTOMER");
+		var ticket = inOrganization(alpha, () -> tickets.saveAndFlush(
+				new Ticket(alpha, customer, "Shared", "Commented while someone closes it.", TicketPriority.LOW)).getId());
+		var locked = new CountDownLatch(1);
+		var release = new CountDownLatch(1);
+
+		var commenter = CompletableFuture.runAsync(() -> inOrganization(alpha, () -> {
+			tickets.findForShareByOrganizationIdAndId(alpha, ticket).orElseThrow();
+			locked.countDown();
+			await(release);
+			return null;
+		}));
+		try {
+			await(locked);
+			assertTrue(inOrganization(alpha, () -> {
+				jdbcTemplate.execute("SET LOCAL lock_timeout = '300ms'");
+				return tickets.findForShareByOrganizationIdAndId(alpha, ticket);
+			}).isPresent(), "another comment does not wait");
+			assertThrows(PessimisticLockingFailureException.class, () -> inOrganization(alpha, () -> {
+				jdbcTemplate.execute("SET LOCAL lock_timeout = '300ms'");
+				return tickets.findForUpdateByOrganizationIdAndId(alpha, ticket);
+			}), "a status change waits for the comment's transaction");
+		}
+		finally {
+			release.countDown();
+			commenter.get(10, TimeUnit.SECONDS);
+		}
+	}
+
 	private static void await(CountDownLatch latch) {
 		try {
 			if (!latch.await(10, TimeUnit.SECONDS)) {

@@ -9,4 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface TicketCommentRepository extends JpaRepository<TicketComment, UUID> {
 
 	List<TicketComment> findByOrganizationIdAndTicketIdOrderByCreatedAt(UUID organizationId, UUID ticketId);
+
+	List<TicketComment> findByOrganizationIdAndTicketIdAndVisibilityOrderByCreatedAt(UUID organizationId,
+			UUID ticketId, CommentVisibility visibility);
 }

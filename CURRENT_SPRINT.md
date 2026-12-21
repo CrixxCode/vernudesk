@@ -24,7 +24,7 @@
 | `VD-S2-01` | P0 | BD, BE | `Ticket` y `TicketComment` con migración, restricciones y RLS, acotados a `organization_id` | Sprint 1 ✔ | **Completado** (2026-12-18; `V6__tickets.sql`) |
 | `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | **Completado** (2026-12-21; `TicketController`) |
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
-| `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | Pendiente |
+| `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 | Pendiente; P-4 abierto |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | Pendiente |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
@@ -43,7 +43,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 
 - [ ] Cliente A solo ve tickets propios en su organización.
 - [ ] Agente ve tickets de su organización, nunca de otra.
-- [ ] Un cliente no puede ver notas internas, aunque conozca sus identificadores.
+- [x] Un cliente no puede ver notas internas, aunque conozca sus identificadores. *(VD-S2-04: la consulta del cliente excluye las notas internas y no existe lectura de un comentario por identificador; `customersSeeThePublicConversationAndStaffAlsoSeeInternalNotes`)*
 - [x] Un agente no puede asignar a un usuario de otra organización. *(VD-S2-03: `onlyActiveStaffOfTheSameOrganizationCanBeAssigned`)*
 - [ ] Un archivo no puede descargarse sin autorización sobre el ticket.
 - [ ] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
@@ -131,7 +131,32 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Contrato `OrganizationMemberships` | `DatabaseOrganizationMembershipsIntegrationTests` (4) | PASÓ | Membresía activa encontrada; desactivada, de otra organización (también pidiéndola explícitamente) o sin contexto → vacío; sin transacción → `IllegalTransactionStateException` |
 | Módulos | `ApplicationModulesTests` | PASÓ | `tickets` sigue usando solo la API pública de `organizations` |
 
-## 9. Registro
+## 9. Evidencias de VD-S2-04
+
+**Decisión aplicada (VD-042, confirmada el 2026-12-21):** un ticket `CLOSED` solo admite notas internas. Comentar nunca cambia el estado.
+
+**API (`tickets.internal`):** `TicketCommentController` y el servicio `TicketComments`.
+- `POST /api/organizations/{organizationId}/tickets/{ticketId}/comments` con `{"body": …, "visibility": "PUBLIC" | "INTERNAL"}`. `PUBLIC` exige `ticket_comments:create_public` e `INTERNAL`, `ticket_comments:internal`. Además hay que poder leer el ticket (ADR-0006 §4, regla 1); si no, `404` igual que un ticket inexistente. La visibilidad es **obligatoria**, para que una nota interna nunca se publique por defecto. El autor es la membresía de la sesión.
+- `GET …/comments`: exige poder leer el ticket. Ordena del más antiguo al más reciente, e incluye las notas internas solo con `ticket_comments:internal`. Sin ese permiso, la consulta filtra por `visibility = 'PUBLIC'` en la base de datos, así que la nota interna nunca llega a la respuesta. No hay lectura de un comentario por identificador.
+- La regla de los tickets cerrados está en la entidad (`Ticket.comment`), que responde `409` a un comentario público. Crear un comentario toma un bloqueo compartido de la fila del ticket (`findForShareByOrganizationIdAndId`, `FOR SHARE`). Así, los comentarios no se esperan entre sí, pero un cierre simultáneo espera, y no puede colarse un comentario público en un ticket que se está cerrando.
+
+**Pendiente:** el nombre del autor (contrato de nombres para VD-S2-06), los adjuntos en comentarios (VD-S2-05) y la auditoría (P-16).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 182 pruebas, 0 fallos (10 nuevas); incluye `ApplicationModulesTests` y `DemoSeedIntegrationTests` |
+| Conversación por rol | `customersSeeThePublicConversationAndStaffAlsoSeeInternalNotes` | PASÓ | El cliente recibe solo los 2 comentarios públicos, y la respuesta no contiene ni el texto ni la palabra `INTERNAL`; el agente recibe los 3 en orden; cuerpo sin espacios en los extremos; autor = sesión |
+| Notas internas | `customersCannotWriteInternalNotes` | PASÓ | Cliente con `INTERNAL` → `403` sin crear nada |
+| Estado | `commentingNeverChangesTheStatus` | PASÓ | Responder en `NEW` y en `RESOLVED` no cambia el estado |
+| Validación | `invalidCommentsAreRejected` | PASÓ | Sin visibilidad, `PRIVATE`, cuerpo vacío o ausente, 20 001 caracteres → `400`, 0 filas |
+| Ticket cerrado | `aClosedTicketAcceptsInternalNotesOnly`, `TicketLifecycleTests.aClosedTicketRefusesPublicComments` | PASÓ | Público de cliente y de agente → `409`; nota interna → `201`; el cliente sigue viendo el historial público |
+| IDOR entre clientes | `anotherCustomersTicketLooksLikeAMissingOne` | PASÓ | Leer o comentar el ticket de otro cliente → el mismo `404` que un ticket inexistente; no se crea nada |
+| Otra organización | `nobodyReachesTheCommentsOfAnotherOrganization` | PASÓ | `OWNER` ajeno: `404` por la ruta ajena y `404` de ticket por la propia, público e interno; no se crea nada |
+| Sesión y CSRF | `requiresAnAuthenticatedSessionAndACsrfToken` | PASÓ | Sin sesión → `401`; sin CSRF → `403` |
+| Bloqueo compartido | `TicketPersistenceIntegrationTests.findForShareLetsCommentsProceedTogetherButMakesStatusChangesWait` | PASÓ | Con un `FOR SHARE` activo, otro `FOR SHARE` entra y un `FOR UPDATE` agota `lock_timeout` |
+| Módulos | `ApplicationModulesTests` | PASÓ | Sin dependencias nuevas |
+
+## 10. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -139,7 +164,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-18 | **VD-S2-01 completada:** `V6__tickets.sql`, entidades y repositorios de `tickets.internal`, pruebas de esquema, RLS y JPA; `PostgreSqlIntegrationTests` ampliada al esquema `tickets` | `.\mvnw.cmd test`: PASÓ (136 pruebas); V6 aplicada en el arranque local | VD-S2-02 |
 | 2026-12-21 | **VD-S2-02 completada:** API de tickets (crear, listar, ver) en `tickets.internal`; `OrganizationAccess.requireAny`; prioridad al crear solo para el personal (VD-040) | `.\mvnw.cmd test`: PASÓ (150 pruebas, 14 nuevas) | VD-S2-03 |
 | 2026-12-21 | **VD-S2-03 completada:** asignación, desasignación, estado y prioridad; ciclo de vida VD-041 en la entidad; bloqueo de fila; contrato `OrganizationMemberships` | `.\mvnw.cmd test`: PASÓ (172 pruebas, 22 nuevas) | VD-S2-04 |
+| 2026-12-21 | **VD-S2-04 completada:** comentarios públicos e internos, filtrados por permiso en la consulta; tickets cerrados solo con notas internas (VD-042); bloqueo compartido al comentar | `.\mvnw.cmd test`: PASÓ (182 pruebas, 10 nuevas) | VD-S2-05 (ADR de P-4) |
 
-## 10. Siguiente acción única
+## 11. Siguiente acción única
 
-**VD-S2-04:** comentarios `PUBLIC` e `INTERNAL` (`ticket_comments:create_public`, `ticket_comments:internal`). Antes de comentar hay que poder leer el ticket (ADR-0006 §4, regla 1), y un cliente nunca ve ni crea notas internas, aunque conozca sus identificadores. Con pruebas negativas entre organizaciones y entre clientes.
+**VD-S2-05:** proponer al responsable el ADR de almacenamiento de adjuntos (P-4: dónde se guardan los archivos, límites de tipo y tamaño, descarga autorizada sin rutas directas) y, una vez aprobado, modelar `TicketAttachment` con su migración y RLS. Si P-4 no puede resolverse aún, VD-S2-07 (paginación y filtros) no tiene bloqueos.
