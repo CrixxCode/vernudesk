@@ -12,7 +12,7 @@
 
 | Área | Implementado | En progreso | Planificado / pendiente |
 |---|---|---|---|
-| Backend | Spring Boot 4.2.0 (Java 25), Spring Modulith 2.2.0 con seis módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
+| Backend | Spring Boot 4.2.0 (Java 25), Spring Modulith 2.2.0 con siete módulos y verificación de límites; Actuator `/actuator/health`; Spring Data JPA (entidades de `identity` y `organizations`); autenticación con sesión y CSRF (`/api/auth/*`, VD-S1-05) | — | Organizaciones de la cuenta, RBAC, validación de membresía (Sprint 1); módulos `audit`, `governance`, `storage` |
 | Base de datos | PostgreSQL 17.12 en Docker Compose; roles dueño/aplicación; Flyway `V1` a `V5`: esquemas `identity` y `organizations`, `uuid_generate_v7()`, contextos RLS de organización y usuario, `identity.users`, organizaciones, membresías e invitaciones (`VD-S1-02`, ADR-0004) credenciales de contraseña (`VD-S1-05`) y catálogo RBAC con la matriz de permisos v1 (`VD-S1-03`, ADR-0006); restricciones y RLS probadas con Testcontainers | — | pgvector (Sprint 3) |
 | Frontend | Aplicación Angular 22.3.0 única (esqueleto con Router, tokens de marca y activos en `public/brand/`) | — | Login, selección de organización, invitación (`VD-S1-09`); Application Shell (`VD-S1-10`) |
 | Seguridad | Roles de BD separados y contexto de organización por transacción para RLS (`VD-S1-01`); Spring Security con sesión de servidor, cookie `HttpOnly`/`SameSite=Lax`/`Secure`, CSRF y denegación por defecto (`VD-S1-05`, ADR-0005) | — | RBAC y validación de membresía (Sprint 1); limitación de intentos (Sprint 6) |
@@ -238,19 +238,19 @@ Los nombres indicados a continuación se utilizan como **límites de dominio**, 
 | `governance` | Retención, privacidad, eliminación y exportación | Solicitudes y procesos de gobierno de datos |
 | `storage` | Metadatos de objetos privados | Registro y acceso autorizado a objetos |
 
-**[DECIDIDO] (VD-024):** nueve módulos. **Implementados como paquetes vacíos:** los seis primeros. `audit`, `governance` y `storage` se crearán con su primera historia; su planificación y alcance MVP están pendientes (P-11, P-14, P-16). Las tablas RBAC están en el esquema `organizations` (VD-036).
+**[DECIDIDO] (VD-024):** nueve módulos. **Creados:** los seis primeros y `storage` (VD-S2-05, ADR-0009: interfaz `ObjectStorage` en disco, sin tablas). `audit` y `governance` se crearán con su primera historia; su planificación y alcance MVP están pendientes (P-11, P-14, P-16). Las tablas RBAC están en el esquema `organizations` (VD-036).
 
 ### Dependencias recomendadas (sin ciclos)
 
 ```text
 organizations -> identity
-tickets       -> organizations
+tickets       -> organizations, storage
 knowledge     -> organizations
 assistant     -> organizations, knowledge
 communications-> organizations, tickets
 ```
 
-Así están declaradas hoy en los `package-info.java`. Las dependencias de `audit`, `governance` y `storage` están **[PENDIENTES]** (P-14).
+Así están declaradas hoy en los `package-info.java`. `storage` no depende de ningún módulo (VD-043). Las dependencias de `audit` y `governance` están **[PENDIENTES]** (P-14).
 
 - Comunicación **síncrona** mediante servicios/contratos públicos cuando se necesita una respuesta inmediata (ej. validar membresía).
 - Comunicación **por eventos** cuando una acción completada debe provocar efectos secundarios (ej. `TicketCreated` -> notificación).

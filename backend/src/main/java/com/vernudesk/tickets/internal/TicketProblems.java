@@ -29,4 +29,31 @@ final class TicketProblems {
 				HttpStatus.BAD_REQUEST, "The assignee must be an active agent, administrator or owner of this organization."),
 				null);
 	}
+
+	/** No such comment on the ticket, or one the member did not write: the same answer for both. */
+	static ErrorResponseException commentNotFound() {
+		return of(HttpStatus.NOT_FOUND, "The comment was not found.");
+	}
+
+	/** No such attachment on the ticket, or one of an internal note the member may not read. */
+	static ErrorResponseException attachmentNotFound() {
+		return of(HttpStatus.NOT_FOUND, "The attachment was not found.");
+	}
+
+	static ErrorResponseException invalidFile() {
+		return of(HttpStatus.BAD_REQUEST, "Allowed files: PDF, PNG, JPEG, WebP or UTF-8 text, not empty, "
+				+ "with an extension that matches the content.");
+	}
+
+	static ErrorResponseException fileTooLarge() {
+		return of(HttpStatus.PAYLOAD_TOO_LARGE, "Each file can be at most 10 MB.");
+	}
+
+	static ErrorResponseException invalidFileCount() {
+		return of(HttpStatus.BAD_REQUEST, "Send between 1 and 5 files per request.");
+	}
+
+	private static ErrorResponseException of(HttpStatus status, String detail) {
+		return new ErrorResponseException(status, ProblemDetail.forStatusAndDetail(status, detail), null);
+	}
 }

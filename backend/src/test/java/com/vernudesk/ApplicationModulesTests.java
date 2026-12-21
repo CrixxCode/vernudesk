@@ -16,7 +16,8 @@ class ApplicationModulesTests {
 		var names = modules.stream()
 				.map(module -> module.getIdentifier().toString())
 				.collect(Collectors.toSet());
-		assertEquals(Set.of("identity", "organizations", "tickets", "knowledge", "assistant", "communications"), names);
+		assertEquals(Set.of("identity", "organizations", "tickets", "knowledge", "assistant", "communications",
+				"storage"), names);
 		modules.verify();
 	}
 }

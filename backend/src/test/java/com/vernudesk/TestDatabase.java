@@ -27,6 +27,9 @@ public final class TestDatabase {
 
 	private static final PostgreSQLContainer CONTAINER = createContainer();
 
+	/** Inside target/, so that `mvnw clean` removes it. */
+	public static final Path STORAGE_ROOT = Path.of("target", "test-storage").toAbsolutePath();
+
 	private TestDatabase() {
 	}
 
@@ -42,6 +45,8 @@ public final class TestDatabase {
 		// per class. Small pools keep the shared container under its connection limit.
 		registry.add("spring.datasource.hikari.maximum-pool-size", () -> 4);
 		registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
+		// Attachments go to a throwaway directory, never to the developer's ./data/storage (ADR-0009).
+		registry.add("vernudesk.storage.root", () -> STORAGE_ROOT.toString());
 	}
 
 	/** Opens a connection as the owner role, used by tests to create throwaway tables. */

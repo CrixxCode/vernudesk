@@ -25,7 +25,7 @@
 | `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | **Completado** (2026-12-21; `TicketController`) |
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
-| `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | Pendiente (desbloqueada) |
+| `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | Pendiente |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
 
@@ -45,7 +45,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 - [ ] Agente ve tickets de su organización, nunca de otra.
 - [x] Un cliente no puede ver notas internas, aunque conozca sus identificadores. *(VD-S2-04: la consulta del cliente excluye las notas internas y no existe lectura de un comentario por identificador; `customersSeeThePublicConversationAndStaffAlsoSeeInternalNotes`)*
 - [x] Un agente no puede asignar a un usuario de otra organización. *(VD-S2-03: `onlyActiveStaffOfTheSameOrganizationCanBeAssigned`)*
-- [ ] Un archivo no puede descargarse sin autorización sobre el ticket.
+- [x] Un archivo no puede descargarse sin autorización sobre el ticket. *(VD-S2-05: `anotherCustomersTicketLooksLikeAMissingOne`, `attachmentsOfInternalNotesAreHiddenFromCustomers`, `nobodyReachesTheAttachmentsOfAnotherOrganization`)*
 - [ ] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
 
 **Demo:** dos organizaciones con clientes y tickets diferentes; recorrido completo con un agente.
@@ -156,7 +156,55 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Bloqueo compartido | `TicketPersistenceIntegrationTests.findForShareLetsCommentsProceedTogetherButMakesStatusChangesWait` | PASÓ | Con un `FOR SHARE` activo, otro `FOR SHARE` entra y un `FOR UPDATE` agota `lock_timeout` |
 | Módulos | `ApplicationModulesTests` | PASÓ | Sin dependencias nuevas |
 
-## 10. Registro
+## 10. Evidencias de VD-S2-05
+
+**Decisión aplicada (VD-043, [ADR-0009](docs/adr/0009-almacenamiento-de-adjuntos.md)):** binarios en disco tras `ObjectStorage`, metadatos en `tickets.ticket_attachments`, 10 MB y 5 archivos por petición, PDF/PNG/JPEG/WebP/texto UTF-8, adjuntos del ticket permitidos.
+
+**Módulo `storage` (nuevo, séptimo):**
+- `ObjectStorage` (`newKey`, `put`, `open`) en el paquete raíz y `internal.FileSystemObjectStorage`, sin tablas y sin dependencias; `tickets` declara `storage` en `allowedDependencies`.
+- Las claves son `{organizationId}/{uuid v7}`, generadas por el backend y validadas con un patrón estricto; la ruta resuelta nunca sale de la raíz.
+- Escribe en un temporal y lo mueve de forma atómica. Dentro de una transacción, si esta se deshace, borra el archivo.
+- La raíz es `VERNUDESK_STORAGE_ROOT` (por defecto `./data/storage`, ignorado por Git). En las pruebas, `target/test-storage` (registrado en `TestDatabase`).
+
+**Migración `V7__ticket_attachments.sql`:**
+- `tickets.ticket_attachments` con claves compuestas hacia el ticket, el comentario (mediante el nuevo `UNIQUE (organization_id, ticket_id, id)` de `ticket_comments`, que obliga a que el comentario sea del mismo ticket) y la membresía que sube el archivo.
+- La clave de almacenamiento debe estar bajo el prefijo de su organización (`CHECK`).
+- `content_type` en lista cerrada, tamaño de 1 a 10 485 760 bytes y SHA-256 de 32 bytes.
+- RLS con `ENABLE`/`FORCE`.
+
+**API (`tickets.internal`):** `TicketAttachmentController` y el servicio `TicketAttachments`.
+- `POST /api/organizations/{organizationId}/tickets/{ticketId}/attachments` (*multipart*: `files`, `commentId` opcional; `ticket_attachments:upload`).
+  - Sin comentario, el adjunto es del ticket y público. Con comentario, toma su visibilidad, y solo el autor del comentario puede adjuntar.
+  - Valida **todos** los archivos antes de guardar ninguno.
+  - El tipo se detecta por la firma del contenido y la extensión debe coincidir. Se rechazan el marcado (texto que empieza por `<`), el UTF-8 inválido y los bytes nulos.
+  - El nombre se sanea: sin rutas, caracteres de control ni de formato invisibles, como `U+202E`, y con 255 caracteres como máximo.
+  - En un ticket cerrado solo se aceptan adjuntos de notas internas (`409`).
+- `GET …/attachments` lista los adjuntos, sin los de notas internas cuando falta `ticket_comments:internal`.
+- `GET …/attachments/{attachmentId}/content` (`ticket_attachments:download`) envía el archivo en *streaming* desde el backend con:
+  - `Content-Type` validado;
+  - `Content-Disposition: attachment` con `filename` y `filename*` (RFC 6266);
+  - `X-Content-Type-Options: nosniff`;
+  - `Cache-Control: private, no-store`.
+  - Un adjunto de nota interna para un cliente responde el mismo `404` que uno inexistente.
+- Las respuestas nunca incluyen la clave de almacenamiento.
+
+**Pendiente:** borrado de adjuntos y cuotas (fuera del MVP); antivirus (Sprint 6); adaptador S3 (P-9); reconciliación de archivos huérfanos; auditoría (P-16).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 208 pruebas, 0 fallos (26 nuevas); incluye `ApplicationModulesTests` y `DemoSeedIntegrationTests` |
+| Validación de archivos (unitarias) | `AttachmentFileTests` (6) | PASÓ | Cinco tipos por firma; extensión que no coincide, HTML como `.pdf`, SVG, marcado con BOM, NUL, Latin-1 y binario → `400`; vacío → `400`; 10 MB + 1 → `413` y 10 MB exactos aceptados; nombres con `../`, `\`, `U+202E` y controles saneados; truncado a 255 conservando la extensión; SHA-256 conocido |
+| Almacenamiento en disco (unitarias) | `FileSystemObjectStorageTests` (5) | PASÓ | Lectura de lo escrito, sin temporales sobrantes; clave UUID v7 bajo el prefijo; 8 claves maliciosas rechazadas al escribir y leer; objeto inexistente; borrado al deshacer la transacción y conservado al confirmarla |
+| Esquema y RLS | `TicketAttachmentSchemaIntegrationTests` (5) | PASÓ | UUID v7; tipo, tamaño, nombre, SHA-256 y clave duplicada rechazados; clave fuera del prefijo de su organización rechazada; comentario de otro ticket, membresía y ticket de otra organización rechazados por las claves compuestas; otra organización y sin contexto: 0 filas; inserción ajena rechazada por RLS; `DELETE` ajeno: 0 filas |
+| Subida y descarga | `theRequesterAttachesFilesToTheTicketAndStaffDownloadThem`, `nonAsciiFilenamesAreEncodedInTheDownloadHeader`, `pathsInTheFilenameAreRemoved` | PASÓ | Dos archivos del cliente; el agente descarga los bytes exactos con las cuatro cabeceras; SHA-256 guardado; la respuesta no contiene la clave; `filename*` codificado; `../../../etc/report.pdf` → `report.pdf` |
+| Notas internas | `attachmentsOfInternalNotesAreHiddenFromCustomers`, `onlyTheAuthorAttachesFilesToAComment` | PASÓ | El cliente no ve en el listado el adjunto de la nota interna y al descargarlo recibe el mismo `404` que con uno inexistente; el agente lo descarga; nadie adjunta a un comentario ajeno, de otro ticket o inexistente (`404`, sin filas ni archivos) |
+| Límites | `aRequestIsRefusedAsAWholeWhenAnyFileIsNotAllowed` | PASÓ | Válido + HTML disfrazado, SVG, vacío, 6 archivos o ninguno → `400`; 10 MB + 1 → `413`; sin filas ni archivos en disco; 5 archivos → `201` |
+| Ticket cerrado | `aClosedTicketAcceptsFilesOnInternalNotesOnly` | PASÓ | Adjunto del ticket o de una respuesta pública → `409`; de una nota interna → `201` |
+| IDOR y otra organización | `anotherCustomersTicketLooksLikeAMissingOne`, `nobodyReachesTheAttachmentsOfAnotherOrganization` | PASÓ | Subir, listar o descargar en el ticket de otro cliente → `404`; `OWNER` ajeno: `404` por la ruta ajena y `404` de ticket por la propia; sin archivos en su prefijo |
+| Sesión y CSRF | `requiresAnAuthenticatedSessionAndACsrfToken` | PASÓ | Sin sesión → `401`; subida sin CSRF → `403` |
+| Módulos y esquema | `ApplicationModulesTests`, `PostgreSqlIntegrationTests` | PASÓ | Siete módulos y `storage` sin dependencias; V1–V7 por el rol dueño; `ticket_attachments` del dueño, sin `TRUNCATE`, con RLS |
+
+## 11. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -167,7 +215,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | **VD-S2-04 completada:** comentarios públicos e internos, filtrados por permiso en la consulta; tickets cerrados solo con notas internas (VD-042); bloqueo compartido al comentar | `.\mvnw.cmd test`: PASÓ (182 pruebas, 10 nuevas) | VD-S2-05 (ADR de P-4) |
 | 2026-12-21 | Propuesta de ADR-0009 (almacenamiento de adjuntos, P-4): sistema de archivos tras la interfaz `ObjectStorage` del módulo `storage`, metadatos en `tickets.ticket_attachments`, límites y reglas de descarga | Solo documentación | Aprobación del responsable; después, VD-S2-05 |
 | 2026-12-21 | ADR-0009 aceptado por el responsable (VD-043): opción A, 10 MB y 5 archivos, PDF/PNG/JPEG/WebP/texto, adjuntos del ticket permitidos. P-4 resuelto | Solo documentación | VD-S2-05 |
+| 2026-12-21 | **VD-S2-05 completada:** módulo `storage` (`ObjectStorage` en disco), `V7__ticket_attachments.sql`, subida, listado y descarga autorizados con validación por contenido, límites y cabeceras seguras | `.\mvnw.cmd test`: PASÓ (208 pruebas, 26 nuevas); arranque local con V7 no ejecutado | VD-S2-06 |
 
-## 11. Siguiente acción única
+## 12. Siguiente acción única
 
-**VD-S2-05:** implementar ADR-0009: módulo `storage` (`ObjectStorage` en disco, siete módulos en `ApplicationModulesTests`), migración `V7` con `tickets.ticket_attachments` y RLS, subida (`ticket_attachments:upload`) y descarga autorizada con validación de tipo por contenido, límites y cabeceras seguras, y pruebas negativas entre organizaciones, entre clientes y con notas internas.
+**VD-S2-06:** pantallas Angular del cliente (crear, ver, comentar, adjuntar) y del agente (bandeja, asignar, cambiar estado, responder), con la regla de AGENTS.md para vistas nuevas (`ui-ux-pro-max`, animaciones de Emil Kowalski y auditoría con `web-design-guidelines`). Antes hará falta decidir cómo mostrar nombres en vez de identificadores de membresía (un contrato de nombres en `organizations`) y enseñar las opciones visuales antes de construir.

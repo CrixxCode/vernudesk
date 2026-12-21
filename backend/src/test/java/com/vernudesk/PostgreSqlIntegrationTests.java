@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4", "5", "6"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), versions);
 		}
 	}
 
@@ -86,7 +86,8 @@ class PostgreSqlIntegrationTests {
 		assertTrue(tables.containsAll(List.of("identity.users", "organizations.organizations",
 				"organizations.organization_memberships", "organizations.organization_invitations",
 				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
-				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments")), tables.toString());
+				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments",
+				"tickets.ticket_attachments")), tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
 			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),

@@ -120,6 +120,8 @@ La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva por
 
 Invitaciones (VD-S1-08, VD-037): mientras no haya correo saliente, `POST /api/organizations/{id}/invitations` devuelve una sola vez el token y el enlace de aceptación, que quien invita comparte a mano. Dos variables opcionales, sin secretos: `INVITATIONS_ACCEPT_URL` (página de aceptación del frontend; por defecto `http://localhost:4200/invitations/accept`, a la que se añade `#organization=…&token=…`) e `INVITATIONS_TIME_TO_LIVE` (caducidad en formato ISO-8601; por defecto `P7D`).
 
+Adjuntos de tickets (VD-S2-05, ADR-0009): los archivos se guardan en disco, fuera de PostgreSQL, bajo `VERNUDESK_STORAGE_ROOT` (opcional; por defecto `./data/storage`, relativo al directorio desde el que arranca el backend, normalmente `backend/data/storage`, excluido de Git). Hasta 5 archivos de 10 MB por petición; tipos PDF, PNG, JPEG, WebP y texto UTF-8. En un despliegue, ese directorio necesita disco persistente con copia de seguridad (P-9).
+
 ### Frontend
 
 Desde `frontend/`:

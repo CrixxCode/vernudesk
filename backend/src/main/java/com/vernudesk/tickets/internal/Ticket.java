@@ -115,6 +115,18 @@ class Ticket {
 		return new TicketComment(organizationId, id, authorMembershipId, visibility, body);
 	}
 
+	/**
+	 * Checks that a file with this visibility may be attached (VD-043).
+	 *
+	 * @throws IllegalTicketChangeException for a public attachment on a closed ticket
+	 */
+	void requireAcceptsAttachment(CommentVisibility visibility) {
+		Objects.requireNonNull(visibility, "visibility must not be null");
+		if (status.isFinal() && visibility == CommentVisibility.PUBLIC) {
+			throw new IllegalTicketChangeException("On a closed ticket, files can only be attached to internal notes.");
+		}
+	}
+
 	private void requireOpen() {
 		if (status.isFinal()) {
 			throw new IllegalTicketChangeException("A closed ticket cannot be changed.");

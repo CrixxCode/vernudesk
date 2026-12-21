@@ -15,6 +15,8 @@ backend/target/
 backend/build/
 backend/.gradle/
 backend/out/
+# Adjuntos locales (ADR-0009, VERNUDESK_STORAGE_ROOT)
+backend/data/
 *.class
 
 # Angular / Node.js
