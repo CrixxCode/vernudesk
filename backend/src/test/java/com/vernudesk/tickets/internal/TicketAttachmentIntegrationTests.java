@@ -102,6 +102,7 @@ class TicketAttachmentIntegrationTests {
 			.andExpect(jsonPath("$[0].visibility").value("PUBLIC"))
 			.andExpect(jsonPath("$[0].commentId").doesNotExist())
 			.andExpect(jsonPath("$[0].uploaderMembershipId").value(customer.membershipId().toString()))
+			.andExpect(jsonPath("$[0].uploaderName").value("Member"))
 			.andExpect(jsonPath("$[1].contentType").value("image/png"))
 			.andExpect(content().string(not(containsString("storage"))))
 			.andReturn();
@@ -123,7 +124,8 @@ class TicketAttachmentIntegrationTests {
 		assertArrayEquals(MessageDigest.getInstance("SHA-256").digest(PDF), stored.getSha256());
 		assertEquals(2, storedFiles(alpha));
 		perform(get(ATTACHMENTS, alpha, ticket), customer)
-			.andExpect(jsonPath("$[*].filename").value(contains("report.pdf", "screen.png")));
+			.andExpect(jsonPath("$[*].filename").value(contains("report.pdf", "screen.png")))
+			.andExpect(jsonPath("$[*].uploaderName").value(contains("Member", "Member")));
 	}
 
 	@Test

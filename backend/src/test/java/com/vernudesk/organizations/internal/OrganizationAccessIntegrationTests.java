@@ -104,7 +104,7 @@ class OrganizationAccessIntegrationTests {
 		var outsider = createAccount("Outsider");
 		var organizationA = createOrganization("Alpha", OrganizationStatus.ACTIVE);
 		var organizationB = createOrganization("Bravo", OrganizationStatus.ACTIVE);
-		addMembership(organizationA, agent.id(), MembershipRole.AGENT);
+		var agentMembership = addMembership(organizationA, agent.id(), MembershipRole.AGENT);
 		addMembership(organizationA, owner.id(), MembershipRole.OWNER);
 		addMembership(organizationA, customer.id(), MembershipRole.CUSTOMER);
 		addMembership(organizationB, outsider.id(), MembershipRole.OWNER);
@@ -112,6 +112,8 @@ class OrganizationAccessIntegrationTests {
 		mockMvc.perform(get("/api/organizations/{id}/members", organizationA.id()).session(signIn(agent)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$", hasSize(3)))
+			.andExpect(jsonPath("$[?(@.userId == '%s')].membershipId".formatted(agent.id()))
+				.value(containsInAnyOrder(agentMembership.toString())))
 			.andExpect(jsonPath("$[*].userId").value(containsInAnyOrder(agent.id().toString(),
 					owner.id().toString(), customer.id().toString())))
 			.andExpect(jsonPath("$[?(@.displayName == 'Owner')].role").value(containsInAnyOrder("OWNER")))

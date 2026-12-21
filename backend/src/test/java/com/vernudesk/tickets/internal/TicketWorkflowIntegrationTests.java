@@ -84,6 +84,7 @@ class TicketWorkflowIntegrationTests {
 			perform(put(ASSIGNEE, alpha, ticket), agent, membershipJson(assignee.membershipId()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.assigneeMembershipId").value(assignee.membershipId().toString()))
+				.andExpect(jsonPath("$.assigneeName").value("Member"))
 				.andExpect(jsonPath("$.status").value("NEW"));
 		}
 		assertEquals(agent.membershipId(), stored(alpha, ticket).getAssigneeMembershipId());

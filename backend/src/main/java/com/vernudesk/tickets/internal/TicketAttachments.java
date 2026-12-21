@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.vernudesk.organizations.OrganizationAccess;
 import com.vernudesk.organizations.OrganizationMember;
+import com.vernudesk.organizations.OrganizationMemberships;
 import com.vernudesk.organizations.OrganizationPermission;
 import com.vernudesk.storage.ObjectStorage;
 
@@ -43,14 +44,16 @@ class TicketAttachments {
 	static final int MAX_FILES_PER_REQUEST = 5;
 
 	private final OrganizationAccess access;
+	private final OrganizationMemberships memberships;
 	private final TicketRepository tickets;
 	private final TicketCommentRepository comments;
 	private final TicketAttachmentRepository attachments;
 	private final ObjectStorage storage;
 
-	TicketAttachments(OrganizationAccess access, TicketRepository tickets, TicketCommentRepository comments,
-			TicketAttachmentRepository attachments, ObjectStorage storage) {
+	TicketAttachments(OrganizationAccess access, OrganizationMemberships memberships, TicketRepository tickets,
+			TicketCommentRepository comments, TicketAttachmentRepository attachments, ObjectStorage storage) {
 		this.access = access;
+		this.memberships = memberships;
 		this.tickets = tickets;
 		this.comments = comments;
 		this.attachments = attachments;
@@ -85,13 +88,15 @@ class TicketAttachments {
 			validated.add(AttachmentFile.of(file.getOriginalFilename(), bytesOf(file)));
 		}
 
+		var uploaderName = memberships.displayNames(organizationId, List.of(member.membershipId()))
+			.get(member.membershipId());
 		var details = new ArrayList<AttachmentDetails>();
 		for (var file : validated) {
 			var key = storage.newKey(organizationId);
 			storage.put(key, file.content()); // deleted again if the transaction rolls back
 			var attachment = attachments.saveAndFlush(new TicketAttachment(organizationId, ticketId, commentId,
 					member.membershipId(), key, file));
-			details.add(detailsOf(attachment, visibility));
+			details.add(detailsOf(attachment, visibility, uploaderName));
 		}
 		return details;
 	}
@@ -103,12 +108,16 @@ class TicketAttachments {
 				OrganizationPermission.TICKETS_READ_OWN);
 		readableTicket(member, ticketId);
 		var visibleComments = visibleCommentVisibilities(member, ticketId);
-		return attachments.findByOrganizationIdAndTicketIdOrderByCreatedAt(organizationId, ticketId)
+		var visible = attachments.findByOrganizationIdAndTicketIdOrderByCreatedAt(organizationId, ticketId)
 			.stream()
 			.filter(attachment -> attachment.getCommentId() == null
 					|| visibleComments.containsKey(attachment.getCommentId()))
+			.toList();
+		var names = memberships.displayNames(organizationId,
+				visible.stream().map(TicketAttachment::getUploaderMembershipId).toList());
+		return visible.stream()
 			.map(attachment -> detailsOf(attachment, attachment.getCommentId() == null ? CommentVisibility.PUBLIC
-					: visibleComments.get(attachment.getCommentId())))
+					: visibleComments.get(attachment.getCommentId()), names.get(attachment.getUploaderMembershipId())))
 			.toList();
 	}
 
@@ -161,15 +170,16 @@ class TicketAttachments {
 		}
 	}
 
-	private static AttachmentDetails detailsOf(TicketAttachment attachment, CommentVisibility visibility) {
+	private static AttachmentDetails detailsOf(TicketAttachment attachment, CommentVisibility visibility,
+			String uploaderName) {
 		return new AttachmentDetails(attachment.getId(), attachment.getTicketId(), attachment.getCommentId(),
-				attachment.getUploaderMembershipId(), attachment.getOriginalFilename(), attachment.getContentType(),
-				attachment.getSizeBytes(), visibility, attachment.getCreatedAt());
+				attachment.getUploaderMembershipId(), uploaderName, attachment.getOriginalFilename(),
+				attachment.getContentType(), attachment.getSizeBytes(), visibility, attachment.getCreatedAt());
 	}
 
 	/** An attachment as the API returns it: never its storage key. */
-	record AttachmentDetails(UUID id, UUID ticketId, UUID commentId, UUID uploaderMembershipId, String filename,
-			String contentType, long sizeBytes, CommentVisibility visibility, Instant createdAt) {
+	record AttachmentDetails(UUID id, UUID ticketId, UUID commentId, UUID uploaderMembershipId, String uploaderName,
+			String filename, String contentType, long sizeBytes, CommentVisibility visibility, Instant createdAt) {
 	}
 
 	/** A file ready to be sent; the caller closes the stream. */

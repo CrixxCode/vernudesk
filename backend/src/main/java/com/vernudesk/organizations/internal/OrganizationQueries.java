@@ -56,14 +56,17 @@ class OrganizationQueries {
 		var displayNames = accounts
 			.displayNames(active.stream().map(OrganizationMembership::getUserId).toList());
 		return active.stream()
-			.map(membership -> new Member(membership.getUserId(), displayNames.get(membership.getUserId()),
-					membership.getRole()))
+			.map(membership -> new Member(membership.getId(), membership.getUserId(),
+					displayNames.get(membership.getUserId()), membership.getRole()))
 			.sorted(Comparator.comparing(Member::displayName, Comparator.nullsLast(Comparator.naturalOrder()))
 				.thenComparing(Member::userId))
 			.toList();
 	}
 
-	/** A member as other members see it: no email or other personal data. */
-	record Member(UUID userId, String displayName, MembershipRole role) {
+	/**
+	 * A member as other members see it: no email or other personal data. The membership id is what
+	 * tickets reference, for example to assign one (VD-S2-06).
+	 */
+	record Member(UUID membershipId, UUID userId, String displayName, MembershipRole role) {
 	}
 }

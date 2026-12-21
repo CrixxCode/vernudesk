@@ -78,7 +78,9 @@ class TicketApiIntegrationTests {
 			.andExpect(jsonPath("$.status").value("NEW"))
 			.andExpect(jsonPath("$.priority").value("MEDIUM"))
 			.andExpect(jsonPath("$.requesterMembershipId").value(customer.membershipId().toString()))
+			.andExpect(jsonPath("$.requesterName").value("Member"))
 			.andExpect(jsonPath("$.assigneeMembershipId").value(nullValue()))
+			.andExpect(jsonPath("$.assigneeName").value(nullValue()))
 			.andExpect(jsonPath("$.createdAt").exists()));
 
 		var saved = inOrganization(alpha, () -> tickets.findById(id).orElseThrow());
@@ -174,7 +176,8 @@ class TicketApiIntegrationTests {
 		mockMvc.perform(get(TICKETS, alpha).session(firstCustomer.session()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].id").value(contains(newer.toString(), older.toString())))
-			.andExpect(jsonPath("$[0].description").doesNotExist());
+			.andExpect(jsonPath("$[0].description").doesNotExist())
+			.andExpect(jsonPath("$[0].requesterName").value("Member"));
 		mockMvc.perform(get(TICKETS, alpha).session(secondCustomer.session()))
 			.andExpect(jsonPath("$[*].id").value(contains(second.toString())));
 		mockMvc.perform(get(TICKETS, alpha).session(agent.session()))

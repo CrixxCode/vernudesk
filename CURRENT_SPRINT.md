@@ -26,7 +26,7 @@
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
-| `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | Pendiente |
+| `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **En curso** (2026-12-21; disposición Page aprobada) |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
 
 Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-ux-pro-max`, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`.
@@ -204,7 +204,21 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Sesión y CSRF | `requiresAnAuthenticatedSessionAndACsrfToken` | PASÓ | Sin sesión → `401`; subida sin CSRF → `403` |
 | Módulos y esquema | `ApplicationModulesTests`, `PostgreSqlIntegrationTests` | PASÓ | Siete módulos y `storage` sin dependencias; V1–V7 por el rol dueño; `ticket_attachments` del dueño, sin `TRUNCATE`, con RLS |
 
-## 11. Registro
+## 11. Evidencias de VD-S2-06 (en curso)
+
+**Nombres para las pantallas (backend):**
+- El contrato `organizations.OrganizationMemberships` gana `displayNames(organizationId, membershipIds)`. No autoriza nada: se llama después de `OrganizationAccess.require`. Devuelve los nombres de las membresías de esa organización, también de las desactivadas, y omite las de otras organizaciones y los identificadores desconocidos.
+- `TicketSummary`, `TicketDetails`, `CommentDetails` y `AttachmentDetails` añaden `requesterName`, `assigneeName`, `authorName` y `uploaderName`. Las listas hacen una sola consulta de nombres. Nunca se exponen correos.
+- `GET /api/organizations/{id}/members` añade `membershipId`, que es el identificador que espera `PUT …/tickets/{ticketId}/assignee`.
+
+**Diseño:** tres prototipos clicables sobre la alternativa D ([`docs/design/tickets/index.html`](docs/design/tickets/index.html)). El responsable eligió la disposición **1 · Page**, con el formulario de creación en página propia ([`direction-approved.md`](docs/design/tickets/direction-approved.md)).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 209 pruebas, 0 fallos; `displayNames` con membresías propias, desactivadas, ajenas y desconocidas; nombres en las respuestas de tickets, comentarios y adjuntos; `membershipId` en miembros |
+| Prototipos | Prueba de clics en Chrome sin interfaz (las tres disposiciones) | PASÓ | Abrir, cambiar estado, asignar, respuesta vacía, nota interna, cerrar con confirmación, formulario vacío y relleno, vista de cliente con ticket cerrado |
+
+## 12. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -216,7 +230,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | Propuesta de ADR-0009 (almacenamiento de adjuntos, P-4): sistema de archivos tras la interfaz `ObjectStorage` del módulo `storage`, metadatos en `tickets.ticket_attachments`, límites y reglas de descarga | Solo documentación | Aprobación del responsable; después, VD-S2-05 |
 | 2026-12-21 | ADR-0009 aceptado por el responsable (VD-043): opción A, 10 MB y 5 archivos, PDF/PNG/JPEG/WebP/texto, adjuntos del ticket permitidos. P-4 resuelto | Solo documentación | VD-S2-05 |
 | 2026-12-21 | **VD-S2-05 completada:** módulo `storage` (`ObjectStorage` en disco), `V7__ticket_attachments.sql`, subida, listado y descarga autorizados con validación por contenido, límites y cabeceras seguras | `.\mvnw.cmd test`: PASÓ (208 pruebas, 26 nuevas); arranque local con V7 no ejecutado | VD-S2-06 |
+| 2026-12-21 | VD-S2-06 (en curso): nombres en las respuestas (`OrganizationMemberships.displayNames`) y `membershipId` en miembros; tres prototipos de tickets; el responsable aprueba la disposición Page | `.\mvnw.cmd test`: PASÓ (209 pruebas); prueba de clics de los prototipos: PASÓ | Pantallas Angular de VD-S2-06 |
 
-## 12. Siguiente acción única
+## 13. Siguiente acción única
 
-**VD-S2-06:** pantallas Angular del cliente (crear, ver, comentar, adjuntar) y del agente (bandeja, asignar, cambiar estado, responder), con la regla de AGENTS.md para vistas nuevas (`ui-ux-pro-max`, animaciones de Emil Kowalski y auditoría con `web-design-guidelines`). Antes hará falta decidir cómo mostrar nombres en vez de identificadores de membresía (un contrato de nombres en `organizations`) y enseñar las opciones visuales antes de construir.
+**VD-S2-06:** construir en Angular la disposición Page aprobada ([`docs/design/tickets/direction-approved.md`](docs/design/tickets/direction-approved.md)): rutas `tickets`, `tickets/new` y `tickets/:ticketId` en el shell, servicios tipados para tickets, comentarios y adjuntos, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`; `npm run build` y `npm test -- --watch=false`.

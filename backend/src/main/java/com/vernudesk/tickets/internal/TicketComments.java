@@ -2,6 +2,7 @@ package com.vernudesk.tickets.internal;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.vernudesk.organizations.OrganizationAccess;
 import com.vernudesk.organizations.OrganizationMember;
+import com.vernudesk.organizations.OrganizationMemberships;
 import com.vernudesk.organizations.OrganizationPermission;
 
 /**
@@ -32,11 +34,14 @@ import com.vernudesk.organizations.OrganizationPermission;
 class TicketComments {
 
 	private final OrganizationAccess access;
+	private final OrganizationMemberships memberships;
 	private final TicketRepository tickets;
 	private final TicketCommentRepository comments;
 
-	TicketComments(OrganizationAccess access, TicketRepository tickets, TicketCommentRepository comments) {
+	TicketComments(OrganizationAccess access, OrganizationMemberships memberships, TicketRepository tickets,
+			TicketCommentRepository comments) {
 		this.access = access;
+		this.memberships = memberships;
 		this.tickets = tickets;
 		this.comments = comments;
 	}
@@ -51,7 +56,7 @@ class TicketComments {
 			.filter(candidate -> Tickets.canRead(member, candidate))
 			.orElseThrow(TicketProblems::ticketNotFound);
 		var comment = comments.saveAndFlush(ticket.comment(member.membershipId(), visibility, body.strip()));
-		return detailsOf(comment);
+		return detailsOf(comment, namesOf(organizationId, List.of(comment)));
 	}
 
 	/** Oldest first; internal notes only with {@code ticket_comments:internal}. */
@@ -62,7 +67,9 @@ class TicketComments {
 		var ticket = tickets.findByOrganizationIdAndId(organizationId, ticketId)
 			.filter(candidate -> Tickets.canRead(member, candidate))
 			.orElseThrow(TicketProblems::ticketNotFound);
-		return visibleComments(member, ticket).stream().map(TicketComments::detailsOf).toList();
+		var visible = visibleComments(member, ticket);
+		var names = namesOf(organizationId, visible);
+		return visible.stream().map(comment -> detailsOf(comment, names)).toList();
 	}
 
 	private List<TicketComment> visibleComments(OrganizationMember member, Ticket ticket) {
@@ -73,13 +80,19 @@ class TicketComments {
 				ticket.getId(), CommentVisibility.PUBLIC);
 	}
 
-	private static CommentDetails detailsOf(TicketComment comment) {
-		return new CommentDetails(comment.getId(), comment.getTicketId(), comment.getAuthorMembershipId(),
-				comment.getVisibility(), comment.getBody(), comment.getCreatedAt());
+	private Map<UUID, String> namesOf(UUID organizationId, List<TicketComment> visible) {
+		return memberships.displayNames(organizationId,
+				visible.stream().map(TicketComment::getAuthorMembershipId).toList());
 	}
 
-	/** A comment as the API returns it. The author is referenced by membership. */
-	record CommentDetails(UUID id, UUID ticketId, UUID authorMembershipId, CommentVisibility visibility, String body,
-			Instant createdAt) {
+	private static CommentDetails detailsOf(TicketComment comment, Map<UUID, String> names) {
+		return new CommentDetails(comment.getId(), comment.getTicketId(), comment.getAuthorMembershipId(),
+				names.get(comment.getAuthorMembershipId()), comment.getVisibility(), comment.getBody(),
+				comment.getCreatedAt());
+	}
+
+	/** A comment as the API returns it: the author by membership and display name. */
+	record CommentDetails(UUID id, UUID ticketId, UUID authorMembershipId, String authorName,
+			CommentVisibility visibility, String body, Instant createdAt) {
 	}
 }

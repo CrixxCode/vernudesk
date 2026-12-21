@@ -84,6 +84,7 @@ class TicketCommentIntegrationTests {
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.ticketId").value(ticket.toString()))
 			.andExpect(jsonPath("$.authorMembershipId").value(customer.membershipId().toString()))
+			.andExpect(jsonPath("$.authorName").value("Member"))
 			.andExpect(jsonPath("$.visibility").value("PUBLIC"))
 			.andExpect(jsonPath("$.body").value("The invoice is wrong."))
 			.andExpect(jsonPath("$.createdAt").exists());

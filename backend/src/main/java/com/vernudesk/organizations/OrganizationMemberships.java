@@ -1,5 +1,7 @@
 package com.vernudesk.organizations;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +23,14 @@ public interface OrganizationMemberships {
 	 *         is active
 	 */
 	Optional<ActiveMembership> findActive(UUID organizationId, UUID membershipId);
+
+	/**
+	 * Display names of the accounts behind the given memberships of the organization, by
+	 * membership id; also for disabled memberships, so that old tickets still show who wrote them.
+	 * Ids of other organizations or unknown ids are left out. No email or other personal data.
+	 *
+	 * @throws org.springframework.transaction.IllegalTransactionStateException if no transaction
+	 *         is active
+	 */
+	Map<UUID, String> displayNames(UUID organizationId, Collection<UUID> membershipIds);
 }

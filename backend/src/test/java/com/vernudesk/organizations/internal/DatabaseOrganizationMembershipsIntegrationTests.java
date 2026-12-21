@@ -1,5 +1,7 @@
 package com.vernudesk.organizations.internal;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -86,6 +88,28 @@ class DatabaseOrganizationMembershipsIntegrationTests {
 	}
 
 	@Test
+	void displayNamesCoverActiveAndDisabledMembershipsOfTheOrganizationOnly() {
+		var alpha = createOrganization();
+		var beta = createOrganization();
+		var ana = addMembership(alpha, createUser("Ana Agent"), MembershipRole.AGENT);
+		var carl = addMembership(alpha, createUser("Carl Customer"), MembershipRole.CUSTOMER);
+		var gone = addMembership(alpha, createUser("Gone Agent"), MembershipRole.AGENT);
+		transactionTemplate.executeWithoutResult(status -> {
+			organizationContext.bind(alpha);
+			memberships.findById(gone).orElseThrow().disable();
+		});
+		var betaMember = addMembership(beta, createUser("Beta Member"), MembershipRole.OWNER);
+
+		var names = inOrganization(alpha,
+				() -> lookup.displayNames(alpha, List.of(ana, carl, gone, betaMember, UUID.randomUUID(), ana)));
+
+		assertEquals(Map.of(ana, "Ana Agent", carl, "Carl Customer", gone, "Gone Agent"), names);
+		assertEquals(Map.of(), inOrganization(alpha, () -> lookup.displayNames(beta, List.of(betaMember))),
+				"another organization's names are not visible from Alpha's context");
+		assertEquals(Map.of(), inOrganization(alpha, () -> lookup.displayNames(alpha, List.of())));
+	}
+
+	@Test
 	void requiresAnActiveTransaction() {
 		var organizationId = createOrganization();
 		var membershipId = addMembership(organizationId, createUser(), MembershipRole.AGENT);
@@ -103,9 +127,13 @@ class DatabaseOrganizationMembershipsIntegrationTests {
 	}
 
 	private UUID createUser() {
+		return createUser("Test account");
+	}
+
+	private UUID createUser(String displayName) {
 		return jdbcTemplate.queryForObject(
-				"INSERT INTO identity.users (email_normalized, display_name) VALUES (?, 'Test account') RETURNING id",
-				UUID.class, "account-" + UUID.randomUUID() + "@example.com");
+				"INSERT INTO identity.users (email_normalized, display_name) VALUES (?, ?) RETURNING id",
+				UUID.class, "account-" + UUID.randomUUID() + "@example.com", displayName);
 	}
 
 	private UUID createOrganization() {

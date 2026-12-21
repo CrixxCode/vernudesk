@@ -1,10 +1,13 @@
 package com.vernudesk.tickets.internal;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,7 +65,7 @@ class Tickets {
 		}
 		var ticket = tickets.saveAndFlush(new Ticket(organizationId, member.membershipId(), subject.strip(),
 				description.strip(), priority == null ? TicketPriority.MEDIUM : priority));
-		return detailsOf(ticket);
+		return detailsOf(ticket, namesOf(organizationId, List.of(ticket)));
 	}
 
 	/** Newest first: the whole organization with {@code tickets:read_all}, otherwise the member's own. */
@@ -73,16 +76,17 @@ class Tickets {
 				? tickets.findByOrganizationIdOrderByCreatedAtDesc(organizationId)
 				: tickets.findByOrganizationIdAndRequesterMembershipIdOrderByCreatedAtDesc(organizationId,
 						member.membershipId());
-		return visible.stream().map(Tickets::summaryOf).toList();
+		var names = namesOf(organizationId, visible);
+		return visible.stream().map(ticket -> summaryOf(ticket, names)).toList();
 	}
 
 	@Transactional(readOnly = true)
 	public TicketDetails read(UUID organizationId, UUID ticketId) {
 		var member = requireRead(organizationId);
-		return tickets.findByOrganizationIdAndId(organizationId, ticketId)
-			.filter(ticket -> canRead(member, ticket))
-			.map(Tickets::detailsOf)
+		var ticket = tickets.findByOrganizationIdAndId(organizationId, ticketId)
+			.filter(candidate -> canRead(member, candidate))
 			.orElseThrow(TicketProblems::ticketNotFound);
+		return detailsOf(ticket, namesOf(organizationId, List.of(ticket)));
 	}
 
 	/** Assigns the ticket to a staff membership of the organization ({@code tickets:assign}). */
@@ -148,7 +152,17 @@ class Tickets {
 	/** Flushes first, so that the response carries the new {@code updatedAt}. */
 	private TicketDetails saved(Ticket ticket) {
 		tickets.flush();
-		return detailsOf(ticket);
+		return detailsOf(ticket, namesOf(ticket.getOrganizationId(), List.of(ticket)));
+	}
+
+	/** Display names of the requesters and assignees, in one query for the whole list. */
+	private Map<UUID, String> namesOf(UUID organizationId, Collection<Ticket> visible) {
+		var ids = visible.stream()
+			.flatMap(ticket -> Stream.of(ticket.getRequesterMembershipId(),
+					ticket.getAssigneeMembershipId()))
+			.filter(Objects::nonNull)
+			.toList();
+		return memberships.displayNames(organizationId, ids);
 	}
 
 	private OrganizationMember requireRead(UUID organizationId) {
@@ -163,25 +177,36 @@ class Tickets {
 						&& ticket.getRequesterMembershipId().equals(member.membershipId()));
 	}
 
-	private static TicketSummary summaryOf(Ticket ticket) {
+	private static TicketSummary summaryOf(Ticket ticket, Map<UUID, String> names) {
 		return new TicketSummary(ticket.getId(), ticket.getSubject(), ticket.getStatus(), ticket.getPriority(),
-				ticket.getRequesterMembershipId(), ticket.getAssigneeMembershipId(), ticket.getCreatedAt(),
-				ticket.getUpdatedAt());
-	}
-
-	private static TicketDetails detailsOf(Ticket ticket) {
-		return new TicketDetails(ticket.getId(), ticket.getSubject(), ticket.getDescription(), ticket.getStatus(),
-				ticket.getPriority(), ticket.getRequesterMembershipId(), ticket.getAssigneeMembershipId(),
+				ticket.getRequesterMembershipId(), names.get(ticket.getRequesterMembershipId()),
+				ticket.getAssigneeMembershipId(), nameOf(names, ticket.getAssigneeMembershipId()),
 				ticket.getCreatedAt(), ticket.getUpdatedAt());
 	}
 
-	/** A ticket in a list: no description, which can be long. People are referenced by membership. */
-	record TicketSummary(UUID id, String subject, TicketStatus status, TicketPriority priority,
-			UUID requesterMembershipId, UUID assigneeMembershipId, Instant createdAt, Instant updatedAt) {
+	private static TicketDetails detailsOf(Ticket ticket, Map<UUID, String> names) {
+		return new TicketDetails(ticket.getId(), ticket.getSubject(), ticket.getDescription(), ticket.getStatus(),
+				ticket.getPriority(), ticket.getRequesterMembershipId(), names.get(ticket.getRequesterMembershipId()),
+				ticket.getAssigneeMembershipId(), nameOf(names, ticket.getAssigneeMembershipId()),
+				ticket.getCreatedAt(), ticket.getUpdatedAt());
 	}
 
-	/** One ticket with its description. People are referenced by membership. */
+	private static String nameOf(Map<UUID, String> names, UUID membershipId) {
+		return membershipId == null ? null : names.get(membershipId);
+	}
+
+	/**
+	 * A ticket in a list: no description, which can be long. People are referenced by membership,
+	 * with their display name for the interface (VD-S2-06).
+	 */
+	record TicketSummary(UUID id, String subject, TicketStatus status, TicketPriority priority,
+			UUID requesterMembershipId, String requesterName, UUID assigneeMembershipId, String assigneeName,
+			Instant createdAt, Instant updatedAt) {
+	}
+
+	/** One ticket with its description, and the display names of its requester and assignee. */
 	record TicketDetails(UUID id, String subject, String description, TicketStatus status, TicketPriority priority,
-			UUID requesterMembershipId, UUID assigneeMembershipId, Instant createdAt, Instant updatedAt) {
+			UUID requesterMembershipId, String requesterName, UUID assigneeMembershipId, String assigneeName,
+			Instant createdAt, Instant updatedAt) {
 	}
 }
