@@ -25,7 +25,7 @@
 | `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | **Completado** (2026-12-21; `TicketController`) |
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | **Completado** (2026-12-21; VD-041) |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
-| `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 | Pendiente; P-4 abierto |
+| `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | Pendiente (desbloqueada) |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | Pendiente |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
 
@@ -36,7 +36,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Bloqueo | Afecta | Situación |
 |---|---|---|
 | P-11 — alcance MVP del diseño de datos | Todo el sprint | Resuelto el 2026-12-18 (VD-039: rige VD-012) |
-| P-4 — almacenamiento de objetos | VD-S2-05 | Abierto; se propondrá un ADR al llegar a la historia |
+| P-4 — almacenamiento de objetos | VD-S2-05 | **Resuelto** el 2026-12-21 (VD-043, [ADR-0009](docs/adr/0009-almacenamiento-de-adjuntos.md) aceptado) |
 | P-16 — auditoría | Acciones sobre tickets | Abierto; sin módulo `audit` todavía |
 
 ## 4. Criterios de aceptación del sprint
@@ -165,7 +165,9 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | **VD-S2-02 completada:** API de tickets (crear, listar, ver) en `tickets.internal`; `OrganizationAccess.requireAny`; prioridad al crear solo para el personal (VD-040) | `.\mvnw.cmd test`: PASÓ (150 pruebas, 14 nuevas) | VD-S2-03 |
 | 2026-12-21 | **VD-S2-03 completada:** asignación, desasignación, estado y prioridad; ciclo de vida VD-041 en la entidad; bloqueo de fila; contrato `OrganizationMemberships` | `.\mvnw.cmd test`: PASÓ (172 pruebas, 22 nuevas) | VD-S2-04 |
 | 2026-12-21 | **VD-S2-04 completada:** comentarios públicos e internos, filtrados por permiso en la consulta; tickets cerrados solo con notas internas (VD-042); bloqueo compartido al comentar | `.\mvnw.cmd test`: PASÓ (182 pruebas, 10 nuevas) | VD-S2-05 (ADR de P-4) |
+| 2026-12-21 | Propuesta de ADR-0009 (almacenamiento de adjuntos, P-4): sistema de archivos tras la interfaz `ObjectStorage` del módulo `storage`, metadatos en `tickets.ticket_attachments`, límites y reglas de descarga | Solo documentación | Aprobación del responsable; después, VD-S2-05 |
+| 2026-12-21 | ADR-0009 aceptado por el responsable (VD-043): opción A, 10 MB y 5 archivos, PDF/PNG/JPEG/WebP/texto, adjuntos del ticket permitidos. P-4 resuelto | Solo documentación | VD-S2-05 |
 
 ## 11. Siguiente acción única
 
-**VD-S2-05:** proponer al responsable el ADR de almacenamiento de adjuntos (P-4: dónde se guardan los archivos, límites de tipo y tamaño, descarga autorizada sin rutas directas) y, una vez aprobado, modelar `TicketAttachment` con su migración y RLS. Si P-4 no puede resolverse aún, VD-S2-07 (paginación y filtros) no tiene bloqueos.
+**VD-S2-05:** implementar ADR-0009: módulo `storage` (`ObjectStorage` en disco, siete módulos en `ApplicationModulesTests`), migración `V7` con `tickets.ticket_attachments` y RLS, subida (`ticket_attachments:upload`) y descarga autorizada con validación de tipo por contenido, límites y cabeceras seguras, y pruebas negativas entre organizaciones, entre clientes y con notas internas.

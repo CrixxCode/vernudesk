@@ -73,6 +73,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-040 | Solo el personal (`tickets:update`) elige la prioridad al crear un ticket; los clientes lo crean con `MEDIUM` | CONFIRMADA |
 | VD-041 | Ciclo de vida de los tickets: flujo guiado con reapertura desde `RESOLVED`, `CLOSED` final; asignar no cambia el estado | CONFIRMADA |
 | VD-042 | Comentarios: un ticket cerrado solo admite notas internas; comentar nunca cambia el estado | CONFIRMADA |
+| VD-043 | Adjuntos en el sistema de archivos tras `ObjectStorage` (módulo `storage`), metadatos en `tickets.ticket_attachments`, 10 MB y 5 archivos, lista cerrada de tipos (ADR-0009; resuelve P-4) | CONFIRMADA |
 
 ---
 
@@ -656,6 +657,21 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Consecuencias:** las pantallas (VD-S2-06) ocultan la respuesta pública en los tickets cerrados. Si se quiere que una respuesta del cliente reabra un ticket `RESOLVED`, hará falta una decisión nueva.
 
+### VD-043 — Almacenamiento de adjuntos (ADR-0009)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 21-12-2026 la propuesta de [ADR-0009](./adr/0009-almacenamiento-de-adjuntos.md)). Resuelve P-4 y, para el módulo `storage`, P-14.
+
+**Contexto:** `VD-S2-05` necesita guardar adjuntos privados. El proveedor de almacenamiento (P-4) y el *hosting* (P-9) estaban pendientes, y el emulador local de S3 más habitual (MinIO) dejó de publicar imágenes en 2025.
+
+**Decisión:**
+- Los binarios se guardan en el sistema de archivos, detrás de la interfaz `ObjectStorage` de un módulo `storage` sin tablas ni dependencias. El adaptador compatible con S3 llegará con el *hosting* (P-9).
+- Los metadatos van en `tickets.ticket_attachments`, con RLS. Las claves las genera el backend; nunca derivan del nombre del archivo.
+- Un adjunto tiene la visibilidad de su comentario; un adjunto del ticket sin comentario es público y se permite al crear la solicitud. La descarga siempre pasa por el backend y se autoriza en cada petición.
+- Límites: 10 MB por archivo, 5 por petición. Tipos: PDF, PNG, JPEG, WebP y texto plano UTF-8, comprobados por el contenido. La descarga se sirve siempre como adjunto.
+- Un ticket cerrado solo admite adjuntos en notas internas (coherente con VD-042).
+
+**Justificación y consecuencias:** véase ADR-0009. `tickets` pasa a depender de `storage` y `ApplicationModulesTests` espera siete módulos. RLS no protege el binario, solo su fila, y el despliegue necesitará disco persistente o el adaptador S3.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -699,7 +715,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-1 | **Autenticación web definitiva:** **RESUELTO** el 09-12-2026 por VD-033 (sesión de servidor con cookie y CSRF; ADR-0005). Siguen pendientes las sesiones persistentes y los dispositivos del diseño de datos (P-11). | VD-S1-05 |
 | P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
-| P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. | VD-S2-05 |
+| P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. **RESUELTO (VD-043, 21-12-2026):** [ADR-0009](./adr/0009-almacenamiento-de-adjuntos.md). | VD-S2-05 |
 | P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). **RESUELTO (VD-038)** el 18-12-2026: API interna del operador sin pantalla ([ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md)). | VD-S1-04 |
 | P-6 | **Esquema de BD final:** la referencia es VD-030; faltan DDL, tipos, índices definitivos y reglas precisas de transición de tickets (**resueltas por VD-041** el 21-12-2026). | Cada historia con persistencia |
 | P-7 | **Contratos REST definitivos:** payloads, paginación, errores, DTOs y estrategia de versionado. | VD-S1-06 en adelante |
@@ -709,7 +725,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-11 | **RESUELTO (VD-039)** el 18-12-2026: rige el MVP vigente; el diseño v1.0 queda como evolución posterior. **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
 | P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. **RESUELTO (VD-036):** esquema `organizations`, módulo `organizations` ([ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). | VD-S1-03 |
 | P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. **RESUELTO (VD-036):** matriz v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md), sembrada por `V5__rbac_catalog.sql`. | VD-S1-07, VD-S1-03 |
-| P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. | Creación de esos módulos |
+| P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. **`storage` resuelto (VD-043):** no depende de ningún módulo y `tickets` depende de él. | Creación de esos módulos |
 | P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
 | P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. **RESUELTO** el 18-12-2026: dirección «Canvas» con el cambio pedido, en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md). | VD-S1-10 |
