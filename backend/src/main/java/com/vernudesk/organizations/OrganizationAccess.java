@@ -27,4 +27,19 @@ public interface OrganizationAccess {
 	 *         is active, because the context would be lost as soon as the check finished
 	 */
 	OrganizationMember require(UUID organizationId, OrganizationPermission permission);
+
+	/**
+	 * Like {@link #require}, but the role needs only one of the permissions: for actions that
+	 * different roles reach through different permissions, such as reading tickets with
+	 * {@code tickets:read_all} or {@code tickets:read_own} (ADR-0006 section 4). The caller then
+	 * applies the rule of the permission the member holds, using {@link OrganizationMember#has}.
+	 *
+	 * <p>A single call is needed because a failed check marks the request's transaction for
+	 * rollback: calling {@link #require} twice and catching the first failure does not work.
+	 *
+	 * @throws OrganizationNotFoundException as {@link #require}
+	 * @throws OrganizationAccessDeniedException if the member's role has none of the permissions
+	 */
+	OrganizationMember requireAny(UUID organizationId, OrganizationPermission permission,
+			OrganizationPermission... others);
 }

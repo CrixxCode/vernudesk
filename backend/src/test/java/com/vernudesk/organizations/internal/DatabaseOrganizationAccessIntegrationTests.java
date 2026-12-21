@@ -136,6 +136,56 @@ class DatabaseOrganizationAccessIntegrationTests {
 	}
 
 	@Test
+	void requireAnyAcceptsAnyOneOfThePermissions() {
+		var customerId = createUser();
+		var agentId = createUser();
+		var organizationId = createOrganization();
+		addMembership(organizationId, customerId, MembershipRole.CUSTOMER);
+		addMembership(organizationId, agentId, MembershipRole.AGENT);
+
+		signedInAs(customerId);
+		var customer = transactionTemplate.execute(status -> new Outcome(
+				access.requireAny(organizationId, TICKETS_READ_ALL, TICKETS_READ_OWN),
+				jdbcTemplate.queryForObject(CURRENT_ORGANIZATION, UUID.class), null));
+		signedInAs(agentId);
+		var agent = transactionTemplate
+			.execute(status -> access.requireAny(organizationId, TICKETS_READ_ALL, TICKETS_READ_OWN));
+
+		assertEquals("CUSTOMER", customer.member().role());
+		assertTrue(customer.member().has(TICKETS_READ_OWN));
+		assertFalse(customer.member().has(TICKETS_READ_ALL));
+		assertEquals(organizationId, customer.organizationContext());
+		assertTrue(agent.has(TICKETS_READ_ALL));
+		assertFalse(agent.has(TICKETS_READ_OWN));
+	}
+
+	@Test
+	void requireAnyDeniesWhenTheRoleHasNoneOfThePermissions() {
+		var userId = createUser();
+		var memberOf = createOrganization();
+		var foreign = createOrganization();
+		addMembership(memberOf, userId, MembershipRole.CUSTOMER);
+		addMembership(foreign, createUser(), MembershipRole.OWNER);
+		signedInAs(userId);
+
+		var afterForbidden = transactionTemplate.execute(status -> {
+			assertThrows(OrganizationAccessDeniedException.class,
+					() -> access.requireAny(memberOf, MEMBERS_READ, KNOWLEDGE_MANAGE, TICKETS_READ_ALL));
+			status.setRollbackOnly();
+			return jdbcTemplate.queryForObject(CURRENT_ORGANIZATION, UUID.class);
+		});
+		transactionTemplate.executeWithoutResult(status -> {
+			assertThrows(OrganizationNotFoundException.class,
+					() -> access.requireAny(foreign, TICKETS_READ_ALL, TICKETS_READ_OWN));
+			status.setRollbackOnly();
+		});
+
+		assertNull(afterForbidden);
+		assertThrows(IllegalTransactionStateException.class,
+				() -> access.requireAny(memberOf, TICKETS_READ_ALL, TICKETS_READ_OWN));
+	}
+
+	@Test
 	void anonymousRequestsAreRejected() {
 		var organizationId = createOrganization();
 		when(currentAccount.userId()).thenReturn(Optional.empty());

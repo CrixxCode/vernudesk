@@ -191,7 +191,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Historias y tareas**
 
 - [x] **VD-S2-01 (P0):** modelar `Ticket`, `TicketComment`, `TicketAttachment` y sus relaciones acotadas a `organization_id`. *(Ajuste del 2026-12-18: `TicketAttachment` se modela en VD-S2-05 junto con el ADR de almacenamiento, porque sus columnas dependen de P-4.)* *(Completada el 2026-12-18: `V6__tickets.sql`, entidades `Ticket` y `TicketComment`, pruebas de RLS y de claves compuestas.)*
-- [ ] **VD-S2-02 (P0):** crear/listar/ver tickets por API, con `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` y prioridad `LOW`, `MEDIUM`, `HIGH`.
+- [x] **VD-S2-02 (P0):** crear/listar/ver tickets por API, con `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` y prioridad `LOW`, `MEDIUM`, `HIGH`. *(Completada el 2026-12-21: `/api/organizations/{id}/tickets[/{ticketId}]`, `OrganizationAccess.requireAny`, pruebas negativas entre organizaciones y entre clientes.)*
 - [ ] **VD-S2-03 (P0):** asignación manual a agentes de la misma organización y transiciones de estado autorizadas.
 - [ ] **VD-S2-04 (P0):** comentarios `PUBLIC` e `INTERNAL`, filtrados según rol y acceso al ticket.
 - [ ] **VD-S2-05 (P0):** subida/descarga autorizada de adjuntos con límites y almacenamiento privado; elegir la estrategia mínima de storage por ADR.
@@ -407,4 +407,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 1 cerrado el 2026-12-18. Empezar el Sprint 2 por `VD-S2-01` (modelo de tickets y comentarios con RLS) con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.
+**Siguiente paso recomendado:** Sprint 2 en curso; `VD-S2-01` y `VD-S2-02` completadas. Seguir con `VD-S2-03` (asignación y transiciones de estado) con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.

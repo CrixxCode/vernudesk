@@ -39,7 +39,11 @@ class ApiDocumentationIntegrationTests {
 			.andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['200']").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/me'].get.parameters").doesNotExist())
 			.andExpect(jsonPath("$.paths['/api/auth/logout'].post.responses['204']").exists())
-			.andExpect(jsonPath("$.paths['/api/organizations'].get.parameters").doesNotExist());
+			.andExpect(jsonPath("$.paths['/api/organizations'].get.parameters").doesNotExist())
+			.andExpect(jsonPath("$.paths['/api/organizations/{organizationId}/tickets'].post.requestBody").exists())
+			.andExpect(jsonPath("$.paths['/api/organizations/{organizationId}/tickets'].get.responses['200']").exists())
+			.andExpect(jsonPath("$.paths['/api/organizations/{organizationId}/tickets/{ticketId}'].get.responses['404']")
+				.exists());
 	}
 
 	@Test

@@ -2,7 +2,7 @@
 
 > **Sprint:** 2 — Gestión completa de tickets en el portal
 > **Estado:** EN CURSO (iniciado el 2026-12-18)
-> **Última actualización:** 2026-12-18
+> **Última actualización:** 2026-12-21
 > **Sprint anterior:** [Cierre del Sprint 1](docs/SPRINT_1_CIERRE.md) · [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-2--gestión-completa-de-tickets-en-el-portal) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
 > **Objetivo:** un cliente crea un ticket y un agente lo atiende y lo resuelve desde el portal, sin acceso entre organizaciones.
@@ -22,7 +22,7 @@
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
 | `VD-S2-01` | P0 | BD, BE | `Ticket` y `TicketComment` con migración, restricciones y RLS, acotados a `organization_id` | Sprint 1 ✔ | **Completado** (2026-12-18; `V6__tickets.sql`) |
-| `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | Pendiente |
+| `VD-S2-02` | P0 | BE | Crear, listar y ver tickets por API con estados y prioridades de VD-012 | VD-S2-01 | **Completado** (2026-12-21; `TicketController`) |
 | `VD-S2-03` | P0 | BE | Asignación manual a agentes de la misma organización y transiciones de estado autorizadas | VD-S2-02 | Pendiente |
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | Pendiente |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 | Pendiente; P-4 abierto |
@@ -76,13 +76,41 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Esquemas, propietario y privilegios | `PostgreSqlIntegrationTests` (actualizada) | PASÓ | V1–V6 por el rol dueño; `tickets` del dueño, sin `TRUNCATE` ni `CREATE` para el rol de aplicación; RLS en todas las tablas de `organizations` (salvo el catálogo) y de `tickets` |
 | Arranque local real | Backend `local` reiniciado sobre el volumen del responsable | PASÓ | Flyway aplicó `6 tickets`; `tickets.tickets` y `tickets.ticket_comments` con `rowsecurity = t` |
 
-## 7. Registro
+## 7. Evidencias de VD-S2-02
+
+**API (`tickets.internal`):** `TicketController` y el servicio `Tickets`.
+- `POST /api/organizations/{organizationId}/tickets` (`tickets:create`): el solicitante es siempre la membresía de la sesión; el ticket empieza `NEW` y sin asignar. Cualquier `requesterMembershipId`, `status` u `organizationId` del cuerpo se ignora.
+- `GET /api/organizations/{organizationId}/tickets`: con `tickets:read_all` (personal) lista toda la organización; con `tickets:read_own` (clientes), solo los tickets propios. Ordena del más reciente al más antiguo y no incluye la descripción. Sin paginación hasta VD-S2-07.
+- `GET /api/organizations/{organizationId}/tickets/{ticketId}`: `tickets:read_all`, o `tickets:read_own` siendo el solicitante (ADR-0006 §4, regla 1). El ticket de otro cliente y el inexistente responden el mismo `404` («The ticket was not found.»), para evitar IDOR.
+- Validación: asunto obligatorio de hasta 200 caracteres y descripción obligatoria de hasta 20 000. Ambos se guardan sin espacios en los extremos. Prioridad `LOW`/`MEDIUM`/`HIGH` (`URGENT` → `400`). Errores como `application/problem+json`.
+
+**Contrato nuevo en `organizations`:** `OrganizationAccess.requireAny(organizationId, permiso, otros…)` autoriza si el rol tiene **al menos uno** de los permisos y deja la regla concreta al módulo dueño (`OrganizationMember.has`). Hacía falta porque leer tickets se autoriza con `read_all` **o** `read_own`. Encadenar dos `require` no sirve: el primer fallo marca la transacción para *rollback*. `require` mantiene su comportamiento y ahora delega en la misma comprobación. La matriz v1 no cambia.
+
+**Prioridad al crear (VD-040, confirmada el 2026-12-21):** solo quien tiene `tickets:update` (el personal) elige la prioridad al crear un ticket. Un cliente que la envía recibe `403`, y sin ella el ticket se crea con `MEDIUM`.
+
+**Fuera de esta historia:** los tickets referencian a las personas por membresía (`requesterMembershipId`, `assigneeMembershipId`), sin nombres. Mostrar nombres exigirá un contrato público en `organizations` cuando lo necesiten las pantallas (VD-S2-06). La auditoría de la creación sigue bloqueada por P-16.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 150 pruebas, 0 fallos (14 nuevas); incluye `ApplicationModulesTests` y `DemoSeedIntegrationTests` |
+| Pruebas de la historia | `.\mvnw.cmd test -Dtest=TicketApiIntegrationTests,DatabaseOrganizationAccessIntegrationTests,ApplicationModulesTests,ApiDocumentationIntegrationTests` | PASÓ | 12 + 7 + 1 + 3 pruebas, 0 fallos |
+| Creación | `customerCreatesATicketAsItsRequester`, `identifiersSentByTheClientAreIgnored`, `onlyMembersWithTicketsUpdateChooseThePriority` | PASÓ | Solicitante = sesión; `NEW`, `MEDIUM`, UUID v7; solicitante, estado y responsable del cuerpo ignorados; cliente con prioridad → `403` sin crear nada; agente con `HIGH` → `201` |
+| Validación | `invalidTicketsAreRejected` | PASÓ | Asunto vacío o ausente, de 201 caracteres; descripción vacía o de 20 001; `URGENT`; JSON inválido → `400` problem+json, 0 filas |
+| Listado por rol | `customersListOnlyTheirOwnTicketsAndStaffListTheWholeOrganization`, `staffNeverListAnotherOrganizationsTickets` | PASÓ | Cada cliente solo los suyos (más reciente primero, sin descripción); el agente, los 3 de su organización y ninguno de la otra; organización ajena → `404` |
+| Permisos por organización | `permissionsAreNotCarriedAcrossOrganizations` | PASÓ | `OWNER` en Alpha y `CUSTOMER` en Beta: en Beta solo ve sus propios tickets y el de otro cliente da `404` |
+| Lectura e IDOR | `requesterAndStaffReadTheTicket`, `anotherCustomersTicketLooksLikeAMissingOne`, `nobodyReadsATicketOfAnotherOrganization` | PASÓ | Solicitante y `ADMIN` lo leen; ticket de otro cliente = mismo `404` que uno inexistente; agente ajeno: `404` por ruta ajena y `404` de ticket por la propia |
+| Sesión y CSRF | `requiresAnAuthenticatedSessionAndACsrfToken`, `nobodyCreatesTicketsInAnotherOrganization` | PASÓ | Sin sesión → `401`; `POST` sin CSRF → `403`; crear en organización ajena → `404` y 0 filas |
+| Contrato `requireAny` | `requireAnyAcceptsAnyOneOfThePermissions`, `requireAnyDeniesWhenTheRoleHasNoneOfThePermissions` | PASÓ | Cliente (`read_own`) y agente (`read_all`) autorizados con el contexto RLS fijado; sin ninguno → `403` sin contexto; no miembro → `404`; sin transacción → `IllegalTransactionStateException` |
+| OpenAPI | `ApiDocumentationIntegrationTests` (ampliada) | PASÓ | Rutas de tickets documentadas |
+
+## 8. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-18 | Sprint 1 cerrado ([SPRINT_1_CIERRE.md](docs/SPRINT_1_CIERRE.md)). P-11 resuelto (VD-039): rige VD-012. Sprint 2 iniciado; `TicketAttachment` se traslada a VD-S2-05 | Solo documentación | VD-S2-01 |
 | 2026-12-18 | **VD-S2-01 completada:** `V6__tickets.sql`, entidades y repositorios de `tickets.internal`, pruebas de esquema, RLS y JPA; `PostgreSqlIntegrationTests` ampliada al esquema `tickets` | `.\mvnw.cmd test`: PASÓ (136 pruebas); V6 aplicada en el arranque local | VD-S2-02 |
+| 2026-12-21 | **VD-S2-02 completada:** API de tickets (crear, listar, ver) en `tickets.internal`; `OrganizationAccess.requireAny`; prioridad al crear solo para el personal (VD-040) | `.\mvnw.cmd test`: PASÓ (150 pruebas, 14 nuevas) | VD-S2-03 |
 
-## 8. Siguiente acción única
+## 9. Siguiente acción única
 
-**VD-S2-02:** API para crear, listar y ver tickets (`/api/organizations/{organizationId}/tickets`) con `OrganizationAccess.require`: el cliente crea y ve solo los suyos (`tickets:create`, `tickets:read_own`) y el personal ve los de su organización (`tickets:read_all`), con pruebas negativas entre organizaciones y entre clientes.
+**VD-S2-03:** asignación manual a agentes de la misma organización (`tickets:assign`; solo membresías `ACTIVE` con rol `AGENT`, `ADMIN` u `OWNER`, ADR-0006 §4 regla 3) y transiciones de estado autorizadas (`tickets:update`; los clientes no resuelven ni cierran, VD-036), con pruebas negativas entre organizaciones.

@@ -70,6 +70,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-037 | Flujo de invitaciones: enlace devuelto una vez, aceptación con el token como credencial, cuentas nuevas y reactivación | CONFIRMADA (entrega y verificación de correo provisionales hasta P-3) |
 | VD-038 | Alta de organizaciones mediante una API interna del operador de plataforma, sin pantalla (resuelve P-5) | CONFIRMADA |
 | VD-039 | El MVP vigente (VD-003, VD-012, VD-015) fija el alcance; el diseño de datos v1.0 queda como evolución posterior (resuelve P-11) | CONFIRMADA |
+| VD-040 | Solo el personal (`tickets:update`) elige la prioridad al crear un ticket; los clientes lo crean con `MEDIUM` | CONFIRMADA |
 
 ---
 
@@ -610,6 +611,18 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** el MVP vigente ya está planificado en historias y es más pequeño; las ampliaciones del v1.0 (tipos, categorías, equipos, `URGENT`…) pueden añadirse después con migraciones nuevas sin rehacer lo construido.
 
 **Consecuencias:** el Sprint 2 se planifica con VD-012. Si más adelante se quiere una pieza del v1.0, se registra una decisión nueva y se añade a la historia que la necesite.
+
+### VD-040 — Prioridad al crear un ticket
+
+**Estado:** CONFIRMADA (el responsable lo aprobó el 21-12-2026, durante VD-S2-02).
+
+**Contexto:** VD-012 define las prioridades `LOW`, `MEDIUM` y `HIGH`, y la matriz v1 (VD-036, ADR-0006) asigna a `tickets:update` el cambio de estado y de prioridad. Ninguna decisión decía si el cliente puede fijar la prioridad al crear su ticket.
+
+**Decisión:** al crear un ticket, solo puede elegir la prioridad quien tiene `tickets:update` (`OWNER`, `ADMIN`, `AGENT`). Si un miembro sin ese permiso envía una prioridad, la API responde `403` y no crea el ticket. Sin prioridad, el ticket se crea con `MEDIUM`.
+
+**Justificación:** mantiene en un único permiso quién decide la prioridad y evita que todos los clientes marquen sus solicitudes como `HIGH`. El personal la ajusta después con `tickets:update`.
+
+**Consecuencias:** la matriz de permisos no cambia. El formulario de creación del cliente (VD-S2-06) no muestra la prioridad. Permitir que el cliente la elija exigiría una decisión nueva.
 
 ## 7. Entidades principales acordadas conceptualmente
 

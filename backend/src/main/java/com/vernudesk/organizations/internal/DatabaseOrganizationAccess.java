@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -64,8 +65,22 @@ class DatabaseOrganizationAccess implements OrganizationAccess {
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
 	public OrganizationMember require(UUID organizationId, OrganizationPermission permission) {
-		Objects.requireNonNull(organizationId, "organizationId must not be null");
 		Objects.requireNonNull(permission, "permission must not be null");
+		return check(organizationId, EnumSet.of(permission));
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public OrganizationMember requireAny(UUID organizationId, OrganizationPermission permission,
+			OrganizationPermission... others) {
+		Objects.requireNonNull(permission, "permission must not be null");
+		Objects.requireNonNull(others, "others must not be null");
+		return check(organizationId, EnumSet.of(permission, others));
+	}
+
+	/** Grants access if the member's role has at least one of the accepted permissions. */
+	private OrganizationMember check(UUID organizationId, Set<OrganizationPermission> accepted) {
+		Objects.requireNonNull(organizationId, "organizationId must not be null");
 		var userId = userContext.bindAuthenticatedUser();
 
 		List<GrantRow> rows = jdbcTemplate.query(MEMBERSHIP_QUERY,
@@ -84,7 +99,7 @@ class DatabaseOrganizationAccess implements OrganizationAccess {
 			.map(PERMISSIONS_BY_CODE::get)
 			.filter(Objects::nonNull)
 			.forEach(permissions::add);
-		if (!permissions.contains(permission)) {
+		if (accepted.stream().noneMatch(permissions::contains)) {
 			throw new OrganizationAccessDeniedException();
 		}
 
