@@ -209,6 +209,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Pendiente:** elegir versión concreta de Angular y Node según compatibilidad oficial al iniciar `frontend/`, decidir biblioteca de interfaz (o ninguna) y ratificar estrategia de sesiones/cookies/CSRF, considerando la topología de frontend y API.
 
+**Actualización (21-12-2026):** la biblioteca de interfaz queda decidida en [VD-044](#vd-044--angular-aria-angular-cdk-y-tailwind-css-en-el-frontend): Angular Aria y Angular CDK para el comportamiento y Tailwind CSS v4 sobre los tokens de marca para los estilos.
+
 **Evidencia de decisión:** [`adr/0001-adopcion-angular.md`](./adr/0001-adopcion-angular.md). La aplicación base Angular se creó y verificó el 2026-12-01 por petición expresa; véanse [`adr/0002-inicializacion-de-aplicaciones.md`](./adr/0002-inicializacion-de-aplicaciones.md) y `CURRENT_SPRINT.md`. Las pantallas de VD-S1-09 siguen pendientes.
 
 ---
@@ -671,6 +673,26 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Un ticket cerrado solo admite adjuntos en notas internas (coherente con VD-042).
 
 **Justificación y consecuencias:** véase ADR-0009. `tickets` pasa a depender de `storage` y `ApplicationModulesTests` espera siete módulos. RLS no protege el binario, solo su fila, y el despliegue necesitará disco persistente o el adaptador S3.
+
+### VD-044 — Angular Aria, Angular CDK y Tailwind CSS en el frontend
+
+**Estado:** CONFIRMADA (el responsable lo aprobó el 21-12-2026, al terminar VD-S2-06). Resuelve el pendiente de [VD-014](#vd-014--frontend-angular--typescript-sustituye-react) «decidir biblioteca de interfaz (o ninguna)» y cambia la regla de `AGENTS.md` §5 que pedía evitar frameworks de componentes.
+
+**Contexto:** hasta VD-S2-06 el frontend no usa ninguna librería de interfaz. Los componentes, las pestañas, los menús y los selectores están hechos a mano, con unas 3.400 líneas de CSS propio sobre los tokens de marca. Los sprints 3 a 5 añadirán más pantallas (artículos, panel del asistente y dashboard).
+
+**Decisión:**
+- **Comportamiento y accesibilidad:** `@angular/aria` (directivas *headless*: Tabs, Menu, Listbox, Combobox, Toolbar, Grid, Tree y Accordion) y `@angular/cdk`, que Aria exige como dependencia y que aporta *overlay*, diálogos y utilidades de accesibilidad. Sus versiones siguen a las de Angular (22.3.x).
+- **Estilos:** Tailwind CSS v4 (`tailwindcss` y `@tailwindcss/postcss`, solo en compilación). Su `@theme` apunta a las variables de [`brand-tokens.css`](../frontend/src/styles/brand-tokens.css), que siguen siendo la única fuente de colores, tipografía, espacios, radios y movimiento. El modo oscuro usa el mecanismo actual (`data-theme` y `prefers-color-scheme`).
+- **Sin librerías de componentes con estilos** (Angular Material, PrimeNG, Spartan y similares) ni *plugins* o kits de Tailwind, salvo una decisión nueva.
+- **Un solo sistema de estilos:** el CSS existente se migra a Tailwind por partes y sin cambio visual, comprobado con capturas antes y después. Al migrar un área se borra su CSS propio; no conviven los dos sistemas de forma indefinida.
+
+**Justificación:** Angular Aria y el CDK son del equipo de Angular y no imponen aspecto, así que se mantienen la alternativa D (VD-031) y la marca. A cambio se gana accesibilidad probada (teclado, foco y roles ARIA) en las piezas que hoy se hacen a mano. Tailwind acelera las pantallas futuras y las hace más uniformes; además, es una herramienta muy extendida, lo que sirve al aprendizaje y al portafolio.
+
+**Consecuencias:**
+- Dos dependencias de ejecución (`@angular/aria`, `@angular/cdk`) y dos de compilación (`tailwindcss`, `@tailwindcss/postcss`), con la configuración de PostCSS de Angular. El *preflight* de Tailwind se integra con `base.css` para que no cambie ninguna vista.
+- La migración y la adopción de Aria (pestañas del cuadro de respuesta, selector de responsable y menú de cuenta) son la tarea `VD-S2-08`, anterior a `VD-S2-07`. Al instalar, comprobar que las directivas que se usen son estables y vigilar los presupuestos de tamaño de `angular.json`.
+- La regla de AGENTS.md §5 sobre `ui-ux-pro-max`, las animaciones de Emil Kowalski y la auditoría `web-design-guidelines` no cambia. Las animaciones siguen usando `transform` y `opacity` y respetan `prefers-reduced-motion`.
+- La interfaz sigue sin ser autoridad sobre permisos (VD-017).
 
 ## 7. Entidades principales acordadas conceptualmente
 

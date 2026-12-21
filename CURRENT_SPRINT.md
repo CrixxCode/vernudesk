@@ -15,6 +15,7 @@
 - **Fuera de este sprint (VD-039):** prioridad `URGENT`, tipos, categorías, etiquetas, equipos, códigos legibles por organización, relaciones entre tickets y estados en catálogo del diseño de datos v1.0. Cada uno necesitaría una aprobación expresa.
 - Tablas en el esquema `tickets`, con `organization_id`, RLS (`ENABLE` y `FORCE`) y UUID v7 (VD-025 a VD-027). Toda operación empieza con `OrganizationAccess.require(organizationId, permiso)` (VD-S1-07); los permisos `tickets:*` y `ticket_comments:*` ya existen en la matriz v1 (ADR-0006).
 - El módulo `tickets` depende solo de la API pública de `organizations` (`package-info.java`).
+- **Interfaz (VD-044, 21-12-2026):** Angular Aria y Angular CDK para el comportamiento accesible y Tailwind CSS v4 sobre `brand-tokens.css` para los estilos; sin librerías de componentes con estilos. La adopción es `VD-S2-08`, añadida a este sprint y anterior a `VD-S2-07`.
 - **Ajuste de planificación:** `TicketAttachment` se modela en VD-S2-05, junto con el ADR de almacenamiento (P-4), porque sus columnas dependen de esa decisión. VD-S2-01 modela `Ticket` y `TicketComment`.
 
 ## 2. Backlog del Sprint 2
@@ -27,7 +28,8 @@
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **Completada** (2026-12-21) |
-| `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02 | Pendiente |
+| `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02; VD-S2-08 | Pendiente |
+| `VD-S2-08` | P1 | FE | Adoptar VD-044: instalar Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens; migrar el CSS existente sin cambio visual y usar Aria en las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta | VD-S2-06; VD-044 ✔ | Pendiente |
 
 Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-ux-pro-max`, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`.
 
@@ -247,7 +249,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | **VD-S2-05 completada:** módulo `storage` (`ObjectStorage` en disco), `V7__ticket_attachments.sql`, subida, listado y descarga autorizados con validación por contenido, límites y cabeceras seguras | `.\mvnw.cmd test`: PASÓ (208 pruebas, 26 nuevas); arranque local con V7 no ejecutado | VD-S2-06 |
 | 2026-12-21 | VD-S2-06 (en curso): nombres en las respuestas (`OrganizationMemberships.displayNames`) y `membershipId` en miembros; tres prototipos de tickets; el responsable aprueba la disposición Page | `.\mvnw.cmd test`: PASÓ (209 pruebas); prueba de clics de los prototipos: PASÓ | Pantallas Angular de VD-S2-06 |
 | 2026-12-21 | **VD-S2-06 completada:** pantallas Angular de tickets con la disposición Page (bandeja, creación y ticket con conversación, estado, responsable, prioridad, respuestas, notas internas y adjuntos); auditoría `web-design-guidelines` aplicada | `npm test -- --watch=false`: PASÓ (152 pruebas); `npm run build`: PASÓ; recorrido completo en la app local: PASÓ | VD-S2-07 |
+| 2026-12-21 | VD-044 registrada a petición del responsable: Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; `AGENTS.md` §5 actualizado; nueva tarea `VD-S2-08` antes de `VD-S2-07` | Solo documentación | VD-S2-08 |
 
 ## 13. Siguiente acción única
 
-**VD-S2-07:** paginación y filtros sencillos (estado, responsable) en `GET /api/organizations/{id}/tickets` y en la bandeja de Angular, sin consultas por fila; después, cerrar el Sprint 2 con la plantilla de la sección 7 de [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md).
+**VD-S2-08:** instalar `@angular/aria`, `@angular/cdk`, `tailwindcss` y `@tailwindcss/postcss`; configurar PostCSS y un `@theme` que apunte a `brand-tokens.css`; integrar el *preflight* con `base.css`; migrar por partes (controles y shell, después tickets) con capturas antes y después, y pasar a Aria las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta. Después, `VD-S2-07`.
