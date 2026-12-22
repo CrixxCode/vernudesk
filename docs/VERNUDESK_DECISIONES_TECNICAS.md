@@ -76,6 +76,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-043 | Adjuntos en el sistema de archivos tras `ObjectStorage` (módulo `storage`), metadatos en `tickets.ticket_attachments`, 10 MB y 5 archivos, lista cerrada de tipos (ADR-0009; resuelve P-4) | CONFIRMADA |
 | VD-044 | Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; sin librerías de componentes con estilos | CONFIRMADA |
 | VD-045 | Gestión de la base de conocimientos: PDF de hasta 20 MB, borrado definitivo con su archivo y reemplazo del archivo conservando el documento | CONFIRMADA |
+| VD-046 | Indexación asíncrona con una cola propia sin RLS de solo identificadores, contexto RLS para trabajos en segundo plano, extracción con PDFBox y límites (ADR-0010) | CONFIRMADA |
 
 ---
 
@@ -718,6 +719,22 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 **Justificación:** 20 MB cubre manuales normales sin disparar la memoria por petición (el archivo se lee entero para comprobar la firma y calcular el SHA-256). El borrado lógico añadiría un estado, filtros en todas las consultas y datos que purgar. Reemplazar conserva los enlaces y la publicación, y la entidad ya lo soportaba.
 
 **Consecuencias:** `knowledge` depende de `storage` (P-14). Un archivo que no se pueda borrar tras confirmar queda huérfano, sin dar acceso a nada, igual que en ADR-0009. La auditoría de estas acciones sigue pendiente de P-16.
+
+### VD-046 — Indexación asíncrona de documentos (ADR-0010)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 22-12-2026 todas las opciones recomendadas de [ADR-0010](./adr/0010-indexacion-asincrona-de-documentos.md)).
+
+**Contexto:** `VD-S3-04` es el primer trabajo en segundo plano. Hay que guardar y reintentar trabajos sin *broker* (VD-028), encontrar trabajo pendiente sin contexto de organización ni `BYPASSRLS` (ADR-0003), y leer PDF hostiles con límites.
+
+**Decisión:**
+- Cola propia `knowledge.indexing_jobs`, una fila por documento, escrita en la misma transacción que el cambio (*outbox*) y reclamada con `FOR UPDATE SKIP LOCKED` por una tarea programada. **Sin RLS**, con solo identificadores y datos de planificación.
+- Contrato `organizations.BackgroundOrganizationContext` para fijar el contexto de una organización activa en trabajos en segundo plano cuyo origen es una fila escrita por el backend: tercera excepción a la regla del contexto (AGENTS.md §6).
+- Generación de indexación en el documento, para descartar resultados de procesos iniciados antes de un cambio.
+- Apache PDFBox 3.0.8 con caché en archivo temporal; hasta 300 páginas, 1.000.000 de caracteres y 60 segundos; sin OCR; PDF cifrados rechazados.
+- Reintentos solo de fallos transitorios: 3 intentos con esperas de 1, 5 y 30 minutos. Los fallos del archivo son permanentes.
+- La fragmentación entra en `VD-S3-04`; los embeddings, en `VD-S3-05`.
+
+**Justificación y consecuencias:** véase ADR-0010.
 
 ## 7. Entidades principales acordadas conceptualmente
 

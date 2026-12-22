@@ -40,6 +40,7 @@
 | P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
 | P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Abierto**; va con P-2 |
 | Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | **Resuelto** (VD-045): declarada en `package-info.java` y en P-14 |
+| [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) — cola de indexación, contexto RLS de los trabajos en segundo plano, PDFBox y límites | VD-S3-04 a VD-S3-06 | **Propuesto** el 2026-12-22; seis preguntas pendientes del responsable |
 | P-16 — auditoría | Acciones sobre documentos | Abierto; sin módulo `audit` |
 
 ## 4. Criterios de aceptación del sprint
@@ -152,7 +153,8 @@
 | 2026-12-22 | VD-S3-01: `V8__knowledge.sql` (esquema `knowledge`, documentos y fragmentos con RLS), entidades y repositorios en `knowledge.internal`; vectores aplazados a VD-S3-05 | `.\mvnw.cmd test`: 243 pruebas, 0 fallos | VD-S3-02 |
 | 2026-12-22 | VD-S3-02: API de gestión de la biblioteca (artículos, PDF, cambios, reemplazo, descarga y borrado) con `knowledge:manage`; `ObjectStorage.delete` y `FileNames` en `storage`; VD-045 y actualización de ADR-0009 | `.\mvnw.cmd test`: 262 pruebas, 0 fallos | VD-S3-03 |
 | 2026-12-22 | VD-S3-03: listado, lectura y descarga por permiso, visibilidad y publicación; datos de gestión solo para `knowledge:manage` | `.\mvnw.cmd test`: 269 pruebas, 0 fallos | VD-S3-04 |
+| 2026-12-22 | Propuesta de [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) para VD-S3-04 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0010 |
 
 ## 10. Siguiente acción única
 
-**VD-S3-04:** extraer el texto de los PDF de forma asíncrona (VD-028), tratando el archivo como hostil: análisis con límites de páginas, tiempo y memoria, y fallos registrados en `indexing_error`. Antes de implementarlo hay que decidir la librería de extracción (por ejemplo Apache PDFBox) y el mecanismo de trabajos persistentes, y resolver cómo recorre el proceso las organizaciones sin saltarse RLS.
+**VD-S3-04:** obtener las respuestas del responsable a las seis preguntas de [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) (mecanismo de trabajos, contexto RLS, PDFBox, límites, reintentos y reparto con VD-S3-05). Con ellas, aceptar el ADR, registrar la decisión `VD-046` e implementar la cola y la extracción.
