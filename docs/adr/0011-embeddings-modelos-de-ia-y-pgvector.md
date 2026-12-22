@@ -224,6 +224,20 @@ Supuestos: unos 2.500 tokens de entrada (instrucciones, 5 fragmentos y la pregun
 6. **Volumen local:** se autoriza recrearlo.
 7. **Vectores:** tabla propia `knowledge_chunk_embeddings` con RLS y `JdbcTemplate`, sin `PgVectorStore`.
 
+## Notas de implementación (22-12-2026, `VD-S3-05`)
+
+No cambian la decisión; explican cómo se aplicó.
+
+- **Solo el modelo, sin el *starter*.** Se usa `spring-ai-google-genai-embedding` 2.1.1 sin `spring-ai-starter-model-google-genai-embedding`. La autoconfiguración de conexión del *starter* exige `api-key` o `project-id` al arrancar aunque se desactive el modelo, así que sin clave el backend no habría arrancado.
+- **`EmbeddingModelConfiguration` construye el modelo solo si hay clave.**
+  - Propiedades `vernudesk.knowledge.embeddings.api-key` (variable `GEMINI_API_KEY`) y `vernudesk.knowledge.embeddings.model` (`gemini-embedding-001`).
+  - Sin reintentos internos (`RetryPolicy.withMaxRetries(0)`): los reintentos son los de la cola.
+- **La dimensión llega a Gemini.** El modelo envía `outputDimensionality`, así que la columna es `vector(768)` y no hizo falta `halfvec`. En cambio, Spring AI 2.1.1 **no envía** el *task type* configurado (`RETRIEVAL_DOCUMENT`), aunque se guarda en las opciones. No afecta a la corrección: documentos y, en el Sprint 4, preguntas se calculan igual.
+- **Errores del proveedor.** Se distinguen por `com.google.genai.errors.ApiException.code()`: un 400 es una `IndexingFailure` permanente («The embedding provider rejected the text of the document.»); el resto se relanza y lo reintenta la cola.
+- **Pruebas sin red ni clave.** Las pruebas del indexador importan `FakeEmbeddingModel.Configuration`.
+- **Reindexación única en `V10`.** La tabla de documentos fuerza RLS también sobre su dueño, así que la migración quita `FORCE` solo para el `UPDATE` y el `INSERT` en la cola y lo restaura antes de terminar, dentro de la misma transacción. `PostgreSqlIntegrationTests` comprueba que todas las tablas empresariales siguen con `FORCE`.
+- **Regla de arquitectura.** `noControllerTouchesTheVectorsOrTheEmbeddingProvider`: ningún controlador depende de `ChunkEmbeddingStore`, de `ChunkEmbedder` ni de Spring AI.
+
 ## Preguntas que se plantearon
 
 1. **Embeddings:** ¿A (Gemini gratuito, 768 dimensiones, recomendada), B (Voyage, gratis pero con adaptador propio y tarjeta registrada), C (OpenAI, céntimos con prepago) o D (Ollama local)?

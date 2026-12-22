@@ -1,6 +1,8 @@
 services:
   database:
-    image: postgres:17.12-alpine3.23
+    # PostgreSQL 17 with pgvector 0.8.7, pinned (ADR-0011, VD-047): the floating pg17 tag already
+    # moved to pgvector 1.x.
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
     environment:
       POSTGRES_DB: ${DB_NAME:-vernudesk}
       # Bootstrap superuser: only initialises the volume; the backend never uses it.

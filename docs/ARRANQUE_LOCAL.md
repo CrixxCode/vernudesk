@@ -15,7 +15,9 @@ docker compose up -d --wait
 docker compose ps
 ```
 
-La base de datos se ejecuta en segundo plano y escucha en `127.0.0.1:5433` por defecto. `docker compose ps` debe mostrar el servicio `database` como `healthy`. En el primer arranque, `docker/postgres/initdb/10-create-roles.sh` crea los roles `vernudesk_owner` y `vernudesk_app` ([ADR-0003](adr/0003-roles-de-base-de-datos-y-rls.md)). No cambies las contraseñas de `.env` después de crear el volumen sin actualizar también las almacenadas en PostgreSQL.
+**Si tu volumen se creó antes de VD-S3-05** (imagen `postgres:17.12-alpine3.23`): la migración `V10` necesita la extensión `vector`, que el superusuario solo crea al inicializar un volumen vacío (`docker/postgres/initdb/20-create-extensions.sh`), y la imagen nueva usa Debian en lugar de Alpine. Recrea la base con `docker compose down -v` (**borra los datos locales**), borra `backend/data/storage` y vuelve a cargar los datos de demostración.
+
+La base de datos (PostgreSQL 17 con pgvector 0.8.7, ADR-0011) se ejecuta en segundo plano y escucha en `127.0.0.1:5433` por defecto. `docker compose ps` debe mostrar el servicio `database` como `healthy`. En el primer arranque, `docker/postgres/initdb/10-create-roles.sh` crea los roles `vernudesk_owner` y `vernudesk_app` ([ADR-0003](adr/0003-roles-de-base-de-datos-y-rls.md)). No cambies las contraseñas de `.env` después de crear el volumen sin actualizar también las almacenadas en PostgreSQL.
 
 ## 2. Arrancar el backend
 
@@ -23,13 +25,15 @@ Abre **otra terminal PowerShell** en la raíz del repositorio. Importa las varia
 
 ```powershell
 Get-Content .env | ForEach-Object {
-    if ($_ -match '^(DB_[A-Z_]+)=(.*)$') {
+    if ($_ -match '^(DB_[A-Z_]+|GEMINI_API_KEY)=(.*)$') {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
     }
 }
 Set-Location backend
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
+
+Así también se importa `GEMINI_API_KEY`, la clave opcional de los embeddings (siguiente párrafo).
 
 Deja esta terminal abierta. Comprueba `http://localhost:8080/actuator/health` en el navegador: el estado general y el componente `db` deben ser `UP`. Flyway aplica automáticamente las migraciones pendientes al iniciar, con el rol dueño; el backend se conecta con el rol de aplicación.
 
@@ -60,6 +64,13 @@ Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/lo
 Para probar una invitación (VD-S1-08) con `admin@demo.vernudesk.test`: `POST /api/organizations/{organizationId}/invitations` con `{"email":"…","role":"CUSTOMER"}` devuelve una sola vez `token` y `acceptUrl`. Después, sin sesión (o desde una ventana privada), `GET /api/auth/csrf`, `POST /api/invitations/preview` con `{"organizationId":"…","token":"…"}` y `POST /api/invitations/accept` con los mismos campos más `displayName` y `password` (12 caracteres como mínimo) para crear la cuenta. Con esa cuenta ya puedes iniciar sesión. Si el correo ya tiene cuenta, inicia sesión con ella y acepta sin `displayName` ni `password`. Las variables opcionales `INVITATIONS_ACCEPT_URL` e `INVITATIONS_TIME_TO_LIVE` están en el README.
 
 Los adjuntos de tickets (VD-S2-05) se guardan en `backend/data/storage` (excluido de Git). Para empezar sin archivos, borra esa carpeta con el backend parado; si recreas la base de datos con `docker compose down -v`, bórrala también, porque los archivos que queden ya no tendrán fila. La variable opcional `VERNUDESK_STORAGE_ROOT` cambia la ubicación (README). Los PDF de la base de conocimientos van al mismo sitio. El backend los indexa en segundo plano cada 5 segundos; `KNOWLEDGE_INDEXING_ENABLED=false` lo desactiva (ADR-0010).
+
+Para que la indexación termine, el backend necesita calcular los embeddings con Gemini en su nivel gratuito (ADR-0011, VD-047):
+
+1. En [Google AI Studio](https://aistudio.google.com/apikey), crea una clave de API en un proyecto **sin cuenta de facturación**. Así no puede generar cargos: si se agota la cuota gratuita, Google responde con un error, no con una factura.
+2. Escríbela en `.env` como `GEMINI_API_KEY=` y vuelve a importar las variables antes de arrancar el backend.
+
+Sin clave, el backend arranca y avisa una vez en el registro, y los documentos quedan en «pendiente» hasta que la configures. Usa **solo datos de demostración**: Google puede usar lo que recibe su nivel gratuito. No pegues la clave en ningún otro sitio ni la subas a Git.
 
 Para dar de alta una organización (VD-S1-04, [ADR-0008](adr/0008-alta-de-organizaciones-por-el-operador.md)), inicia sesión en Swagger UI con `operator@demo.vernudesk.test` y usa la sección **Platform**: `POST /api/platform/organizations` con `{"slug":"acme","name":"Acme Support"}` devuelve el `id` de la organización (ya `ACTIVE`, sin miembros); `POST /api/platform/organizations/{organizationId}/first-admin-invitation` con `{"email":"…","role":"OWNER"}` (u `ADMIN`) devuelve una sola vez el `token` y el `acceptUrl`, que se acepta como cualquier otra invitación. Mientras la organización no tenga un `OWNER` ni un `ADMIN` activos, una nueva primera invitación revoca la anterior; después responde `409`. El operador recibe `404` si intenta leer la organización o sus miembros.
 

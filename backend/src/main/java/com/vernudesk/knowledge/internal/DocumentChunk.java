@@ -16,8 +16,8 @@ import jakarta.persistence.Table;
  * A piece of a document's text, the unit that retrieval returns with a reference to its source
  * (VD-015, VD-S3-01). It keeps the organization and the document, through a composite foreign
  * key, and its position; who may read it is decided by its document. Chunks are never edited:
- * reindexing replaces them, and deleting the document deletes them. Its vector arrives with
- * VD-S3-05.
+ * reindexing replaces them, and deleting the document deletes them. Its vector lives in
+ * {@code knowledge_chunk_embeddings} ({@link ChunkEmbeddingStore}, VD-S3-05) and goes with it.
  */
 @Entity
 @Table(schema = "knowledge", name = "knowledge_chunks")

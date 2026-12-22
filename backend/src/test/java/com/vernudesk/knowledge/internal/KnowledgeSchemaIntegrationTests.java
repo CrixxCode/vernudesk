@@ -249,6 +249,62 @@ class KnowledgeSchemaIntegrationTests {
 				"SELECT count(*) FROM knowledge.indexing_jobs WHERE document_id = ?", Integer.class, document));
 	}
 
+	// --- Chunk embeddings (V10, ADR-0011) ------------------------------------------------------
+
+	@Test
+	void vectorsHaveTheModelsSizeAndAnHnswIndexByCosineDistance() {
+		assertEquals("vector(768)", jdbcTemplate.queryForObject("""
+				SELECT format_type(atttypid, atttypmod) FROM pg_attribute
+				WHERE attrelid = 'knowledge.knowledge_chunk_embeddings'::regclass AND attname = 'embedding'""",
+				String.class));
+		var index = jdbcTemplate.queryForObject(
+				"SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_knowledge_chunk_embeddings_hnsw'", String.class);
+		assertTrue(index.contains("USING hnsw") && index.contains("vector_cosine_ops"), index);
+
+		var alpha = createOrganization();
+		var chunk = insertChunkReturningId(alpha, insertArticle(alpha, createMembership(alpha, "ADMIN")));
+		expectViolation(alpha, "expected 768 dimensions", vectorSql(767), chunk, alpha, "gemini-embedding-001");
+		expectViolation(alpha, "ck_knowledge_chunk_embeddings_model", vectorSql(768), chunk, alpha, " ");
+		insertVector(alpha, chunk);
+		expectViolation(alpha, "pk_knowledge_chunk_embeddings", vectorSql(768), chunk, alpha, "gemini-embedding-001");
+	}
+
+	@Test
+	void aVectorBelongsToAChunkOfItsOwnOrganizationAndGoesWithIt() {
+		var alpha = createOrganization();
+		var beta = createOrganization();
+		var document = insertArticle(alpha, createMembership(alpha, "ADMIN"));
+		var chunk = insertChunkReturningId(alpha, document);
+		var betaChunk = insertChunkReturningId(beta, insertArticle(beta, createMembership(beta, "ADMIN")));
+
+		expectViolation(alpha, "fk_knowledge_chunk_embeddings_chunk", vectorSql(768), betaChunk, alpha,
+				"gemini-embedding-001");
+		insertVector(alpha, chunk);
+		assertEquals(1, vectorsIn(alpha, chunk));
+
+		inOrganization(alpha,
+				() -> jdbcTemplate.update("DELETE FROM knowledge.knowledge_documents WHERE id = ?", document));
+		assertEquals(0, vectorsIn(alpha, chunk), "deleting the document deletes its chunks and their vectors");
+	}
+
+	@Test
+	void vectorsAreVisibleOnlyInTheirOrganizationsContext() {
+		var alpha = createOrganization();
+		var beta = createOrganization();
+		var chunk = insertChunkReturningId(alpha, insertArticle(alpha, createMembership(alpha, "ADMIN")));
+		insertVector(alpha, chunk);
+
+		assertEquals(1, vectorsIn(alpha, chunk));
+		assertEquals(0, vectorsIn(beta, chunk));
+		assertEquals(0, countWithoutContext(
+				"SELECT count(*) FROM knowledge.knowledge_chunk_embeddings WHERE chunk_id = ?", chunk),
+				"without a context no vector is visible");
+		expectRowSecurityViolation(beta, vectorSql(768), UUID.randomUUID(), alpha, "gemini-embedding-001");
+		assertEquals(0, inOrganization(beta, () -> jdbcTemplate.update(
+				"DELETE FROM knowledge.knowledge_chunk_embeddings WHERE chunk_id = ?", chunk)));
+		assertEquals(1, vectorsIn(alpha, chunk));
+	}
+
 	// --- Row-level security with the application role ------------------------------------------
 
 	@Test
@@ -352,6 +408,28 @@ class KnowledgeSchemaIntegrationTests {
 	private void insertChunk(UUID context, UUID organizationId, UUID documentId, int index) {
 		inOrganization(context, () -> jdbcTemplate.update(chunkSql(Integer.toString(index), "'Some text'", "NULL"),
 				organizationId, documentId));
+	}
+
+	private UUID insertChunkReturningId(UUID organizationId, UUID documentId) {
+		return inOrganization(organizationId, () -> jdbcTemplate.queryForObject(
+				chunkSql("0", "'Some text'", "NULL") + " RETURNING id", UUID.class, organizationId, documentId));
+	}
+
+	private void insertVector(UUID organizationId, UUID chunkId) {
+		inOrganization(organizationId,
+				() -> jdbcTemplate.update(vectorSql(768), chunkId, organizationId, "gemini-embedding-001"));
+	}
+
+	/** Parameters: chunk, organization and model; the vector has the given number of dimensions. */
+	private static String vectorSql(int dimensions) {
+		return """
+				INSERT INTO knowledge.knowledge_chunk_embeddings (chunk_id, organization_id, model, embedding)
+				VALUES (?, ?, ?, array_fill(0.1::real, ARRAY[%d])::vector)""".formatted(dimensions);
+	}
+
+	private int vectorsIn(UUID organizationId, UUID chunkId) {
+		return inOrganization(organizationId, () -> jdbcTemplate.queryForObject(
+				"SELECT count(*) FROM knowledge.knowledge_chunk_embeddings WHERE chunk_id = ?", Integer.class, chunkId));
 	}
 
 	private String storageKey(UUID organizationId) {

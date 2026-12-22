@@ -31,6 +31,7 @@
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.2.1</springdoc.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
+		<spring-ai.version>2.1.1</spring-ai.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -82,6 +83,13 @@
 			<artifactId>pdfbox</artifactId>
 			<version>${pdfbox.version}</version>
 		</dependency>
+		<!-- Embeddings of knowledge chunks with the Gemini free tier (ADR-0011, VD-047). The model
+		     only, without the starter: its auto-configuration requires a key at startup, and the
+		     backend must also start without one (knowledge.internal.EmbeddingModelConfiguration). -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-google-genai-embedding</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -125,6 +133,13 @@
 				<groupId>org.springframework.modulith</groupId>
 				<artifactId>spring-modulith-bom</artifactId>
 				<version>${spring-modulith.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

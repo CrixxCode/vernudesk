@@ -27,7 +27,7 @@ El alcance detallado y lo que queda fuera del MVP están en [docs/VERNUDESK_CONT
 | Base de datos | PostgreSQL 17.12, Flyway; roles separados, esquemas `identity`/`organizations`, RLS y UUID v7; usuarios, organizaciones, membresías e invitaciones | Implementado (esquema y entidades JPA) |
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Seguridad | Spring Security: sesión con cookie y CSRF (ADR-0005); RBAC | Autenticación implementada; RBAC pendiente |
-| IA | Spring AI con RAG sobre pgvector | Aprobado, no implementado |
+| IA | Spring AI con RAG sobre pgvector; Gemini en su nivel gratuito (embeddings y chat, VD-047) | Embeddings implementados (VD-S3-05); RAG pendiente |
 
 ## Arquitectura
 
@@ -72,9 +72,11 @@ Copy-Item .env.example .env
 docker compose up -d --wait
 ```
 
-Compose usa PostgreSQL 17.12 y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker; `.env` está excluido de Git. Al inicializar el volumen, [`docker/postgres/initdb/10-create-roles.sh`](docker/postgres/initdb/10-create-roles.sh) crea dos roles: `vernudesk_owner`, dueño de los objetos, con el que Flyway migra; y `vernudesk_app`, sin `SUPERUSER` ni `BYPASSRLS`, con el que se conecta el backend para que se aplique Row-Level Security. El superusuario `DB_ADMIN_USER` solo inicializa el volumen. Detalles en [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md).
+Compose usa PostgreSQL 17 con pgvector 0.8.7 (imagen fija `pgvector/pgvector:0.8.7-pg17-bookworm`, ADR-0011) y publica el puerto `5433` solo en `127.0.0.1` (cambiable con `DB_PORT`). Los datos persisten en un volumen Docker; `.env` está excluido de Git. Al inicializar el volumen, [`docker/postgres/initdb/10-create-roles.sh`](docker/postgres/initdb/10-create-roles.sh) crea dos roles: `vernudesk_owner`, dueño de los objetos, con el que Flyway migra; y `vernudesk_app`, sin `SUPERUSER` ni `BYPASSRLS`, con el que se conecta el backend para que se aplique Row-Level Security. El superusuario `DB_ADMIN_USER` solo inicializa el volumen: además crea la extensión `vector` ([`20-create-extensions.sh`](docker/postgres/initdb/20-create-extensions.sh)), que no es de confianza y ningún otro rol puede crear. Detalles en [ADR-0003](docs/adr/0003-roles-de-base-de-datos-y-rls.md).
 
 > **Volúmenes creados antes de VD-S1-01:** el script de roles solo se ejecuta sobre un volumen vacío y las variables `DB_USER`/`DB_PASSWORD` ya no se usan. Actualiza `.env` según `.env.example` y recrea la base con `docker compose down -v` seguido de `docker compose up -d --wait`. **`down -v` borra los datos locales**; antes de VD-S1-01 solo contenían el historial de la migración V1.
+
+> **Volúmenes creados antes de VD-S3-05** (imagen `postgres:17.12-alpine3.23`): la migración `V10` necesita la extensión `vector`, que solo se crea al inicializar un volumen vacío, y el cambio de Alpine a Debian cambia la biblioteca de ordenación del texto. Recrea la base con `docker compose down -v` y `docker compose up -d --wait`, borra `backend/data/storage` y vuelve a cargar los datos de demostración. **`down -v` borra los datos locales.**
 
 Para detener la base sin borrar datos: `docker compose stop`. No usar `down -v` si se quieren conservar los datos.
 
@@ -84,7 +86,7 @@ En PowerShell, desde la raíz, importar las variables de `.env` al proceso y arr
 
 ```powershell
 Get-Content .env | ForEach-Object {
-    if ($_ -match '^(DB_[A-Z_]+)=(.*)$') {
+    if ($_ -match '^(DB_[A-Z_]+|GEMINI_API_KEY)=(.*)$') {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
     }
 }
@@ -97,7 +99,7 @@ En macOS o Linux, después de crear `.env` y ejecutar `docker compose up -d --wa
 
 ```sh
 while IFS='=' read -r key value; do
-    case "$key" in DB_NAME|DB_PORT|DB_OWNER_USER|DB_OWNER_PASSWORD|DB_APP_USER|DB_APP_PASSWORD) export "$key=$value";; esac
+    case "$key" in DB_NAME|DB_PORT|DB_OWNER_USER|DB_OWNER_PASSWORD|DB_APP_USER|DB_APP_PASSWORD|GEMINI_API_KEY) export "$key=$value";; esac
 done < .env
 cd backend
 ./mvnw test
@@ -123,6 +125,8 @@ Invitaciones (VD-S1-08, VD-037): mientras no haya correo saliente, `POST /api/or
 Adjuntos de tickets (VD-S2-05, ADR-0009): los archivos se guardan en disco, fuera de PostgreSQL, bajo `VERNUDESK_STORAGE_ROOT` (opcional; por defecto `./data/storage`, relativo al directorio desde el que arranca el backend, normalmente `backend/data/storage`, excluido de Git). Hasta 5 archivos de 10 MB por petición; tipos PDF, PNG, JPEG, WebP y texto UTF-8. Los PDF de la base de conocimientos (VD-S3-02, VD-045) van al mismo directorio, uno por petición y hasta 20 MB. En un despliegue, ese directorio necesita disco persistente con copia de seguridad (P-9).
 
 Indexación de la base de conocimientos (VD-S3-04, ADR-0010): el backend procesa en segundo plano los documentos pendientes cada 5 segundos (extrae el texto de los PDF con Apache PDFBox y los divide en fragmentos). La variable opcional `KNOWLEDGE_INDEXING_ENABLED=false` lo desactiva; los documentos quedan en «pendiente» hasta que se vuelva a activar.
+
+Embeddings (VD-S3-05, ADR-0011, VD-047): cada fragmento recibe un vector de 768 dimensiones de Google Gemini (`gemini-embedding-001`) en su **nivel gratuito**. Hace falta la variable opcional `GEMINI_API_KEY`, una clave de Google AI Studio creada en un proyecto **sin facturación**, que así no puede generar cargos. Sin clave, el backend arranca igual y los documentos esperan en «pendiente» sin gastar intentos. Si se agota la cuota gratuita, el documento se reintenta a los 1, 5 y 30 minutos y, si sigue sin cuota, queda «fallido» y se puede reindexar más tarde. **Solo datos de demostración:** Google puede usar lo que recibe su nivel gratuito. La clave va en `.env`, nunca en Git.
 
 ### Frontend
 

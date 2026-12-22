@@ -46,4 +46,28 @@ class ApplicationModulesTests {
 			.areAssignableTo(BackgroundOrganizationContext.class)
 			.check(classes);
 	}
+
+	/**
+	 * Vectors are organization data that may reveal the text they come from (ADR-0011): no
+	 * controller reads them or calls the embedding provider. Only the background indexer does.
+	 */
+	@Test
+	void noControllerTouchesTheVectorsOrTheEmbeddingProvider() {
+		var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+			.importPackages("com.vernudesk");
+		noClasses().that()
+			.areAnnotatedWith(RestController.class)
+			.or()
+			.areAnnotatedWith(Controller.class)
+			.should()
+			.dependOnClassesThat()
+			.haveFullyQualifiedName("com.vernudesk.knowledge.internal.ChunkEmbeddingStore")
+			.orShould()
+			.dependOnClassesThat()
+			.haveFullyQualifiedName("com.vernudesk.knowledge.internal.ChunkEmbedder")
+			.orShould()
+			.dependOnClassesThat()
+			.resideInAPackage("org.springframework.ai..")
+			.check(classes);
+	}
 }

@@ -2,6 +2,7 @@ package com.vernudesk.knowledge.internal;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -14,12 +15,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.google.genai.errors.ClientException;
 import com.vernudesk.TestDatabase;
 import com.vernudesk.storage.ObjectStorage;
 
@@ -29,13 +32,18 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 
 /**
- * The background indexer against PostgreSQL (VD-S3-04, ADR-0010): articles and PDF files become
- * chunks, problems with the file fail at once, other errors are retried, a change of content
- * discards a run in progress, and every job works inside its own organization.
+ * The background indexer against PostgreSQL (VD-S3-04, VD-S3-05, ADR-0010, ADR-0011): articles and
+ * PDF files become chunks with one vector each, problems with the file or a text the provider
+ * rejects fail at once, other errors (the exhausted free quota among them) are retried, a change
+ * of content discards a run in progress, nothing is claimed without an embedding model, and every
+ * job works inside its own organization. The embedding model is a fake: no network, no key.
  */
 @SpringBootTest
+@Import(FakeEmbeddingModel.Configuration.class)
 class DocumentIndexerIntegrationTests {
 
 	@DynamicPropertySource
@@ -67,6 +75,9 @@ class DocumentIndexerIntegrationTests {
 	@MockitoSpyBean
 	private PdfTextExtractor extractor;
 
+	@MockitoSpyBean
+	private ChunkEmbedder embedder;
+
 	@BeforeEach
 	void emptyTheQueue() {
 		// Jobs left by other test classes would be claimed here too.
@@ -90,6 +101,20 @@ class DocumentIndexerIntegrationTests {
 		assertEquals("Open Settings.\n\nThen choose Security.", stored.get(0).getContent());
 		assertNull(stored.get(0).getPageNumber());
 		assertEquals(0, jobsFor(id), "a finished job is removed");
+
+		var vectors = vectorsOf(alpha, id);
+		assertEquals(1, vectors.size(), "one vector per chunk");
+		assertEquals(stored.get(0).getId(), vectors.get(0).get("chunk_id"));
+		assertEquals("gemini-embedding-001", vectors.get(0).get("model"));
+		assertEquals(ChunkEmbedder.DIMENSIONS, vectors.get(0).get("dimensions"));
+		var text = inOrganization(alpha, () -> jdbcTemplate.queryForObject(
+				"SELECT embedding::text FROM knowledge.knowledge_chunk_embeddings WHERE chunk_id = ?", String.class,
+				stored.get(0).getId()));
+		var values = text.substring(1, text.length() - 1).split(",");
+		var expected = FakeEmbeddingModel.vectorOf(stored.get(0).getContent());
+		for (int i = 0; i < expected.length; i++) {
+			assertEquals(expected[i], Float.parseFloat(values[i]), "the vector of that chunk's text, value " + i);
+		}
 	}
 
 	@Test
@@ -106,6 +131,7 @@ class DocumentIndexerIntegrationTests {
 		assertEquals(1, stored.get(0).getPageNumber());
 		assertEquals("Invoices are sent monthly", stored.get(1).getContent());
 		assertEquals(3, stored.get(1).getPageNumber());
+		assertEquals(2, vectorsOf(alpha, id).size());
 	}
 
 	@Test
@@ -128,6 +154,10 @@ class DocumentIndexerIntegrationTests {
 		assertEquals(0, stored.get(0).getChunkIndex());
 		assertTrue(stored.stream().noneMatch(chunk -> chunk.getContent().equals("Short text.")));
 		assertEquals(IndexingStatus.INDEXED, read(alpha, id).getIndexingStatus());
+		var vectors = vectorsOf(alpha, id);
+		assertEquals(stored.size(), vectors.size(), "the old vectors went with the old chunks");
+		assertEquals(stored.stream().map(DocumentChunk::getId).toList(),
+				vectors.stream().map(vector -> vector.get("chunk_id")).toList());
 	}
 
 	@Test
@@ -144,6 +174,8 @@ class DocumentIndexerIntegrationTests {
 		assertTrue(chunksOf(beta, alphaDocument).isEmpty());
 		assertEquals(0, inOrganization(beta, () -> jdbcTemplate.queryForObject(
 				"SELECT count(*) FROM knowledge.knowledge_chunks WHERE organization_id = ?", Integer.class, alpha)));
+		assertEquals(1, vectorsOf(alpha, alphaDocument).size());
+		assertTrue(vectorsOf(beta, alphaDocument).isEmpty(), "another organization does not see them");
 	}
 
 	// --- Failures ------------------------------------------------------------------------------
@@ -160,6 +192,52 @@ class DocumentIndexerIntegrationTests {
 		assertEquals("The PDF is encrypted.", document.getIndexingError());
 		assertEquals(0, jobsFor(id), "a permanent failure is not retried");
 		assertTrue(chunksOf(alpha, id).isEmpty());
+	}
+
+	@Test
+	void aTextTheEmbeddingProviderRejectsFailsAtOnce() {
+		var alpha = createOrganization();
+		var id = queueArticle(alpha, "Guide", "Text.");
+		doThrow(IndexingFailure.rejectedByEmbeddingProvider()).when(embedder).embed(any());
+
+		indexer.runOnce();
+
+		var document = read(alpha, id);
+		assertEquals(IndexingStatus.FAILED, document.getIndexingStatus());
+		assertEquals("The embedding provider rejected the text of the document.", document.getIndexingError());
+		assertEquals(0, jobsFor(id));
+		assertTrue(chunksOf(alpha, id).isEmpty());
+	}
+
+	@Test
+	void anExhaustedFreeQuotaIsRetriedLater() {
+		var alpha = createOrganization();
+		var id = queueArticle(alpha, "Guide", "Text.");
+		doThrow(new ClientException(429, "RESOURCE_EXHAUSTED", "Quota exceeded")).when(embedder).embed(any());
+		var before = Instant.now();
+
+		assertEquals(1, indexer.runOnce());
+
+		var due = ((java.sql.Timestamp) jobOf(id).get("available_at")).toInstant();
+		assertTrue(!due.isBefore(before.plus(DocumentIndexer.RETRY_DELAYS.get(0)).minusSeconds(5)), "retried later");
+		assertEquals(IndexingStatus.PROCESSING, read(alpha, id).getIndexingStatus());
+		assertTrue(chunksOf(alpha, id).isEmpty(), "chunks without vectors are never stored");
+	}
+
+	@Test
+	void withoutAnEmbeddingModelNothingIsClaimed() {
+		var alpha = createOrganization();
+		var id = queueArticle(alpha, "Guide", "Text.");
+		doReturn(false).when(embedder).isAvailable();
+
+		assertEquals(0, indexer.runOnce());
+
+		assertEquals(0, jobOf(id).get("attempts"), "no attempt is spent");
+		assertEquals(IndexingStatus.PENDING, read(alpha, id).getIndexingStatus());
+
+		doReturn(true).when(embedder).isAvailable();
+		assertEquals(1, indexer.runOnce(), "indexed once a model is configured");
+		assertEquals(IndexingStatus.INDEXED, read(alpha, id).getIndexingStatus());
 	}
 
 	@Test
@@ -323,9 +401,19 @@ class DocumentIndexerIntegrationTests {
 		return inOrganization(organizationId, () -> documents.findById(documentId).orElseThrow());
 	}
 
-	private java.util.List<DocumentChunk> chunksOf(UUID organizationId, UUID documentId) {
+	private List<DocumentChunk> chunksOf(UUID organizationId, UUID documentId) {
 		return inOrganization(organizationId,
 				() -> chunks.findByOrganizationIdAndDocumentIdOrderByChunkIndex(organizationId, documentId));
+	}
+
+	/** The vectors of a document's chunks, in chunk order, read with the organization bound. */
+	private List<Map<String, Object>> vectorsOf(UUID organizationId, UUID documentId) {
+		return inOrganization(organizationId, () -> jdbcTemplate.queryForList("""
+				SELECT e.chunk_id, e.model, vector_dims(e.embedding) AS dimensions
+				FROM knowledge.knowledge_chunk_embeddings e
+				JOIN knowledge.knowledge_chunks c ON c.organization_id = e.organization_id AND c.id = e.chunk_id
+				WHERE c.document_id = ?
+				ORDER BY c.chunk_index""", documentId));
 	}
 
 	private int jobsFor(UUID documentId) {

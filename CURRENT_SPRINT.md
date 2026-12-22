@@ -29,7 +29,7 @@
 | `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Completado |
 | `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Completado |
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02; ADR-0010 ✔ | Completado |
-| `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2; P-15 | Pendiente |
+| `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2 ✔; P-15 ✔ (ADR-0011) | Completado (falta probarlo con una clave real de Gemini) |
 | `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; borrar los fragmentos al eliminar o despublicar | VD-S3-05 | Pendiente |
 | `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | Pendiente |
 
@@ -49,7 +49,7 @@
 - [ ] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
 - [ ] Un documento actualizado o retirado no conserva fragmentos consultables obsoletos.
 - [x] Un PDF inválido o demasiado grande produce un error controlado sin comprometer el proceso. *VD-S3-02 (subida: firma y 20 MB) y VD-S3-04 (análisis: mal formado, cifrado, sin texto, páginas, texto y tiempo).*
-- [ ] Cada resultado vectorial conserva la referencia al documento y al fragmento de origen.
+- [x] Cada resultado vectorial conserva la referencia al documento y al fragmento de origen. *VD-S3-05: cada vector es de un fragmento (clave primaria y clave foránea compuesta, borrado en cascada) y el fragmento, de su documento; la recuperación que los devuelve llega en el Sprint 4.*
 
 **Demo:** cargar artículos y PDF en dos organizaciones, indexar y mostrar la recuperación filtrada.
 **Riesgo a vigilar:** coste de embeddings, documentos hostiles y fragmentos desactualizados.
@@ -179,7 +179,49 @@
 | Planificador | `IndexingSchedulerIntegrationTests` | PASÓ | Con el planificador activo (cada 0,2 s), un documento encolado llega a `INDEXED` sin intervención; el contexto se cierra al terminar |
 | Aplicación real | Backend reiniciado con el perfil `local` (Flyway aplicó V8 y V9 a la base local); con curl, como `admin@demo.vernudesk.test`, se subió un PDF de dos páginas y un artículo | PASÓ | Ambos `INDEXED` en menos de 8 s; en la base: dos fragmentos de PDF con sus páginas 1 y 2 y uno del artículo; cola vacía. El rol dueño no puede leer los fragmentos sin contexto (RLS forzado) |
 
-## 10. Registro
+## 10. Evidencias de VD-S3-05
+
+**Decisión aplicada:** [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md) (VD-047): IA solo gratuita, PostgreSQL 17 con pgvector 0.8.7 y tabla de vectores propia con RLS.
+
+**Infraestructura:**
+- Imagen fija `pgvector/pgvector:0.8.7-pg17-bookworm` en `compose.yaml` y en `TestDatabase`.
+- `docker/postgres/initdb/20-create-extensions.sh`: el superusuario crea la extensión `vector`, que no es de confianza.
+
+**Migración `V10__knowledge_chunk_embeddings.sql`:**
+- Comprueba que existe la extensión y, si falta, falla con un mensaje claro.
+- Tabla `knowledge.knowledge_chunk_embeddings`:
+  - `vector(768)` y nombre del modelo;
+  - clave foránea compuesta hacia el fragmento con borrado en cascada;
+  - índice HNSW por coseno;
+  - RLS forzado.
+- Reindexación única de los documentos ya indexados, con `FORCE` levantado y restaurado dentro de la transacción.
+
+**Implementación (`knowledge.internal`):**
+- **`EmbeddingModelConfiguration`:** Gemini `gemini-embedding-001` (Spring AI 2.1.1, solo el modelo, sin *starter*), creado solo si `GEMINI_API_KEY` tiene valor y sin reintentos internos.
+- **`ChunkEmbedder`:**
+  - lotes de hasta 100;
+  - comprueba 768 valores finitos;
+  - un 400 es fallo permanente; 429, 401/403, 5xx y red se dejan a los reintentos de la cola.
+- **`ChunkEmbeddingStore`:** `JdbcTemplate` con `?::vector`, en la transacción del paso 3.
+- **`DocumentIndexer`:**
+  - sin modelo no reclama trabajos (aviso único en el registro);
+  - calcula los vectores fuera de transacción (paso 2);
+  - guarda fragmentos y vectores juntos antes de marcar `INDEXED` (paso 3).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 318 pruebas, 0 fallos (17 nuevas); incluye `ApplicationModulesTests` y la regla ArchUnit nueva (ningún controlador depende de los vectores, de `ChunkEmbedder` ni de Spring AI) |
+| Indexador | `DocumentIndexerIntegrationTests` (14, con `FakeEmbeddingModel`) | PASÓ | Un vector por fragmento, con su modelo, 768 dimensiones y el valor del texto de su fragmento. Reindexar reemplaza también los vectores; otra organización no los ve. Un texto rechazado falla sin reintento; una cuota agotada (429) se reintenta sin guardar fragmentos; sin modelo no se reclama nada ni se gasta un intento |
+| Lotes y errores (unitarias) | `ChunkEmbedderTests` (7) | PASÓ | 250 textos se envían en lotes de 100, 100 y 50, en orden. Un 400 es permanente; 429, 403 y 503 se relanzan. Se rechazan una dimensión distinta, un `NaN` y un vector de menos; sin modelo no se puede calcular |
+| Configuración | `EmbeddingModelConfigurationTests` (2) | PASÓ | Sin clave, o con una en blanco, no hay modelo. Con clave: `gemini-embedding-001`, 768 dimensiones y `RETRIEVAL_DOCUMENT`. No se envía ninguna petición |
+| Esquema `V10` | `KnowledgeSchemaIntegrationTests` (+3), `PostgreSqlIntegrationTests` (+1) | PASÓ | `vector(768)` e índice HNSW por coseno. Rechazados: 767 dimensiones, modelo en blanco, vector duplicado y fragmento de otra organización. El borrado en cascada desde el documento elimina los vectores. RLS: sin contexto y desde otra organización no se ven ni se borran, y no se pueden insertar. pgvector 0.8.7 creado por un superusuario sobre PostgreSQL 17; migraciones 1 a 10 |
+| Planificador | `IndexingSchedulerIntegrationTests` | PASÓ | Con el modelo falso, un documento encolado llega a `INDEXED` sin intervención |
+| Reindexación de `V10` con datos reales | Imagen nueva sobre el volumen anterior, extensión creada como superusuario y backend reiniciado | PASÓ | Flyway aplicó `V10`. El PDF y el artículo indexados en VD-S3-04 volvieron a `PENDING` con la generación 1 y su trabajo; 0 vectores; `FORCE` restaurado en `knowledge_documents` |
+| Volumen recreado (autorizado) | `docker compose down -v`, borrado de `backend/data/storage`, `up` | PASÓ | initdb creó los roles y `vector` 0.8.7; Flyway aplicó V1 a V10 desde cero; datos de demostración cargados de nuevo |
+| Aplicación real sin clave | Backend con el perfil `local`; con curl, como `admin@demo.vernudesk.test`, se creó un artículo compartido | PASÓ | El backend arranca y avisa una vez de que falta el modelo. El artículo queda `PENDING`, con su trabajo en cola y 0 intentos, sin fragmentos ni vectores. Se dejó así para comprobarlo con la clave |
+| Llamada real a Gemini | Backend con `GEMINI_API_KEY` | NO EJECUTADO | No hay clave en `.env`. Hay que crearla en Google AI Studio, en un proyecto sin facturación (guía de arranque), e importarla antes de arrancar el backend |
+
+## 11. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -191,7 +233,8 @@
 | 2026-12-22 | ADR-0010 aceptado (VD-046). VD-S3-04: cola `indexing_jobs` (`V9`), indexador en tres pasos, extracción con PDFBox y límites, fragmentación, reintentos, `BackgroundOrganizationContext` y reindexación a petición | `.\mvnw.cmd test`: 301 pruebas, 0 fallos; PDF y artículo indexados en la aplicación real | Decidir P-2 y P-15 (VD-S3-05) o seguir con VD-S3-07 |
 | 2026-12-22 | Propuesta de [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md) para P-2 y P-15: embeddings, modelo de lenguaje, política de datos, presupuesto, tabla de vectores con RLS y PostgreSQL 17 con pgvector 0.8.7 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0011 |
 | 2026-12-22 | ADR-0011 aceptado (VD-047) con la IA toda gratuita: Gemini para embeddings y chat, PostgreSQL 17 con pgvector 0.8.7, tabla de vectores propia con RLS; P-2 y P-15 resueltos | Solo documentación | VD-S3-05 |
+| 2026-12-22 | VD-S3-05: pgvector 0.8.7 (imagen fija y extensión en initdb), `V10` (vectores de 768 con RLS, HNSW y reindexación única), `ChunkEmbedder` con Gemini gratuito y lotes de 100, sin modelo la cola espera; volumen local recreado | `.\mvnw.cmd test`: 318 pruebas, 0 fallos; `V10` y arranque sin clave comprobados en la aplicación real; llamada a Gemini NO EJECUTADA (sin clave) | Crear `GEMINI_API_KEY` y comprobar la indexación real; después VD-S3-06 |
 
-## 11. Siguiente acción única
+## 12. Siguiente acción única
 
-**VD-S3-05**: embeddings con Gemini (nivel gratuito, 768 dimensiones) en `knowledge.knowledge_chunk_embeddings` con RLS, imagen `pgvector/pgvector:0.8.7-pg17-bookworm`, extensión en initdb, recreación del volumen local y reindexación única (ADR-0011, VD-047). Hace falta una clave `GEMINI_API_KEY` de un proyecto de AI Studio sin facturación para probarlo de verdad; las pruebas usan un modelo falso. Mientras tanto se puede avanzar con VD-S3-07 (biblioteca en Angular con el estado de indexación). VD-S3-06 necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer, que es lo que hacen VD-S3-01 a VD-S3-04.
+**Comprobar VD-S3-05 con una clave real:** crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, escríbela en `.env` y reinicia el backend importando las variables. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED` con un vector por fragmento. Después: **VD-S3-06**, que necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer (lo que hacen VD-S3-01 a VD-S3-05). VD-S3-07 (biblioteca en Angular) puede avanzar en paralelo.

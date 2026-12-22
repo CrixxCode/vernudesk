@@ -39,6 +39,10 @@ class IndexingFailure extends RuntimeException {
 		return new IndexingFailure("The PDF has no text layer.");
 	}
 
+	static IndexingFailure rejectedByEmbeddingProvider() {
+		return new IndexingFailure("The embedding provider rejected the text of the document.");
+	}
+
 	static IndexingFailure exhausted(int attempts) {
 		return new IndexingFailure("Indexing failed after %d attempts.".formatted(attempts));
 	}

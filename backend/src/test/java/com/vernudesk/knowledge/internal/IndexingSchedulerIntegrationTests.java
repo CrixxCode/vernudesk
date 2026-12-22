@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -18,10 +19,12 @@ import com.vernudesk.TestDatabase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * The scheduled run of the indexer (ADR-0010), switched on only here. The context is closed after
- * the class, so its scheduler never touches the data of other test classes.
+ * The scheduled run of the indexer (ADR-0010), switched on only here, with the fake embedding
+ * model (ADR-0011). The context is closed after the class, so its scheduler never touches the data
+ * of other test classes.
  */
 @SpringBootTest
+@Import(FakeEmbeddingModel.Configuration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class IndexingSchedulerIntegrationTests {
 

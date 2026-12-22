@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"), versions);
 		}
 	}
 
@@ -89,7 +89,8 @@ class PostgreSqlIntegrationTests {
 				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
 				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments",
 				"tickets.ticket_attachments", "knowledge.knowledge_documents",
-				"knowledge.knowledge_chunks", "knowledge.indexing_jobs")), tables.toString());
+				"knowledge.knowledge_chunks", "knowledge.indexing_jobs", "knowledge.knowledge_chunk_embeddings")),
+				tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
 			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),
@@ -114,6 +115,22 @@ class PostgreSqlIntegrationTests {
 				  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)""", String.class);
 
 		assertEquals(List.of(), unprotected);
+	}
+
+	/**
+	 * pgvector 0.8.7 (ADR-0011, VD-047) is not a trusted extension: the bootstrap superuser
+	 * creates it (docker/postgres/initdb/20-create-extensions.sh), never the owner role.
+	 */
+	@Test
+	void pgvectorIsInstalledBySuperuser() {
+		var extension = jdbcTemplate.queryForMap("""
+				SELECT e.extversion, r.rolsuper FROM pg_extension e JOIN pg_roles r ON r.oid = e.extowner
+				WHERE e.extname = 'vector'""");
+
+		assertEquals("0.8.7", extension.get("extversion"));
+		assertTrue((Boolean) extension.get("rolsuper"));
+		assertEquals(17, jdbcTemplate.queryForObject("SELECT current_setting('server_version_num')::int / 10000",
+				Integer.class));
 	}
 
 	@Test
