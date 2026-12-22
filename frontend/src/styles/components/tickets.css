@@ -50,6 +50,24 @@
     @apply underline underline-offset-3;
   }
 
+  /* A new page of results settles in; rows that stay (same ticket) do not move. */
+  .vd-table tbody tr.vd-row-link {
+    animation: vd-row-in var(--vd-duration-normal) var(--vd-ease-out);
+  }
+
+  @keyframes vd-row-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-table tbody tr.vd-row-link {
+      animation: none;
+    }
+  }
+
   .vd-unassigned {
     @apply inline-flex items-center gap-2 text-muted;
   }
@@ -103,6 +121,19 @@
   }
 
   .vd-select:hover:not([aria-disabled='true']) {
+    @apply border-line-control;
+  }
+
+  /* A select named inside its trigger, in a filter bar: "Status  Open" (shared/select.ts). */
+  .vd-select--filter {
+    @apply inline-flex w-auto gap-1.5 whitespace-nowrap;
+  }
+
+  .vd-select--filter[data-changed='true'] {
+    border-color: color-mix(in srgb, var(--vd-accent) 45%, var(--vd-border));
+  }
+
+  .vd-select[aria-expanded='true'] {
     @apply border-line-control;
   }
 

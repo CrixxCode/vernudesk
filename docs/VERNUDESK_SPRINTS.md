@@ -196,7 +196,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [x] **VD-S2-04 (P0):** comentarios `PUBLIC` e `INTERNAL`, filtrados según rol y acceso al ticket. *(Completada el 2026-12-21: `GET`/`POST …/tickets/{ticketId}/comments`; VD-042.)*
 - [x] **VD-S2-05 (P0):** subida/descarga autorizada de adjuntos con límites y almacenamiento privado; elegir la estrategia mínima de storage por ADR. *(Completada el 2026-12-21: ADR-0009/VD-043, módulo `storage`, `V7__ticket_attachments.sql`, `…/tickets/{ticketId}/attachments`.)*
 - [x] **VD-S2-06 (P0):** pantallas mínimas en **Angular** para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder), consumiendo la API mediante servicios tipados. *(Completada el 2026-12-21: disposición Page ([`docs/design/tickets/direction-approved.md`](design/tickets/direction-approved.md)), rutas `tickets`, `tickets/new` y `tickets/:ticketId`, `TicketsService`.)*
-- [ ] **VD-S2-07 (P1):** paginación y filtros sencillos en listados; evitar sobrecarga de consultas.
+- [x] **VD-S2-07 (P1):** paginación y filtros sencillos en listados; evitar sobrecarga de consultas. *(Completada el 2026-12-22: API con `status`, `assignee`, `q`, `page` y `size`, 25 por página con el total; bandeja con búsqueda, desplegables y paginación, filtros en la dirección; el personal empieza en tickets abiertos.)*
 - [x] **VD-S2-08 (P1):** adoptar VD-044 en el frontend: Angular Aria y Angular CDK para el comportamiento accesible y Tailwind CSS v4 sobre los tokens de marca, migrando el CSS existente sin cambio visual. *(Añadida el 2026-12-21 a petición del responsable; va antes de VD-S2-07.)* *(Completada el 2026-12-22: Tailwind sobre los tokens sin *preflight*, CSS de componentes migrado sin cambio visual, menús del shell con Aria, barra del cuadro de respuesta con `ngToolbar` y `vd-select` con Combobox, Listbox y el *overlay* del CDK.)*
 
 **Criterios de aceptación**
@@ -408,4 +408,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 en curso; `VD-S2-01` a `VD-S2-06` (todas las historias P0) y `VD-S2-08` (Angular Aria, CDK y Tailwind, VD-044) completadas. Seguir con `VD-S2-07` (paginación y filtros) y cerrar el sprint, con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.
+**Siguiente paso recomendado:** Sprint 2 con todas sus historias completadas (`VD-S2-01` a `VD-S2-08`). Cerrar el sprint, con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.

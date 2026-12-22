@@ -1,6 +1,5 @@
 package com.vernudesk.tickets.internal;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -11,11 +10,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vernudesk.tickets.internal.Tickets.TicketDetails;
-import com.vernudesk.tickets.internal.Tickets.TicketSummary;
+import com.vernudesk.tickets.internal.Tickets.TicketPage;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -61,16 +61,23 @@ class TicketController {
 	}
 
 	@GetMapping
-	@Operation(summary = "List the tickets the account can read",
+	@Operation(summary = "List the tickets the account can read, one page at a time",
 			description = "Requires tickets:read_all (every ticket of the organization) or tickets:read_own "
-					+ "(only those the account requested). Newest first; without descriptions.")
-	@ApiResponse(responseCode = "200", description = "The visible tickets.")
+					+ "(only those the account requested). Newest first; without descriptions. Filters: status "
+					+ "(ALL by default, OPEN = NEW and IN_PROGRESS, or one status), assignee (ANYONE by default, ME or "
+					+ "UNASSIGNED) and q (text in the subject, ignoring case). Pages start at 0 and hold 25 tickets "
+					+ "unless size says otherwise (1 to 100).")
+	@ApiResponse(responseCode = "200", description = "The page, with the totals of the filtered list.")
+	@ApiResponse(responseCode = "400", description = "An unknown filter value or a page out of range.",
+			content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "403", description = "The account's role in this organization cannot read tickets.",
 			content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "404", description = "Not an active member of an active organization with this id.",
 			content = @Content(mediaType = "application/problem+json"))
-	List<TicketSummary> list(@PathVariable UUID organizationId) {
-		return tickets.list(organizationId);
+	TicketPage list(@PathVariable UUID organizationId, @RequestParam(required = false) String status,
+			@RequestParam(required = false) String assignee, @RequestParam(required = false) String q,
+			@RequestParam(required = false) String page, @RequestParam(required = false) String size) {
+		return tickets.list(organizationId, TicketListQuery.parse(status, assignee, q, page, size));
 	}
 
 	@GetMapping("/{ticketId}")

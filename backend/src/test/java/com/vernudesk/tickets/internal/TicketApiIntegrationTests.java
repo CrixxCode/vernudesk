@@ -175,15 +175,16 @@ class TicketApiIntegrationTests {
 
 		mockMvc.perform(get(TICKETS, alpha).session(firstCustomer.session()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$[*].id").value(contains(newer.toString(), older.toString())))
-			.andExpect(jsonPath("$[0].description").doesNotExist())
-			.andExpect(jsonPath("$[0].requesterName").value("Member"));
+			.andExpect(jsonPath("$.items[*].id").value(contains(newer.toString(), older.toString())))
+			.andExpect(jsonPath("$.items[0].description").doesNotExist())
+			.andExpect(jsonPath("$.items[0].requesterName").value("Member"))
+			.andExpect(jsonPath("$.totalItems").value(2));
 		mockMvc.perform(get(TICKETS, alpha).session(secondCustomer.session()))
-			.andExpect(jsonPath("$[*].id").value(contains(second.toString())));
+			.andExpect(jsonPath("$.items[*].id").value(contains(second.toString())));
 		mockMvc.perform(get(TICKETS, alpha).session(agent.session()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$", hasSize(3)))
-			.andExpect(jsonPath("$[*].id")
+			.andExpect(jsonPath("$.items", hasSize(3)))
+			.andExpect(jsonPath("$.items[*].id")
 				.value(containsInAnyOrder(older.toString(), newer.toString(), second.toString())));
 	}
 
@@ -197,8 +198,10 @@ class TicketApiIntegrationTests {
 
 		mockMvc.perform(get(TICKETS, alpha).session(alphaOwner.session()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$", hasSize(0)));
+			.andExpect(jsonPath("$.items", hasSize(0)))
+			.andExpect(jsonPath("$.totalItems").value(0));
 		expectNotFound(mockMvc.perform(get(TICKETS, beta).session(alphaOwner.session())));
+		expectNotFound(mockMvc.perform(get(TICKETS, beta).param("q", "Beta").session(alphaOwner.session())));
 	}
 
 	@Test
@@ -214,10 +217,111 @@ class TicketApiIntegrationTests {
 		var foreign = idOf(createTicket(beta, betaOther.session(), ticketJson("Someone else's in Beta")));
 
 		mockMvc.perform(get(TICKETS, beta).session(session))
-			.andExpect(jsonPath("$[*].id").value(contains(own.toString())))
-			.andExpect(jsonPath("$[0].requesterMembershipId").value(asCustomer.toString()));
+			.andExpect(jsonPath("$.items[*].id").value(contains(own.toString())))
+			.andExpect(jsonPath("$.items[0].requesterMembershipId").value(asCustomer.toString()));
 		expectTicketNotFound(mockMvc.perform(get(TICKET, beta, foreign).session(session)));
 		assertEquals(asOwner, membershipOf(alpha, account));
+	}
+
+	@Test
+	void listsArePagedNewestFirstWithTheTotals() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+		var agent = createMember(alpha, "AGENT");
+		var first = idOf(createTicket(alpha, customer.session(), ticketJson("First")));
+		var second = idOf(createTicket(alpha, customer.session(), ticketJson("Second")));
+		var third = idOf(createTicket(alpha, customer.session(), ticketJson("Third")));
+
+		mockMvc.perform(get(TICKETS, alpha).param("size", "2").session(agent.session()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items[*].id").value(contains(third.toString(), second.toString())))
+			.andExpect(jsonPath("$.page").value(0))
+			.andExpect(jsonPath("$.size").value(2))
+			.andExpect(jsonPath("$.totalItems").value(3))
+			.andExpect(jsonPath("$.totalPages").value(2));
+		mockMvc.perform(get(TICKETS, alpha).param("size", "2").param("page", "1").session(agent.session()))
+			.andExpect(jsonPath("$.items[*].id").value(contains(first.toString())));
+		mockMvc.perform(get(TICKETS, alpha).param("size", "2").param("page", "5").session(agent.session()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items", hasSize(0)))
+			.andExpect(jsonPath("$.totalItems").value(3));
+		mockMvc.perform(get(TICKETS, alpha).session(agent.session()))
+			.andExpect(jsonPath("$.size").value(25));
+	}
+
+	@Test
+	void staffFilterByStatusAndAssignee() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+		var agent = createMember(alpha, "AGENT");
+		var otherAgent = createMember(alpha, "AGENT");
+		var fresh = idOf(createTicket(alpha, customer.session(), ticketJson("Fresh")));
+		var mine = idOf(createTicket(alpha, customer.session(), ticketJson("Mine in progress")));
+		var theirs = idOf(createTicket(alpha, customer.session(), ticketJson("Theirs resolved")));
+		var closed = idOf(createTicket(alpha, customer.session(), ticketJson("Closed one")));
+		setStatusAndAssignee(alpha, mine, "IN_PROGRESS", agent.membershipId());
+		setStatusAndAssignee(alpha, theirs, "RESOLVED", otherAgent.membershipId());
+		setStatusAndAssignee(alpha, closed, "CLOSED", agent.membershipId());
+
+		expectIds(alpha, agent, "status=OPEN", mine, fresh);
+		expectIds(alpha, agent, "status=RESOLVED", theirs);
+		expectIds(alpha, agent, "status=ALL", closed, theirs, mine, fresh);
+		expectIds(alpha, agent, "assignee=ME", closed, mine);
+		expectIds(alpha, agent, "assignee=UNASSIGNED", fresh);
+		expectIds(alpha, agent, "status=OPEN&assignee=ME", mine);
+		expectIds(alpha, otherAgent, "assignee=ME", theirs);
+	}
+
+	@Test
+	void searchMatchesTheSubjectIgnoringCaseAndTakesWildcardsLiterally() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+		var agent = createMember(alpha, "AGENT");
+		var invoice = idOf(createTicket(alpha, customer.session(), ticketJson("Invoice PDF is empty")));
+		var discount = idOf(createTicket(alpha, customer.session(), ticketJson("Discount of 100% not applied")));
+		idOf(createTicket(alpha, customer.session(), ticketJson("Discount of 1000 points")));
+		var underscore = idOf(createTicket(alpha, customer.session(), ticketJson("Field user_name is blank")));
+
+		expectIds(alpha, agent, "q=invoice", invoice);
+		expectIds(alpha, agent, "q=  PDF  ", invoice);
+		expectIds(alpha, agent, "q=100%", discount);
+		expectIds(alpha, agent, "q=user_", underscore);
+		expectIds(alpha, agent, "q=Details");
+	}
+
+	@Test
+	void customersFilterOnlyTheirOwnTickets() throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+		var otherCustomer = createMember(alpha, "CUSTOMER");
+		var agent = createMember(alpha, "AGENT");
+		var own = idOf(createTicket(alpha, customer.session(), ticketJson("Printer offline")));
+		var foreign = idOf(createTicket(alpha, otherCustomer.session(), ticketJson("Printer jammed")));
+		setStatusAndAssignee(alpha, foreign, "NEW", agent.membershipId());
+
+		expectIds(alpha, customer, "q=printer", own);
+		expectIds(alpha, customer, "status=ALL&assignee=ANYONE", own);
+		expectIds(alpha, customer, "assignee=UNASSIGNED", own);
+		expectIds(alpha, otherCustomer, "assignee=UNASSIGNED");
+		expectIds(alpha, otherCustomer, "assignee=ME");
+	}
+
+	@Test
+	void invalidListParametersAreRejectedWithOneMessage() throws Exception {
+		var alpha = createOrganization();
+		var agent = createMember(alpha, "AGENT");
+		var detail = "Invalid list parameters: status is ALL, OPEN, NEW, IN_PROGRESS, RESOLVED or CLOSED; assignee is "
+				+ "ANYONE, ME or UNASSIGNED; q has at most 200 characters; page is 0 or more; size is between 1 and 100.";
+
+		for (var query : new String[] { "status=open", "status=REOPENED", "assignee=me", "assignee=someone", "page=-1",
+				"page=one", "size=0", "size=101", "size=2.5", "q=" + "x".repeat(201) }) {
+			mockMvc.perform(withQuery(get(TICKETS, alpha), query).session(agent.session()))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.detail").value(detail));
+		}
+		mockMvc.perform(withQuery(get(TICKETS, alpha), "q=" + "x".repeat(200) + "&size=100").session(agent.session()))
+			.andExpect(status().isOk());
 	}
 
 	// --- Read ----------------------------------------------------------------------------------
@@ -290,6 +394,31 @@ class TicketApiIntegrationTests {
 	}
 
 	private record Account(UUID id, String email) {
+	}
+
+	private void expectIds(UUID organizationId, Member member, String query, UUID... expected) throws Exception {
+		var ids = java.util.Arrays.stream(expected).map(UUID::toString).toArray(String[]::new);
+		mockMvc.perform(withQuery(get(TICKETS, organizationId), query).session(member.session()))
+			.andExpect(status().isOk())
+			.andExpect(ids.length == 0 ? jsonPath("$.items", hasSize(0)) : jsonPath("$.items[*].id").value(contains(ids)))
+			.andExpect(jsonPath("$.totalItems").value(expected.length));
+	}
+
+	/** Adds {@code name=value&...} as request parameters, unencoded, so the values reach the API as written. */
+	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder withQuery(
+			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String query) {
+		for (var pair : query.split("&")) {
+			var separator = pair.indexOf('=');
+			request.param(pair.substring(0, separator), pair.substring(separator + 1));
+		}
+		return request;
+	}
+
+	/** Test setup only: the API reaches these states through the guided workflow (VD-041). */
+	private void setStatusAndAssignee(UUID organizationId, UUID ticketId, String status, UUID assigneeMembershipId) {
+		inOrganization(organizationId, () -> jdbcTemplate.update(
+				"UPDATE tickets.tickets SET status = ?, assignee_membership_id = ? WHERE organization_id = ? AND id = ?",
+				status, assigneeMembershipId, organizationId, ticketId));
 	}
 
 	private static String ticketJson(String subject) {

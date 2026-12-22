@@ -53,6 +53,13 @@ final class TicketProblems {
 		return of(HttpStatus.BAD_REQUEST, "Send between 1 and 5 files per request.");
 	}
 
+	/** A list parameter out of range or unknown (VD-S2-07): one fixed message for all of them. */
+	static ErrorResponseException invalidListQuery() {
+		return of(HttpStatus.BAD_REQUEST, "Invalid list parameters: status is ALL, OPEN, NEW, IN_PROGRESS, RESOLVED or "
+				+ "CLOSED; assignee is ANYONE, ME or UNASSIGNED; q has at most 200 characters; page is 0 or more; "
+				+ "size is between 1 and 100.");
+	}
+
 	private static ErrorResponseException of(HttpStatus status, String detail) {
 		return new ErrorResponseException(status, ProblemDetail.forStatusAndDetail(status, detail), null);
 	}

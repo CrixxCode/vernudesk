@@ -6,7 +6,7 @@ export type TicketStatus = 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 export type TicketPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 export type CommentVisibility = 'PUBLIC' | 'INTERNAL';
 
-/** A ticket in a list, as `GET …/tickets` returns it. People come as membership and display name. */
+/** A ticket in a list, as `GET …/tickets` returns it in `TicketPage.items`. People come as membership and display name. */
 export interface TicketSummary {
   id: string;
   subject: string;
@@ -49,6 +49,30 @@ export interface TicketAttachment {
   createdAt: string;
 }
 
+export type TicketStatusFilter = 'OPEN' | TicketStatus | 'ALL';
+export type TicketAssigneeFilter = 'ANYONE' | 'ME' | 'UNASSIGNED';
+
+/** Filters and page of `GET …/tickets` (VD-S2-07). Left out, the server uses ALL, ANYONE, page 0 and size 25. */
+export interface TicketListQuery {
+  status?: TicketStatusFilter;
+  /** Staff only: a customer's list is always their own requests. */
+  assignee?: TicketAssigneeFilter;
+  /** Case-insensitive match on the subject, at most 200 characters. */
+  q?: string;
+  /** Counted from 0. */
+  page?: number;
+  size?: number;
+}
+
+/** One page of tickets, newest first, with the totals for the same filters. */
+export interface TicketPage {
+  items: TicketSummary[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 export interface NewTicket {
   subject: string;
   description: string;
@@ -65,8 +89,14 @@ export interface NewTicket {
 export class TicketsService {
   private readonly http = inject(HttpClient);
 
-  list(organizationId: string): Promise<TicketSummary[]> {
-    return firstValueFrom(this.http.get<TicketSummary[]>(this.base(organizationId)));
+  list(organizationId: string, query: TicketListQuery = {}): Promise<TicketPage> {
+    const params: Record<string, string> = {};
+    for (const [name, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') {
+        params[name] = String(value);
+      }
+    }
+    return firstValueFrom(this.http.get<TicketPage>(this.base(organizationId), { params }));
   }
 
   get(organizationId: string, ticketId: string): Promise<TicketDetails> {

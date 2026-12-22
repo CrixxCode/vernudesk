@@ -28,7 +28,7 @@
 | `VD-S2-04` | P0 | BE | Comentarios `PUBLIC` e `INTERNAL` filtrados por rol y acceso al ticket | VD-S2-02 | **Completado** (2026-12-21; VD-042) |
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **Completada** (2026-12-21) |
-| `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02; VD-S2-08 | Pendiente |
+| `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02; VD-S2-08 | Completada (2026-12-22) |
 | `VD-S2-08` | P1 | FE | Adoptar VD-044: instalar Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens; migrar el CSS existente sin cambio visual y usar Aria en las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta | VD-S2-06; VD-044 ✔ | Completada (2026-12-22) |
 
 Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-ux-pro-max`, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`.
@@ -82,7 +82,7 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 
 **API (`tickets.internal`):** `TicketController` y el servicio `Tickets`.
 - `POST /api/organizations/{organizationId}/tickets` (`tickets:create`): el solicitante es siempre la membresía de la sesión; el ticket empieza `NEW` y sin asignar. Cualquier `requesterMembershipId`, `status` u `organizationId` del cuerpo se ignora.
-- `GET /api/organizations/{organizationId}/tickets`: con `tickets:read_all` (personal) lista toda la organización; con `tickets:read_own` (clientes), solo los tickets propios. Ordena del más reciente al más antiguo y no incluye la descripción. Sin paginación hasta VD-S2-07.
+- `GET /api/organizations/{organizationId}/tickets`: con `tickets:read_all` (personal) lista toda la organización; con `tickets:read_own` (clientes), solo los tickets propios. Ordena del más reciente al más antiguo y no incluye la descripción. Paginación y filtros desde VD-S2-07 (§13).
 - `GET /api/organizations/{organizationId}/tickets/{ticketId}`: `tickets:read_all`, o `tickets:read_own` siendo el solicitante (ADR-0006 §4, regla 1). El ticket de otro cliente y el inexistente responden el mismo `404` («The ticket was not found.»), para evitar IDOR.
 - Validación: asunto obligatorio de hasta 200 caracteres y descripción obligatoria de hasta 20 000. Ambos se guardan sin espacios en los extremos. Prioridad `LOW`/`MEDIUM`/`HIGH` (`URGENT` → `400`). Errores como `application/problem+json`.
 
@@ -260,7 +260,28 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Estados extra antes/después | `HEAD` servido en otro puerto y API simulada por DevTools: aceptación de invitación (cuenta nueva, existente, confirmar, carga), enlace emitido, filas pendientes y caducadas, confirmar revocación, selector de organizaciones vacío, cargas y errores, y *hover* de tarjetas, filas, botones y enlaces | PASÓ | 33 estados idénticos en las dos versiones |
 | Teclado y ratón en Chrome | Recorridos con eventos reales de DevTools en los menús del shell y en el selector de prioridad y responsable | PASÓ | Sin errores de consola; la lista es un *popover* abierto con el ancho del activador |
 
-## 13. Registro
+## 13. Evidencias de VD-S2-07
+
+**Decisiones del responsable (22-12-2026):** filtros de estado, responsable y búsqueda; páginas de 25 con el total; el personal empieza en «Open» (NEW + IN_PROGRESS) y el cliente ve siempre todas sus solicitudes. Del prototipo de tres direcciones ([`docs/design/tickets/filters/`](docs/design/tickets/filters/index.html)) eligió la **A**: barra con búsqueda y desplegables.
+
+**API:** `GET /api/organizations/{organizationId}/tickets` admite `status` (`ALL` por defecto, `OPEN`, `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`), `assignee` (`ANYONE` por defecto, `ME`, `UNASSIGNED`), `q` (asunto, sin distinguir mayúsculas, como mucho 200 caracteres; `%`, `_` y `\` se buscan tal cual), `page` (desde 0) y `size` (1–100, 25 por defecto). Responde `{ items, page, size, totalItems, totalPages }`, del más reciente al más antiguo y con el `id` como desempate. Un parámetro fuera de rango da `400` con un único mensaje. La autorización no cambia: el cliente solo recibe sus tickets, filtre como filtre; `ME` es la membresía de la cuenta en esa organización. Consulta con `JpaSpecificationExecutor` (`TicketListQuery`), apoyada en los índices de `V6`; sin migración nueva.
+
+**Bandeja (Angular):**
+- Búsqueda por asunto (espera 250 ms; `/` la enfoca y Escape la borra), desplegables «Status» y «Assignee» (este, solo para el personal) con `vd-select`, que gana un nombre visible dentro del activador y una segunda línea en las opciones, y «Clear filters» cuando algo no está en su valor por defecto.
+- Los filtros y la página viven en la dirección (`?status=…&assignee=…&q=…&page=…`, páginas desde 1): recargar, compartir el enlace y «atrás» muestran la misma lista. Lo que la API rechazaría vuelve al valor por defecto, y una página posterior a la última lleva a la última. Escribir en la búsqueda reemplaza la entrada del historial.
+- Paginación «1–25 of N» con anterior y siguiente, solo si hay más de una página. Mientras llega la siguiente, la tabla actual queda atenuada (`aria-busy`) en lugar de desaparecer; las filas nuevas entran con opacidad y 4 px de desplazamiento (sin movimiento con `prefers-reduced-motion`). Se anuncia el número de resultados a los lectores de pantalla y se resalta el texto buscado.
+- Estados vacíos: «Nothing matches these filters» con «Clear filters»; «No open tickets» con «Show all tickets»; y los de siempre sin tickets.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Integración de la API | `cd backend && ./mvnw test -Dtest=TicketApiIntegrationTests` | PASÓ | 17 pruebas; nuevas: páginas y totales, filtros de estado y responsable, búsqueda con comodines literales, cliente que solo filtra lo suyo, parámetros inválidos y otra organización con filtros (`404`) |
+| Suite backend | `cd backend && ./mvnw test` | PASÓ | 214 pruebas, incluidas Modulith y RLS |
+| Suite frontend | `cd frontend && npm test -- --watch=false` | PASÓ | 21 archivos, 173 pruebas; nuevas: reglas de los filtros, parámetros del servicio y la bandeja (dirección, filtros, búsqueda, páginas, página fuera de rango, carga sin salto, vacíos, atajo y Escape) |
+| Compilación | `cd frontend && npm run build` | PASÓ | Sin avisos; inicial 472 kB |
+| App local | Agente y cliente de demostración en Chrome: claro, oscuro, móvil y tableta; desplegables, búsqueda, sin resultados y página fuera de rango | PASÓ | Sin errores de consola |
+| Auditoría | `web-design-guidelines` | PASÓ | Corregidos: `name` en la búsqueda y Escape que también cerraba los paneles del shell. No se aplica *Title Case* en botones, porque la marca usa mayúscula solo al inicio |
+
+## 14. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -276,7 +297,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | **VD-S2-06 completada:** pantallas Angular de tickets con la disposición Page (bandeja, creación y ticket con conversación, estado, responsable, prioridad, respuestas, notas internas y adjuntos); auditoría `web-design-guidelines` aplicada | `npm test -- --watch=false`: PASÓ (152 pruebas); `npm run build`: PASÓ; recorrido completo en la app local: PASÓ | VD-S2-07 |
 | 2026-12-21 | VD-044 registrada a petición del responsable: Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; `AGENTS.md` §5 actualizado; nueva tarea `VD-S2-08` antes de `VD-S2-07` | Solo documentación | VD-S2-08 |
 | 2026-12-22 | **VD-S2-08 completada:** Tailwind CSS v4 sobre los tokens (sin *preflight*), todo el CSS de componentes migrado a utilidades y clases `vd-*` de la capa `components`; Aria en los menús del shell, la barra del cuadro de respuesta (`ngToolbar`) y `vd-select` (Combobox, Listbox y *overlay* del CDK); shell y páginas con carga diferida. Nota de implementación en VD-044 | `npm test -- --watch=false`: PASÓ (155 pruebas); `npm run build`: PASÓ (469 kB); 55 capturas de referencia idénticas; 33 estados extra idénticos a `HEAD` | VD-S2-07 |
+| 2026-12-22 | **VD-S2-07 completada:** API de tickets paginada y filtrada (estado, responsable, asunto; 25 por página con el total); prototipo de tres direcciones y elección de la A por el responsable; bandeja con búsqueda, desplegables y paginación, filtros en la dirección; auditoría `web-design-guidelines` aplicada | `./mvnw test`: PASÓ (214 pruebas); `npm test -- --watch=false`: PASÓ (173 pruebas); `npm run build`: PASÓ (472 kB); recorrido en la app local: PASÓ | Cerrar el Sprint 2 |
 
-## 14. Siguiente acción única
+## 15. Siguiente acción única
 
-**VD-S2-07:** paginación y filtros sencillos en los listados de tickets (API y bandeja), con las piezas de VD-044 (utilidades de Tailwind y, si hace falta un selector, `vd-select`). Después, cerrar el Sprint 2.
+**Cerrar el Sprint 2:** todas sus historias están completadas. Registrar el cierre con la plantilla de la sección 7 de `docs/VERNUDESK_SPRINTS.md` y crear el `CURRENT_SPRINT.md` del Sprint 3.

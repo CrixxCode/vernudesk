@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 
 import jakarta.persistence.LockModeType;
@@ -13,12 +14,9 @@ import jakarta.persistence.LockModeType;
  * Subject to row-level security: callers obtain access with {@code OrganizationAccess.require},
  * which binds the organization context, and still filter by organization explicitly.
  */
-interface TicketRepository extends JpaRepository<Ticket, UUID> {
+interface TicketRepository extends JpaRepository<Ticket, UUID>, JpaSpecificationExecutor<Ticket> {
 
 	List<Ticket> findByOrganizationIdOrderByCreatedAtDesc(UUID organizationId);
-
-	List<Ticket> findByOrganizationIdAndRequesterMembershipIdOrderByCreatedAtDesc(UUID organizationId,
-			UUID requesterMembershipId);
 
 	Optional<Ticket> findByOrganizationIdAndId(UUID organizationId, UUID id);
 

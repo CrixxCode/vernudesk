@@ -8,6 +8,8 @@ import { Icon } from './icon';
 export interface SelectOption {
   value: string;
   label: string;
+  /** A second, quieter line under the label. */
+  hint?: string;
 }
 
 /**
@@ -20,44 +22,59 @@ export interface SelectOption {
   selector: 'vd-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [OverlayModule, Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option, Icon],
-  host: { class: 'block' },
+  host: { '[class]': "name() ? 'inline-block' : 'block'" },
   template: `
     <div
       class="vd-select flex items-center select-none"
+      [class.vd-select--filter]="name()"
+      [attr.data-changed]="name() && changedFromDefault() ? 'true' : null"
       ngCombobox
       #combobox="ngCombobox"
       [id]="inputId()"
       [disabled]="disabled()"
       [(expanded)]="expanded"
-      [attr.aria-labelledby]="labelledBy() || null"
+      [attr.aria-labelledby]="labelId()"
     >
-      <span class="truncate">{{ selectedLabel() }}</span>
+      @if (name()) {
+        <span class="text-muted" [id]="inputId() + '-name'">{{ name() }}</span>
+        <span class="font-medium">{{ selectedLabel() }}</span>
+      } @else {
+        <span class="truncate">{{ selectedLabel() }}</span>
+      }
     </div>
     <ng-template ngComboboxPopup [combobox]="combobox">
       <ng-template
         cdkConnectedOverlay
         [cdkConnectedOverlayOrigin]="combobox.element"
         cdkConnectedOverlayUsePopover="inline"
-        [cdkConnectedOverlayMatchWidth]="true"
+        [cdkConnectedOverlayMatchWidth]="!name()"
         [cdkConnectedOverlayOffsetY]="4"
         [cdkConnectedOverlayOpen]="expanded()"
       >
         <div
           class="vd-listbox"
+          [style.min-width.px]="name() ? 220 : null"
           ngComboboxWidget
           ngListbox
           #listbox="ngListbox"
           focusMode="activedescendant"
           selectionMode="explicit"
           [id]="inputId() + '-list'"
-          [attr.aria-labelledby]="labelledBy() || null"
+          [attr.aria-labelledby]="labelId()"
           [value]="[value()]"
           (valueChange)="choose($event, combobox.element)"
           [activeDescendant]="listbox.activeDescendant()"
         >
           @for (option of options(); track option.value) {
             <div class="vd-listbox__option" ngOption [value]="option.value" [label]="option.label">
-              <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
+              @if (option.hint) {
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate">{{ option.label }}</span>
+                  <small class="block text-caption font-normal text-muted">{{ option.hint }}</small>
+                </span>
+              } @else {
+                <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
+              }
               @if (option.value === value()) {
                 <vd-icon class="vd-listbox__check" name="check" [size]="16" />
               }
@@ -72,12 +89,21 @@ export class Select {
   /** The id of the trigger, which is what a test or a label points to. */
   readonly inputId = input.required<string>();
   readonly labelledBy = input('');
+  /**
+   * A visible name inside the trigger, as in a filter bar: "Status  Open". It names the select,
+   * the trigger takes the width of its text and the list may be wider than the trigger.
+   */
+  readonly name = input('');
+  /** With a name: the value the filter starts at, so a changed filter stands out. */
+  readonly defaultValue = input<string | null>(null);
   readonly options = input.required<readonly SelectOption[]>();
   readonly value = input('');
   readonly disabled = input(false);
   readonly changed = output<string>();
 
   protected readonly expanded = signal(false);
+  protected readonly labelId = computed(() => this.labelledBy() || (this.name() ? `${this.inputId()}-name` : null));
+  protected readonly changedFromDefault = computed(() => this.defaultValue() !== null && this.value() !== this.defaultValue());
   protected readonly selectedLabel = computed(() => this.options().find((option) => option.value === this.value())?.label ?? '');
 
   protected choose(values: readonly string[], trigger: HTMLElement): void {

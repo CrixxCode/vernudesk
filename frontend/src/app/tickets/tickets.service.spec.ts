@@ -23,6 +23,24 @@ describe('TicketsService', () => {
     await reading;
   });
 
+  it('lists with only the filters it is given', async () => {
+    const all = service.list('org/1');
+    http.expectOne((request) => request.url === base && request.params.keys().length === 0).flush({ items: [] });
+    await all;
+
+    const filtered = service.list('org/1', { status: 'OPEN', assignee: 'ME', q: '100% sure', page: 2, size: 25 });
+    const request = http.expectOne((candidate) => candidate.url === base);
+    expect(request.request.urlWithParams).toBe(`${base}?status=OPEN&assignee=ME&q=100%25%20sure&page=2&size=25`);
+    request.flush({ items: [] });
+    await filtered;
+
+    const blank = service.list('org/1', { status: 'ALL', q: '' });
+    const blankRequest = http.expectOne((candidate) => candidate.url === base);
+    expect(blankRequest.request.params.keys()).toEqual(['status']);
+    blankRequest.flush({ items: [] });
+    await blank;
+  });
+
   it('sends the priority only when given', async () => {
     const customer = service.create('org/1', { subject: 'S', description: 'D' });
     const request = http.expectOne({ method: 'POST', url: base });

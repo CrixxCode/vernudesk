@@ -68,16 +68,19 @@ class Tickets {
 		return detailsOf(ticket, namesOf(organizationId, List.of(ticket)));
 	}
 
-	/** Newest first: the whole organization with {@code tickets:read_all}, otherwise the member's own. */
+	/**
+	 * One page of the tickets the member can read, newest first (VD-S2-07): the whole organization
+	 * with {@code tickets:read_all}, otherwise the member's own. The filters only narrow that set.
+	 */
 	@Transactional(readOnly = true)
-	public List<TicketSummary> list(UUID organizationId) {
+	public TicketPage list(UUID organizationId, TicketListQuery query) {
 		var member = requireRead(organizationId);
-		var visible = member.has(OrganizationPermission.TICKETS_READ_ALL)
-				? tickets.findByOrganizationIdOrderByCreatedAtDesc(organizationId)
-				: tickets.findByOrganizationIdAndRequesterMembershipIdOrderByCreatedAtDesc(organizationId,
-						member.membershipId());
-		var names = namesOf(organizationId, visible);
-		return visible.stream().map(ticket -> summaryOf(ticket, names)).toList();
+		var onlyRequester = member.has(OrganizationPermission.TICKETS_READ_ALL) ? null : member.membershipId();
+		var page = tickets.findAll(query.specification(organizationId, onlyRequester, member.membershipId()),
+				query.pageable());
+		var names = namesOf(organizationId, page.getContent());
+		return new TicketPage(page.getContent().stream().map(ticket -> summaryOf(ticket, names)).toList(),
+				query.page(), query.size(), page.getTotalElements(), page.getTotalPages());
 	}
 
 	@Transactional(readOnly = true)
@@ -202,6 +205,10 @@ class Tickets {
 	record TicketSummary(UUID id, String subject, TicketStatus status, TicketPriority priority,
 			UUID requesterMembershipId, String requesterName, UUID assigneeMembershipId, String assigneeName,
 			Instant createdAt, Instant updatedAt) {
+	}
+
+	/** One page of a ticket list, with the totals of the whole filtered list. */
+	record TicketPage(List<TicketSummary> items, int page, int size, long totalItems, int totalPages) {
 	}
 
 	/** One ticket with its description, and the display names of its requester and assignee. */

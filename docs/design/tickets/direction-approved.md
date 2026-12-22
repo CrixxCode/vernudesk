@@ -32,7 +32,7 @@ El botón principal de la barra superior lleva a `tickets/new`.
 **Bandeja**
 - Usa la tabla del formato Console. Para el personal tiene las columnas ID, asunto, solicitante, estado, prioridad, asignado y actualización. Para el cliente, ID, asunto, estado y actualización.
 - Cada fila se abre entera con un clic. El asunto es el enlace, para el teclado y los lectores de pantalla.
-- El personal tiene filtros Open, Assigned to me, Unassigned y All. Llegan con VD-S2-07; mientras tanto la bandeja muestra el listado completo de la API.
+- Filtros (VD-S2-07, dirección A de [`filters/`](filters/index.html), elegida el 22-12-2026): búsqueda por asunto y desplegables «Status» (Open por defecto para el personal, All para el cliente) y «Assignee» (solo personal: Anyone, Assigned to me, Unassigned). Páginas de 25 con «1–25 of N» y anterior/siguiente. Sustituyen a los filtros segmentados del prototipo de la bandeja.
 - Tiene estados de carga (esqueleto), vacío (con mensaje propio por rol y filtro) y error (con «Try again»).
 
 **Ticket**
