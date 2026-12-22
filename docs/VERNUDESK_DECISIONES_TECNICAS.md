@@ -2,7 +2,7 @@
 
 > **Versión del documento:** 0.3  
 > **Fecha de corte:** 9 de diciembre de 2026  
-> **Estado del proyecto:** Sprint 0 completado (2026-12-01); Sprint 1 en curso. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
+> **Estado del proyecto:** Sprints 0, 1 y 2 completados (el último, el 2026-12-22); Sprint 3 en curso. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
 > **Documento complementario:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md)  
 > **Nombre de trabajo:** **VernuDesk** (provisional; no validado como marca)
 > **Ubicación:** `docs/VERNUDESK_DECISIONES_TECNICAS.md`. Es el **registro oficial de decisiones** del proyecto (equivale a `DECISIONS.md`). Las rutas `docs/...` citadas sin enlace se interpretan desde la raíz del repositorio.  
@@ -802,4 +802,4 @@ Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por d
 
 **Aceptado:** [ADR-0006 — Catálogo RBAC y matriz de permisos v1](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md) (VD-036, `VD-S1-03`).
 
-**Instrucción operativa:** el Hito 0 (Sprint 0) y la fundación de base de datos (VD-S1-01) están completados. Continuar con el Sprint 1 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): VD-S1-02 y VD-S1-05 están completadas; la siguiente historia desbloqueada es VD-S1-06 (organizaciones y rol de la cuenta autenticada). No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md), empezando por VD-S3-01; P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

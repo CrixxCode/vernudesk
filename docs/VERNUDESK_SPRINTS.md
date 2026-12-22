@@ -130,7 +130,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 ### Sprint 1 — Identidad global, organizaciones y autorización
 
-**Estado:** EN CURSO (sprint activo). Seguimiento operativo en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
+**Estado:** COMPLETADO (2026-12-18). Cierre en [`SPRINT_1_CIERRE.md`](./SPRINT_1_CIERRE.md).
 
 **Objetivo:** autenticar usuarios globales y comprobar acceso según su membresía activa y su rol, dentro del mismo backend, con aislamiento reforzado por RLS en PostgreSQL.
 
@@ -201,23 +201,25 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Criterios de aceptación**
 
-- [ ] Cliente A solo ve tickets propios en su organización.
-- [ ] Agente ve tickets de su organización, nunca de otra.
-- [ ] Un cliente no puede ver notas internas, aunque conozca sus identificadores.
-- [ ] Un agente no puede asignar a un usuario de otra organización.
-- [ ] Un archivo no puede descargarse sin autorización sobre el ticket.
-- [ ] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
+- [x] Cliente A solo ve tickets propios en su organización.
+- [x] Agente ve tickets de su organización, nunca de otra.
+- [x] Un cliente no puede ver notas internas, aunque conozca sus identificadores.
+- [x] Un agente no puede asignar a un usuario de otra organización.
+- [x] Un archivo no puede descargarse sin autorización sobre el ticket.
+- [x] Flujo completo creado → atendido → resuelto → cerrado desde la interfaz.
 
 **Demo:** dos organizaciones con clientes y tickets diferentes; recorrido completo con un agente.  
 **Riesgo a vigilar:** filtrado multiempresa en repositorios, IDOR y autorizaciones de adjuntos.  
 **Entregables:** núcleo funcional de tickets y pruebas de permisos.
+
+**Cerrado el 2026-12-22:** objetivo logrado; cierre y evidencias en [`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md).
 
 ### Sprint 3 — Base de conocimientos por organización
 
 **Objetivo:** permitir gestionar artículos y PDFs de forma segura, y dejar la información lista para recuperación vectorial.
 
 **Áreas:** [BD] 01, 05 · [BE] 02–06 · [FE] 07 · [INFRA] pgvector en Compose y Testcontainers (hoy no instalado).  
-**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 añade visibilidad `TEAM_RESTRICTED`, versiones, traducciones y colecciones. El procesamiento asíncrono sigue VD-028 (jobs persistentes, reintentos).
+**Alcance (VD-039, P-11 resuelto el 2026-12-18):** rige VD-015 (`KnowledgeDocument`, `DocumentChunk`, visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL`). La visibilidad `TEAM_RESTRICTED`, las versiones, las traducciones y las colecciones del diseño de datos v1.0 quedan como evolución posterior, cada una con aprobación expresa. El procesamiento asíncrono sigue VD-028 (jobs persistentes, reintentos). La indexación depende de P-2 (proveedor de embeddings) y P-15 (pgvector).
 
 **Historias y tareas**
 
@@ -408,4 +410,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 con todas sus historias completadas (`VD-S2-01` a `VD-S2-08`). Cerrar el sprint, con el alcance de VD-012 (VD-039). No desarrollar RAG ni correo antes de cerrar tickets.
+**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso, empezando por `VD-S3-01`; decidir P-2 y P-15 antes de la indexación (`VD-S3-05`). No desarrollar RAG antes de tener la visibilidad documental probada.
