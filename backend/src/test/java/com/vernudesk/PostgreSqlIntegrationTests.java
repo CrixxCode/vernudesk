@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"), versions);
 		}
 	}
 
@@ -89,7 +89,7 @@ class PostgreSqlIntegrationTests {
 				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
 				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments",
 				"tickets.ticket_attachments", "knowledge.knowledge_documents",
-				"knowledge.knowledge_chunks")), tables.toString());
+				"knowledge.knowledge_chunks", "knowledge.indexing_jobs")), tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
 			assertFalse(jdbcTemplate.queryForObject("SELECT has_table_privilege(?, 'TRUNCATE')", Boolean.class, table),
@@ -99,7 +99,9 @@ class PostgreSqlIntegrationTests {
 
 	/**
 	 * Every tenant table enforces RLS. The RBAC catalog (V5) is global and read-only for the
-	 * application role (see RbacCatalogIntegrationTests), so it is the only exception.
+	 * application role (see RbacCatalogIntegrationTests). The indexing queue (V9, ADR-0010) holds
+	 * identifiers only and is how the background indexer finds its organization; its columns are
+	 * checked in KnowledgeSchemaIntegrationTests. Those are the only exceptions.
 	 */
 	@Test
 	void everyTenantTableEnforcesRowLevelSecurity() {
@@ -108,6 +110,7 @@ class PostgreSqlIntegrationTests {
 				WHERE n.nspname IN ('organizations', 'tickets', 'knowledge') AND c.relkind = 'r'
 				  AND NOT (n.nspname = 'organizations'
 				           AND c.relname IN ('roles', 'permissions', 'role_permissions', 'platform_user_roles'))
+				  AND NOT (n.nspname = 'knowledge' AND c.relname = 'indexing_jobs')
 				  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)""", String.class);
 
 		assertEquals(List.of(), unprotected);

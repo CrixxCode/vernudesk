@@ -28,7 +28,7 @@
 | `VD-S3-01` | P0 | BD, BE | `KnowledgeDocument` y `DocumentChunk` con organización, fuente, estado de indexación y visibilidad | Sprint 2 ✔ (los vectores pasan a VD-S3-05) | Completado |
 | `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Completado |
 | `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Completado |
-| `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02 | Pendiente |
+| `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02; ADR-0010 ✔ | Completado |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2; P-15 | Pendiente |
 | `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; borrar los fragmentos al eliminar o despublicar | VD-S3-05 | Pendiente |
 | `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | Pendiente |
@@ -40,7 +40,7 @@
 | P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
 | P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Abierto**; va con P-2 |
 | Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | **Resuelto** (VD-045): declarada en `package-info.java` y en P-14 |
-| [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) — cola de indexación, contexto RLS de los trabajos en segundo plano, PDFBox y límites | VD-S3-04 a VD-S3-06 | **Propuesto** el 2026-12-22; seis preguntas pendientes del responsable |
+| [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) — cola de indexación, contexto RLS de los trabajos en segundo plano, PDFBox y límites | VD-S3-04 a VD-S3-06 | **Resuelto**: aceptado el 2026-12-22 (VD-046) e implementado en VD-S3-04 |
 | P-16 — auditoría | Acciones sobre documentos | Abierto; sin módulo `audit` |
 
 ## 4. Criterios de aceptación del sprint
@@ -48,7 +48,7 @@
 - [x] Un cliente solo consulta artículos y PDF compartidos de su organización. *API de lectura (VD-S3-03); la recuperación del asistente se comprobará en el Sprint 4.*
 - [ ] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
 - [ ] Un documento actualizado o retirado no conserva fragmentos consultables obsoletos.
-- [ ] Un PDF inválido o demasiado grande produce un error controlado sin comprometer el proceso.
+- [x] Un PDF inválido o demasiado grande produce un error controlado sin comprometer el proceso. *VD-S3-02 (subida: firma y 20 MB) y VD-S3-04 (análisis: mal formado, cifrado, sin texto, páginas, texto y tiempo).*
 - [ ] Cada resultado vectorial conserva la referencia al documento y al fragmento de origen.
 
 **Demo:** cargar artículos y PDF en dos organizaciones, indexar y mostrar la recuperación filtrada.
@@ -145,7 +145,41 @@
 | Otra organización | Mismas pruebas | PASÓ | Cliente y propietario de otra organización → `404` por la ruta ajena y `404` de documento por la propia; sus listados no contienen documentos ajenos; sin sesión → `401` |
 | Gestión | `KnowledgeApiIntegrationTests` | PASÓ | Agente y cliente siguen con `403` en las cinco operaciones de cambio; un borrador no les aparece en el listado y su lectura y descarga → `404` |
 
-## 9. Registro
+## 9. Evidencias de VD-S3-04
+
+**Decisión aplicada:** [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) (VD-046), aceptado el 2026-12-22 con todas las opciones recomendadas.
+
+**Migración `V9__knowledge_indexing_jobs.sql`:**
+- `knowledge_documents.indexing_generation`, que sube con cada cambio de título, texto o archivo.
+- `knowledge.indexing_jobs`: una fila por documento, con clave foránea compuesta al documento y borrado en cascada. Es la única tabla empresarial **sin RLS** y solo guarda identificadores y planificación; el motivo de un fallo va en el documento, bajo RLS.
+
+**Implementación (`knowledge.internal`):**
+- `IndexingQueue`: encolar en la misma transacción que el cambio (*outbox*) y reiniciar el trabajo si ya existía; reclamar con `FOR UPDATE SKIP LOCKED` y una reserva de 10 minutos; reintentar más tarde; completar. Todo filtrado por generación.
+- `DocumentIndexer`, en tres pasos:
+  1. transacción corta con el contexto de la organización: el documento pasa a `PROCESSING`;
+  2. fuera de transacción: lectura del archivo y extracción;
+  3. transacción corta: reemplaza los fragmentos y marca `INDEXED`, solo si sigue con la misma generación.
+- **Fallos:** los del contenido (`IndexingFailure`) son permanentes. Los demás se reintentan tras 1, 5 y 30 minutos, y tras el cuarto intento el documento pasa a `FAILED`.
+- `PdfTextExtractor`: PDFBox 3.0.8 con caché en archivo temporal, página a página. Límites de 300 páginas, 1.000.000 de caracteres y 60 segundos. Rechaza los PDF cifrados (también sin contraseña de usuario) y los que no tienen texto; los mal formados fallan con un motivo fijo.
+- `TextChunker`: normaliza el texto no confiable y lo divide en fragmentos de unos 1.200 caracteres con 200 de solapamiento, cortados en párrafo o espacio y sin cruzar de página.
+- `IndexingScheduler`: `@Scheduled` cada 5 segundos, activable con `KNOWLEDGE_INDEXING_ENABLED`.
+- **Encolado y reindexación:** crear, subir, cambiar el título o el texto y reemplazar el archivo encolan la generación nueva. `POST …/documents/{documentId}/indexing` (`knowledge:manage`, `202`) pide la reindexación.
+- **`organizations.BackgroundOrganizationContext`:** fija el contexto solo para una organización existente y activa, y exige transacción. Una prueba ArchUnit impide que lo use un controlador.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 301 pruebas, 0 fallos (32 nuevas); incluye `ApplicationModulesTests` (también la regla ArchUnit) y `DemoSeedIntegrationTests` |
+| Indexador | `DocumentIndexerIntegrationTests` (11) | PASÓ | Artículo y PDF (fragmentos por página); reindexación que reemplaza los fragmentos; cada trabajo escribe solo en su organización; PDF cifrado → `FAILED` sin reintento; archivo ilegible → reintentos a 1, 5 y 30 min y `FAILED` tras el cuarto; un cambio durante la extracción descarta el resultado antiguo aunque ya haya empezado otro proceso; reserva vencida que se reclama; intentos agotados; `SKIP LOCKED` sin esperas; organización suspendida → trabajo descartado |
+| Extracción (unitarias) | `PdfTextExtractorTests` (5) con PDF reales generados por PDFBox | PASÓ | Texto por página; mal formado y vacío; cifrado con y sin contraseña de usuario; sin texto; más de 300 páginas, exceso de texto y tiempo agotado |
+| Fragmentación (unitarias) | `TextChunkerTests` (6) | PASÓ | Normalización de caracteres de control y espacios; corte entre palabras con unos 200 caracteres de solapamiento; preferencia por el salto de párrafo; sin cruzar de página; texto sin espacios |
+| Generación (unitaria) | `KnowledgeDocumentTests` | PASÓ | Cada cambio de contenido es una generación nueva; visibilidad y publicación no |
+| Esquema `V9` | `KnowledgeSchemaIntegrationTests` (+2), `PostgreSqlIntegrationTests` | PASÓ | Columnas exactas de la cola (sin contenido) y sin RLS; FK de otra organización rechazada; un trabajo por documento; cascada; versión 9; la cola es la única excepción de RLS en `knowledge` |
+| API | `KnowledgeApiIntegrationTests` (+2) | PASÓ | Crear, subir, cambiar el texto y reemplazar el archivo encolan su generación; la visibilidad y la publicación no; reindexación `202` con `PENDING`, `403` para agente y cliente y `404` desde otra organización |
+| Contexto en segundo plano | `BackgroundOrganizationContextIntegrationTests` (3) | PASÓ | Organización activa enlazada solo durante la transacción; inexistente o suspendida → `OrganizationNotFoundException`; sin transacción → `IllegalStateException` |
+| Planificador | `IndexingSchedulerIntegrationTests` | PASÓ | Con el planificador activo (cada 0,2 s), un documento encolado llega a `INDEXED` sin intervención; el contexto se cierra al terminar |
+| Aplicación real | Backend reiniciado con el perfil `local` (Flyway aplicó V8 y V9 a la base local); con curl, como `admin@demo.vernudesk.test`, se subió un PDF de dos páginas y un artículo | PASÓ | Ambos `INDEXED` en menos de 8 s; en la base: dos fragmentos de PDF con sus páginas 1 y 2 y uno del artículo; cola vacía. El rol dueño no puede leer los fragmentos sin contexto (RLS forzado) |
+
+## 10. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -154,7 +188,8 @@
 | 2026-12-22 | VD-S3-02: API de gestión de la biblioteca (artículos, PDF, cambios, reemplazo, descarga y borrado) con `knowledge:manage`; `ObjectStorage.delete` y `FileNames` en `storage`; VD-045 y actualización de ADR-0009 | `.\mvnw.cmd test`: 262 pruebas, 0 fallos | VD-S3-03 |
 | 2026-12-22 | VD-S3-03: listado, lectura y descarga por permiso, visibilidad y publicación; datos de gestión solo para `knowledge:manage` | `.\mvnw.cmd test`: 269 pruebas, 0 fallos | VD-S3-04 |
 | 2026-12-22 | Propuesta de [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) para VD-S3-04 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0010 |
+| 2026-12-22 | ADR-0010 aceptado (VD-046). VD-S3-04: cola `indexing_jobs` (`V9`), indexador en tres pasos, extracción con PDFBox y límites, fragmentación, reintentos, `BackgroundOrganizationContext` y reindexación a petición | `.\mvnw.cmd test`: 301 pruebas, 0 fallos; PDF y artículo indexados en la aplicación real | Decidir P-2 y P-15 (VD-S3-05) o seguir con VD-S3-07 |
 
-## 10. Siguiente acción única
+## 11. Siguiente acción única
 
-**VD-S3-04:** obtener las respuestas del responsable a las seis preguntas de [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) (mecanismo de trabajos, contexto RLS, PDFBox, límites, reintentos y reparto con VD-S3-05). Con ellas, aceptar el ADR, registrar la decisión `VD-046` e implementar la cola y la extracción.
+**Decidir P-2 y P-15**: proveedor y modelo de embeddings (dimensión, coste, datos) y versión de pgvector con su imagen de PostgreSQL. Desbloquean VD-S3-05; el agente debe proponerlas con un ADR. Mientras tanto se puede avanzar con VD-S3-07 (biblioteca en Angular con el estado de indexación). VD-S3-06 necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer, que es lo que hacen VD-S3-01 a VD-S3-04.

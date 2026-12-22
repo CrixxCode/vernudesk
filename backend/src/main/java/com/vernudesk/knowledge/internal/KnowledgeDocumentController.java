@@ -181,6 +181,20 @@ class KnowledgeDocumentController {
 			.body(new InputStreamResource(file.content()));
 	}
 
+	@PostMapping("/documents/{documentId}/indexing")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	@Operation(summary = "Index a document again",
+			description = "Requires knowledge:manage. The document goes back to PENDING and is indexed again in the "
+					+ "background, for example after a failure; a run in progress discards its result.")
+	@ApiResponse(responseCode = "202", description = "The document, waiting to be indexed.")
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks knowledge:manage.",
+			content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "404", description = "No such document in this organization, or not a member.",
+			content = @Content(mediaType = "application/problem+json"))
+	DocumentDetails reindex(@PathVariable UUID organizationId, @PathVariable UUID documentId) {
+		return documents.reindex(organizationId, documentId);
+	}
+
 	@DeleteMapping("/documents/{documentId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Delete a document",

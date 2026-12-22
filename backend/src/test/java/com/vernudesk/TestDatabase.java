@@ -47,6 +47,8 @@ public final class TestDatabase {
 		registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
 		// Attachments go to a throwaway directory, never to the developer's ./data/storage (ADR-0009).
 		registry.add("vernudesk.storage.root", () -> STORAGE_ROOT.toString());
+		// The tests run the indexer themselves, so that no background run touches their data (ADR-0010).
+		registry.add("vernudesk.knowledge.indexing.scheduler-enabled", () -> "false");
 	}
 
 	/** Opens a connection as the owner role, used by tests to create throwaway tables. */

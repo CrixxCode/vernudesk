@@ -122,6 +122,8 @@ Invitaciones (VD-S1-08, VD-037): mientras no haya correo saliente, `POST /api/or
 
 Adjuntos de tickets (VD-S2-05, ADR-0009): los archivos se guardan en disco, fuera de PostgreSQL, bajo `VERNUDESK_STORAGE_ROOT` (opcional; por defecto `./data/storage`, relativo al directorio desde el que arranca el backend, normalmente `backend/data/storage`, excluido de Git). Hasta 5 archivos de 10 MB por petición; tipos PDF, PNG, JPEG, WebP y texto UTF-8. Los PDF de la base de conocimientos (VD-S3-02, VD-045) van al mismo directorio, uno por petición y hasta 20 MB. En un despliegue, ese directorio necesita disco persistente con copia de seguridad (P-9).
 
+Indexación de la base de conocimientos (VD-S3-04, ADR-0010): el backend procesa en segundo plano los documentos pendientes cada 5 segundos (extrae el texto de los PDF con Apache PDFBox y los divide en fragmentos). La variable opcional `KNOWLEDGE_INDEXING_ENABLED=false` lo desactiva; los documentos quedan en «pendiente» hasta que se vuelva a activar.
+
 ### Frontend
 
 Desde `frontend/`:

@@ -133,6 +133,14 @@ Datos externos comprobados el 2026-12-22:
 
 «Sí a todo lo recomendado»: tabla de trabajos propia (1.A); tercera excepción de contexto RLS con la cola sin RLS y `BackgroundOrganizationContext` (2.A); Apache PDFBox 3.0.8 (3.A); 300 páginas, 1.000.000 de caracteres y 60 segundos, sin OCR y rechazando los PDF cifrados; 3 reintentos con esperas de 1, 5 y 30 minutos solo para fallos transitorios; la fragmentación entra en `VD-S3-04` y los embeddings quedan para `VD-S3-05`.
 
+## Notas de implementación (22-12-2026, `VD-S3-04`)
+
+No cambian la decisión; explican cómo se aplicó.
+- «3 reintentos con esperas de 1, 5 y 30 minutos» se aplica como un primer intento y hasta tres reintentos: el documento pasa a `FAILED` («Indexing failed after 4 attempts.») si falla el cuarto (`DocumentIndexer.MAX_ATTEMPTS`).
+- La reindexación a petición es `POST /api/organizations/{id}/knowledge/documents/{documentId}/indexing` (`knowledge:manage`, `202`): nueva generación y trabajo nuevo.
+- Una organización inactiva no se procesa: su trabajo se borra y el documento queda `PENDING`; se puede volver a pedir su indexación.
+- Las pruebas desactivan el planificador y llaman a `DocumentIndexer.runOnce()`; `IndexingSchedulerIntegrationTests` lo activa en un contexto propio que se cierra al terminar.
+
 ## Preguntas que se plantearon
 
 1. **Mecanismo de trabajos:** ¿A (tabla propia, recomendada), B (registro de eventos de Spring Modulith) o C (librería)?

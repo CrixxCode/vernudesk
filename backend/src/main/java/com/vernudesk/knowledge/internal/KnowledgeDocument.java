@@ -22,9 +22,10 @@ import jakarta.persistence.Table;
  *
  * <p>Visibility and publication decide who may read it; they are read from here when chunks are
  * retrieved, so changing them never needs reindexing. A change of title, text or file sends the
- * document back to {@code PENDING}: chunks built from an older content must not be kept (VD-S3-06).
- * An indexing run that started before such a change can no longer finish, because the document
- * is not {@code PROCESSING} any more.
+ * document back to {@code PENDING} and raises its indexing generation: chunks built from an older
+ * content must not be kept (VD-S3-06). The indexer only stores its result while the document is
+ * {@code PROCESSING} with the generation it started from (ADR-0010), so a run that started before
+ * such a change can never finish, even if a newer run has started since.
  */
 @Entity
 @Table(schema = "knowledge", name = "knowledge_documents")
@@ -79,6 +80,9 @@ class KnowledgeDocument {
 
 	@Column(name = "indexed_at")
 	private Instant indexedAt;
+
+	@Column(name = "indexing_generation", nullable = false)
+	private long indexingGeneration;
 
 	@Column(name = "created_by_membership_id", nullable = false, updatable = false)
 	private UUID createdByMembershipId;
@@ -155,20 +159,31 @@ class KnowledgeDocument {
 		this.publicationStatus = PublicationStatus.DRAFT;
 	}
 
-	/** Its chunks are out of date: index it again, from the start. */
+	/** Its chunks are out of date: index it again, from the start, as a new generation. */
 	void requestIndexing() {
+		this.indexingGeneration++;
 		this.indexingStatus = IndexingStatus.PENDING;
 		this.indexingError = null;
 		this.indexedAt = null;
 	}
 
-	/** @throws IllegalDocumentChangeException unless the document waits to be indexed */
+	/**
+	 * Starts an indexing run. A document already {@code PROCESSING} starts again: its previous run
+	 * stopped without a result, for example because the process died (ADR-0010).
+	 *
+	 * @throws IllegalDocumentChangeException if the document is already indexed or failed
+	 */
 	void startIndexing() {
-		if (indexingStatus != IndexingStatus.PENDING) {
+		if (indexingStatus != IndexingStatus.PENDING && indexingStatus != IndexingStatus.PROCESSING) {
 			throw new IllegalDocumentChangeException(
 					"Only a document waiting to be indexed can start, not one %s.".formatted(indexingStatus));
 		}
 		this.indexingStatus = IndexingStatus.PROCESSING;
+	}
+
+	/** Whether a run that started from this generation may still store its result. */
+	boolean isIndexing(long generation) {
+		return indexingStatus == IndexingStatus.PROCESSING && indexingGeneration == generation;
 	}
 
 	/**
@@ -289,6 +304,10 @@ class KnowledgeDocument {
 
 	Instant getIndexedAt() {
 		return indexedAt;
+	}
+
+	long getIndexingGeneration() {
+		return indexingGeneration;
 	}
 
 	UUID getCreatedByMembershipId() {

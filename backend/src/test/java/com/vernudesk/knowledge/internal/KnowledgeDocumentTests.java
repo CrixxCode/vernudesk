@@ -92,7 +92,7 @@ class KnowledgeDocumentTests {
 		assertThrows(IllegalDocumentChangeException.class, () -> document.failIndexing("Too late"));
 		assertThrows(IllegalDocumentChangeException.class, () -> document.chunk(0, "Text", null));
 		document.startIndexing();
-		assertThrows(IllegalDocumentChangeException.class, document::startIndexing, "a run is already going");
+		document.startIndexing(); // a run that stopped without a result starts again
 		document.finishIndexing(Instant.now());
 		assertThrows(IllegalDocumentChangeException.class, document::startIndexing, "nothing changed since");
 	}
@@ -118,6 +118,24 @@ class KnowledgeDocumentTests {
 		pdf.finishIndexing(Instant.now());
 		pdf.retitle("Billing guide 2027");
 		assertEquals(IndexingStatus.PENDING, pdf.getIndexingStatus());
+	}
+
+	@Test
+	void eachChangeOfContentIsANewGenerationThatOldRunsCannotFinish() {
+		var article = article();
+		assertEquals(0, article.getIndexingGeneration());
+		article.startIndexing();
+		assertTrue(article.isIndexing(0));
+
+		article.editArticle("New title", "New text.");
+		article.startIndexing(); // a newer run starts before the old one ends
+
+		assertEquals(1, article.getIndexingGeneration());
+		assertFalse(article.isIndexing(0), "the old run must discard its result");
+		assertTrue(article.isIndexing(1));
+		article.changeVisibility(DocumentVisibility.SHARED_WITH_CUSTOMERS);
+		article.publish();
+		assertEquals(1, article.getIndexingGeneration(), "visibility and publication are not content");
 	}
 
 	@Test

@@ -215,6 +215,40 @@ class KnowledgeSchemaIntegrationTests {
 		assertEquals(0, chunksIn(alpha, document));
 	}
 
+	// --- Indexing queue (V9, ADR-0010) ---------------------------------------------------------
+
+	@Test
+	void theQueueHoldsOnlyIdentifiersAndHasNoRowLevelSecurity() {
+		var columns = jdbcTemplate.queryForList("""
+				SELECT column_name FROM information_schema.columns
+				WHERE table_schema = 'knowledge' AND table_name = 'indexing_jobs' ORDER BY ordinal_position""",
+				String.class);
+		assertEquals(java.util.List.of("id", "organization_id", "document_id", "generation", "attempts", "available_at",
+				"locked_until", "created_at", "updated_at"), columns, "no content and no error messages");
+		assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+				"SELECT relrowsecurity FROM pg_class WHERE oid = 'knowledge.indexing_jobs'::regclass", Boolean.class));
+	}
+
+	@Test
+	void aJobPointsAtADocumentOfItsOwnOrganizationOnceAndGoesWithIt() {
+		var alpha = createOrganization();
+		var beta = createOrganization();
+		var document = insertArticle(alpha, createMembership(alpha, "ADMIN"));
+		var jobSql = "INSERT INTO knowledge.indexing_jobs (organization_id, document_id, generation) VALUES (?, ?, ?)";
+
+		expectViolation(alpha, "fk_indexing_jobs_document", jobSql, beta, document, 0);
+		expectViolation(alpha, "ck_indexing_jobs_generation", jobSql, alpha, document, -1);
+		inOrganization(alpha, () -> jdbcTemplate.update(jobSql, alpha, document, 0));
+		expectViolation(alpha, "uq_indexing_jobs_document", jobSql, alpha, document, 1);
+		expectViolation(alpha, "ck_knowledge_documents_generation",
+				"UPDATE knowledge.knowledge_documents SET indexing_generation = -1 WHERE id = ?", document);
+
+		inOrganization(alpha, () -> jdbcTemplate.update("DELETE FROM knowledge.knowledge_documents WHERE id = ?",
+				document));
+		assertEquals(0, jdbcTemplate.queryForObject(
+				"SELECT count(*) FROM knowledge.indexing_jobs WHERE document_id = ?", Integer.class, document));
+	}
+
 	// --- Row-level security with the application role ------------------------------------------
 
 	@Test

@@ -44,6 +44,8 @@ import com.vernudesk.storage.ObjectStorage;
  * back. A replaced or deleted file is removed from storage only once the transaction commits.</li>
  * <li>Changes lock the document's row, so two requests on the same document apply one after the
  * other.</li>
+ * <li>Whenever a document waits to be indexed, a job for its current generation is queued in the
+ * same transaction (ADR-0010); the background indexer does the rest.</li>
  * </ul>
  */
 @Service
@@ -56,13 +58,15 @@ class KnowledgeDocuments {
 	private final OrganizationMemberships memberships;
 	private final KnowledgeDocumentRepository documents;
 	private final ObjectStorage storage;
+	private final IndexingQueue indexingQueue;
 
 	KnowledgeDocuments(OrganizationAccess access, OrganizationMemberships memberships,
-			KnowledgeDocumentRepository documents, ObjectStorage storage) {
+			KnowledgeDocumentRepository documents, ObjectStorage storage, IndexingQueue indexingQueue) {
 		this.access = access;
 		this.memberships = memberships;
 		this.documents = documents;
 		this.storage = storage;
+		this.indexingQueue = indexingQueue;
 	}
 
 	@Transactional
@@ -70,6 +74,7 @@ class KnowledgeDocuments {
 		var member = access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
 		var document = documents.saveAndFlush(KnowledgeDocument.article(organizationId, member.membershipId(),
 				validTitle(title), validBody(DocumentType.ARTICLE, body), visibilityOrDefault(visibility)));
+		queueIndexing(document);
 		return detailsOf(document);
 	}
 
@@ -84,6 +89,7 @@ class KnowledgeDocuments {
 		storage.put(key, upload.content()); // deleted again if the transaction rolls back
 		var document = documents.saveAndFlush(KnowledgeDocument.pdf(organizationId, member.membershipId(),
 				documentTitle, upload.storedAs(key), visibilityOrDefault(visibility)));
+		queueIndexing(document);
 		return detailsOf(document);
 	}
 
@@ -124,6 +130,7 @@ class KnowledgeDocuments {
 		Objects.requireNonNull(publication, "publication must not be null");
 		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
 		var document = locked(organizationId, documentId);
+		var generation = document.getIndexingGeneration();
 		var newTitle = validTitle(title);
 		if (document.getType() == DocumentType.ARTICLE) {
 			var newBody = validBody(DocumentType.ARTICLE, body);
@@ -150,7 +157,25 @@ class KnowledgeDocuments {
 				document.unpublish();
 			}
 		}
-		return detailsOf(documents.saveAndFlush(document));
+		var saved = documents.saveAndFlush(document);
+		if (saved.getIndexingGeneration() != generation) {
+			queueIndexing(saved);
+		}
+		return detailsOf(saved);
+	}
+
+	/**
+	 * Indexes the document again from the start, for example after a failure: a new generation,
+	 * so that a run in progress discards its result.
+	 */
+	@Transactional
+	public DocumentDetails reindex(UUID organizationId, UUID documentId) {
+		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
+		var document = locked(organizationId, documentId);
+		document.requestIndexing();
+		var saved = documents.saveAndFlush(document);
+		queueIndexing(saved);
+		return detailsOf(saved);
 	}
 
 	/** A new file for a PDF document, which keeps its id, visibility and publication. */
@@ -167,6 +192,7 @@ class KnowledgeDocuments {
 		storage.put(key, upload.content());
 		document.replaceFile(upload.storedAs(key));
 		var saved = documents.saveAndFlush(document);
+		queueIndexing(saved);
 		storage.delete(previousKey); // once the transaction commits
 		return detailsOf(saved);
 	}
@@ -215,6 +241,10 @@ class KnowledgeDocuments {
 		}
 		return member.has(OrganizationPermission.KNOWLEDGE_READ_INTERNAL)
 				|| (member.has(OrganizationPermission.KNOWLEDGE_READ_SHARED) && document.isReadableByCustomers());
+	}
+
+	private void queueIndexing(KnowledgeDocument document) {
+		indexingQueue.schedule(document.getOrganizationId(), document.getId(), document.getIndexingGeneration());
 	}
 
 	private KnowledgeDocument locked(UUID organizationId, UUID documentId) {

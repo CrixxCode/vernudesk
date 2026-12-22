@@ -310,6 +310,50 @@ class KnowledgeApiIntegrationTests {
 		assertEquals(1, storedFiles(alpha));
 	}
 
+	// --- Indexing queue (VD-S3-04) -------------------------------------------------------------
+
+	@Test
+	void contentChangesQueueTheirGenerationInTheSameRequest() throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		var article = idOf(createArticle(alpha, admin, "{\"title\": \"Reset\", \"body\": \"Text.\"}"));
+		var pdf = idOf(perform(multipart(PDFS, alpha).file(pdf("guide.pdf", PDF)), admin));
+		assertEquals(0L, queuedGeneration(article));
+		assertEquals(0L, queuedGeneration(pdf));
+
+		consumeJob(article);
+		update(alpha, article, admin, "Reset", "Text.", "SHARED_WITH_CUSTOMERS", "PUBLISHED").andExpect(status().isOk());
+		assertEquals(null, queuedGeneration(article), "visibility and publication queue nothing");
+
+		update(alpha, article, admin, "Reset", "New text.", "SHARED_WITH_CUSTOMERS", "PUBLISHED");
+		assertEquals(1L, queuedGeneration(article));
+		replaceFile(alpha, pdf, admin, pdf("guide-2.pdf", OTHER_PDF)).andExpect(status().isOk());
+		assertEquals(1L, queuedGeneration(pdf));
+	}
+
+	@Test
+	void anAdministratorAsksToIndexADocumentAgain() throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		var id = idOf(createArticle(alpha, admin, "{\"title\": \"Reset\", \"body\": \"Text.\"}"));
+		consumeJob(id);
+		inOrganization(alpha, () -> jdbcTemplate.update("""
+				UPDATE knowledge.knowledge_documents SET indexing_status = 'FAILED', indexing_error = 'Broken'
+				WHERE id = ?""", id));
+
+		perform(post(DOCUMENT + "/indexing", alpha, id), admin)
+			.andExpect(status().isAccepted())
+			.andExpect(jsonPath("$.indexingStatus").value("PENDING"))
+			.andExpect(jsonPath("$.indexingError").doesNotExist());
+		assertEquals(1L, queuedGeneration(id));
+
+		for (var role : new String[] { "AGENT", "CUSTOMER" }) {
+			perform(post(DOCUMENT + "/indexing", alpha, id), createMember(alpha, role)).andExpect(status().isForbidden());
+		}
+		var beta = createOrganization();
+		expectNotFound(perform(post(DOCUMENT + "/indexing", beta, id), createMember(beta, "OWNER")));
+	}
+
 	// --- Deletion ------------------------------------------------------------------------------
 
 	@Test
@@ -443,6 +487,17 @@ class KnowledgeApiIntegrationTests {
 
 	private static void expectNotFound(ResultActions result) throws Exception {
 		result.andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("The document was not found."));
+	}
+
+	/** The generation queued for the document, or null if none is queued. */
+	private Long queuedGeneration(UUID documentId) {
+		return jdbcTemplate.query("SELECT generation FROM knowledge.indexing_jobs WHERE document_id = ?",
+				(row, number) -> row.getLong(1), documentId).stream().findFirst().orElse(null);
+	}
+
+	/** As the indexer does once it is done with a job. */
+	private void consumeJob(UUID documentId) {
+		jdbcTemplate.update("DELETE FROM knowledge.indexing_jobs WHERE document_id = ?", documentId);
 	}
 
 	/** What an indexing run would leave, to check which changes send the document back. */
