@@ -7,9 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+
+import com.vernudesk.storage.FileNames;
 
 /**
  * An uploaded file that passed validation (ADR-0009, VD-043): allowed type detected from its
@@ -21,8 +22,6 @@ record AttachmentFile(String filename, Type type, byte[] content, byte[] sha256)
 
 	/** 10 MB per file (VD-043). */
 	static final long MAX_SIZE_BYTES = 10L * 1024 * 1024;
-
-	private static final int MAX_FILENAME_LENGTH = 255;
 
 	/** The allowed types, detected by content; the extension must be one of the type's. */
 	enum Type {
@@ -109,32 +108,13 @@ record AttachmentFile(String filename, Type type, byte[] content, byte[] sha256)
 		return !visible.startsWith("<");
 	}
 
-	/**
-	 * The last path segment, without control or invisible formatting characters (for example a
-	 * right-to-left override that disguises the extension), at most 255 characters with the
-	 * extension kept.
-	 */
+	/** See {@link FileNames#sanitize}. */
 	static Optional<String> sanitizeFilename(String original) {
-		if (original == null) {
-			return Optional.empty();
-		}
-		var name = original.substring(Math.max(original.lastIndexOf('/'), original.lastIndexOf('\\')) + 1)
-			.replaceAll("[\\p{Cntrl}\\p{Cf}]", "")
-			.strip();
-		if (name.isEmpty() || name.equals(".") || name.equals("..")) {
-			return Optional.empty();
-		}
-		if (name.length() > MAX_FILENAME_LENGTH) {
-			var extension = extensionOf(name);
-			var suffix = extension.isEmpty() || extension.length() > 10 ? "" : "." + extension;
-			name = name.substring(0, MAX_FILENAME_LENGTH - suffix.length()) + suffix;
-		}
-		return Optional.of(name);
+		return FileNames.sanitize(original);
 	}
 
 	private static String extensionOf(String filename) {
-		var dot = filename.lastIndexOf('.');
-		return dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+		return FileNames.extensionOf(filename);
 	}
 
 	private static boolean startsWith(byte[] content, byte[] prefix) {

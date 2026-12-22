@@ -5,6 +5,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+import jakarta.persistence.LockModeType;
 
 /**
  * Subject to row-level security: it only returns rows of the organization bound to the current
@@ -15,4 +18,12 @@ interface KnowledgeDocumentRepository extends JpaRepository<KnowledgeDocument, U
 	Optional<KnowledgeDocument> findByOrganizationIdAndId(UUID organizationId, UUID id);
 
 	List<KnowledgeDocument> findByOrganizationIdOrderByUpdatedAtDesc(UUID organizationId);
+
+	/**
+	 * Reads the document and locks its row ({@code SELECT ... FOR UPDATE}) until the transaction
+	 * ends: concurrent changes apply one after the other, so replacing or deleting a file always
+	 * acts on the file that the row refers to at that moment.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<KnowledgeDocument> findForUpdateByOrganizationIdAndId(UUID organizationId, UUID id);
 }

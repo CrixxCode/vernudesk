@@ -224,7 +224,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Historias y tareas**
 
 - [x] **VD-S3-01 (P0):** modelar `KnowledgeDocument` y `DocumentChunk`, con organización, fuente, estado de indexación y visibilidad. *Hecho el 2026-12-22 con `V8__knowledge.sql` (esquema `knowledge` con RLS) y las entidades de `knowledge.internal`; los vectores pasan a VD-S3-05, en su propia tabla, a la espera de P-2 y P-15.*
-- [ ] **VD-S3-02 (P0):** CRUD mínimo de artículos y carga de PDF para administradores de la organización.
+- [x] **VD-S3-02 (P0):** CRUD mínimo de artículos y carga de PDF para administradores de la organización. *Hecho el 2026-12-22: API de gestión para `knowledge:manage`, PDF de hasta 20 MB, borrado definitivo y reemplazo del archivo (VD-045).*
 - [ ] **VD-S3-03 (P0):** implementar visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL`.
 - [ ] **VD-S3-04 (P0):** extracción de texto PDF con controles de tipo, tamaño, cantidad de páginas y fallos de procesamiento.
 - [ ] **VD-S3-05 (P0):** fragmentación e indexación de documentos en pgvector con metadatos para filtrar organización y visibilidad.
@@ -410,4 +410,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` completada, sigue `VD-S3-02`; decidir P-2 y P-15 antes de la indexación (`VD-S3-05`). No desarrollar RAG antes de tener la visibilidad documental probada.
+**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` y `VD-S3-02` completadas, sigue `VD-S3-03`; decidir P-2 y P-15 antes de la indexación (`VD-S3-05`). No desarrollar RAG antes de tener la visibilidad documental probada.

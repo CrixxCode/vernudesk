@@ -74,6 +74,8 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-041 | Ciclo de vida de los tickets: flujo guiado con reapertura desde `RESOLVED`, `CLOSED` final; asignar no cambia el estado | CONFIRMADA |
 | VD-042 | Comentarios: un ticket cerrado solo admite notas internas; comentar nunca cambia el estado | CONFIRMADA |
 | VD-043 | Adjuntos en el sistema de archivos tras `ObjectStorage` (módulo `storage`), metadatos en `tickets.ticket_attachments`, 10 MB y 5 archivos, lista cerrada de tipos (ADR-0009; resuelve P-4) | CONFIRMADA |
+| VD-044 | Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; sin librerías de componentes con estilos | CONFIRMADA |
+| VD-045 | Gestión de la base de conocimientos: PDF de hasta 20 MB, borrado definitivo con su archivo y reemplazo del archivo conservando el documento | CONFIRMADA |
 
 ---
 
@@ -702,6 +704,21 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - El menú de cuenta y el de organización usan `Menu`, `MenuItem` y `MenuTrigger`. Las organizaciones siguen siendo enlaces reales.
 - Para no superar el presupuesto inicial de `angular.json` (500 kB), el shell y sus páginas se cargan bajo demanda, como ya se hacía con los tickets.
 
+### VD-045 — Gestión de documentos de la base de conocimientos
+
+**Estado:** CONFIRMADA (el responsable eligió las tres opciones recomendadas el 22-12-2026, al empezar `VD-S3-02`).
+
+**Contexto:** `VD-S3-02` pide crear artículos y subir PDF para quien tiene `knowledge:manage`. Faltaba decidir el tamaño máximo de un PDF (los adjuntos admiten 10 MB, VD-043), qué hacer al borrar un documento (`ObjectStorage` no sabía borrar, porque los adjuntos no se borran) y si el archivo de un PDF se puede reemplazar.
+
+**Decisión:**
+- **Tamaño:** un PDF de la base de conocimientos puede tener hasta 20 MB. El límite global de subida de Spring pasa a 20 MB; los adjuntos de tickets siguen limitados a 10 MB por su propia comprobación. El número de páginas se limitará al extraer el texto (`VD-S3-04`).
+- **Borrado definitivo:** borrar un documento elimina su fila, sus fragmentos (en cascada) y su archivo. `ObjectStorage` gana `delete(key)`, que dentro de una transacción solo borra cuando esta se confirma (ADR-0009, actualización del 22-12-2026). Sin borrado lógico.
+- **Reemplazo:** el archivo de un PDF se puede reemplazar. El documento conserva su id, su título, su visibilidad y su publicación, vuelve a «pendiente de indexar» y el archivo anterior se borra al confirmar.
+
+**Justificación:** 20 MB cubre manuales normales sin disparar la memoria por petición (el archivo se lee entero para comprobar la firma y calcular el SHA-256). El borrado lógico añadiría un estado, filtros en todas las consultas y datos que purgar. Reemplazar conserva los enlaces y la publicación, y la entidad ya lo soportaba.
+
+**Consecuencias:** `knowledge` depende de `storage` (P-14). Un archivo que no se pueda borrar tras confirmar queda huérfano, sin dar acceso a nada, igual que en ADR-0009. La auditoría de estas acciones sigue pendiente de P-16.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -755,7 +772,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-11 | **RESUELTO (VD-039)** el 18-12-2026: rige el MVP vigente; el diseño v1.0 queda como evolución posterior. **Alcance MVP del diseño de datos v1.0:** qué entidades del catálogo (equipos, clientes/empresas externas, tipos/categorías/etiquetas de ticket, `URGENT`, `TEAM_RESTRICTED`, transferencia de propiedad, feature flags, conversaciones persistentes, gobierno de datos…) entran en el MVP y cuáles sustituyen a VD-003, VD-012 y VD-015. | Sprints 1–5 (planificación) |
 | P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. **RESUELTO (VD-036):** esquema `organizations`, módulo `organizations` ([ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). | VD-S1-03 |
 | P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. **RESUELTO (VD-036):** matriz v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md), sembrada por `V5__rbac_catalog.sql`. | VD-S1-07, VD-S1-03 |
-| P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. **`storage` resuelto (VD-043):** no depende de ningún módulo y `tickets` depende de él. | Creación de esos módulos |
+| P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. **`storage` resuelto (VD-043):** no depende de ningún módulo; `tickets` y, desde VD-045, `knowledge` dependen de él. | Creación de esos módulos |
 | P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
 | P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. **RESUELTO** el 18-12-2026: dirección «Canvas» con el cambio pedido, en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md). | VD-S1-10 |
@@ -802,4 +819,4 @@ Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por d
 
 **Aceptado:** [ADR-0006 — Catálogo RBAC y matriz de permisos v1](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md) (VD-036, `VD-S1-03`).
 
-**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md), empezando por VD-S3-01; P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) (VD-S3-01 y VD-S3-02 hechas); P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

@@ -30,4 +30,15 @@ public interface ObjectStorage {
 	 * @throws StorageException if the object does not exist or cannot be read
 	 */
 	InputStream open(String key);
+
+	/**
+	 * Deletes the object, if it exists. Inside a transaction it is deleted only once the
+	 * transaction commits, so a request that rolls back keeps the file its row still refers to. A
+	 * file that cannot be deleted after the commit is left behind: it grants no access, because
+	 * nothing refers to it any more.
+	 *
+	 * @throws IllegalArgumentException if the key was not produced by {@link #newKey}
+	 * @throws StorageException outside a transaction, if the object cannot be deleted
+	 */
+	void delete(String key);
 }

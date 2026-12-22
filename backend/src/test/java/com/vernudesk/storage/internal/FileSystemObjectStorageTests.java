@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@link FileSystemObjectStorage} (ADR-0009): keys, path traversal and rollback cleanup. */
+/** {@link FileSystemObjectStorage} (ADR-0009): keys, path traversal, rollback cleanup and deletion. */
 class FileSystemObjectStorageTests {
 
 	@TempDir
@@ -99,6 +99,38 @@ class FileSystemObjectStorageTests {
 
 		assertFalse(Files.exists(root.resolve(rolledBack)));
 		assertTrue(Files.exists(root.resolve(committed)));
+	}
+
+	@Test
+	void insideATransactionAnObjectIsDeletedOnlyWhenItCommits() throws Exception {
+		var storage = new FileSystemObjectStorage(root);
+		var key = storage.newKey(UUID.randomUUID());
+		storage.put(key, new byte[] { 1 });
+
+		TransactionSynchronizationManager.initSynchronization();
+		storage.delete(key);
+		assertTrue(Files.exists(root.resolve(key)), "nothing is deleted before the outcome is known");
+		completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+		assertTrue(Files.exists(root.resolve(key)), "a rolled-back request keeps the file its row refers to");
+
+		TransactionSynchronizationManager.initSynchronization();
+		storage.delete(key);
+		completeTransaction(TransactionSynchronization.STATUS_COMMITTED);
+		assertFalse(Files.exists(root.resolve(key)));
+	}
+
+	@Test
+	void outsideATransactionAnObjectIsDeletedAtOnceAndAMissingOneIsIgnored() {
+		var storage = new FileSystemObjectStorage(root);
+		var key = storage.newKey(UUID.randomUUID());
+		storage.put(key, new byte[] { 1 });
+
+		storage.delete(key);
+		storage.delete(key);
+
+		assertFalse(Files.exists(root.resolve(key)));
+		assertThrows(IllegalArgumentException.class, () -> storage.delete("../" + UUID.randomUUID()));
+		assertThrows(IllegalArgumentException.class, () -> storage.delete(null));
 	}
 
 	private static void completeTransaction(int status) {

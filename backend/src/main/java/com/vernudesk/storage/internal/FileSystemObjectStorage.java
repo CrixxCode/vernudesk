@@ -86,6 +86,28 @@ class FileSystemObjectStorage implements ObjectStorage {
 		}
 	}
 
+	@Override
+	public void delete(String key) {
+		var target = resolve(key);
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCompletion(int status) {
+					if (status == STATUS_COMMITTED) {
+						deleteQuietly(target);
+					}
+				}
+			});
+			return;
+		}
+		try {
+			Files.deleteIfExists(target);
+		}
+		catch (IOException ex) {
+			throw new StorageException("Could not delete object " + key, ex);
+		}
+	}
+
 	private Path resolve(String key) {
 		if (key == null || !KEY.matcher(key).matches()) {
 			throw new IllegalArgumentException("Invalid object key");

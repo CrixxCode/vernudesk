@@ -15,7 +15,8 @@
 - **Fuera de este sprint (VD-039):** visibilidad `TEAM_RESTRICTED`, versiones, traducciones y colecciones del diseño de datos v1.0. Cada una necesitaría una aprobación expresa.
 - **Permisos (matriz v1, ADR-0006):** `knowledge:manage` (propietario y administrador) crea, edita, publica y borra; `knowledge:read_internal` (personal) y `knowledge:read_shared` (todos, también clientes) para leer. Toda operación empieza con `OrganizationAccess.require(…)`.
 - Tablas en un esquema `knowledge`, con `organization_id`, RLS (`ENABLE` y `FORCE`) y UUID v7 (VD-025 a VD-027).
-- El módulo `knowledge` existe vacío y hoy solo puede depender de `organizations`. Guardar los PDF con `storage.ObjectStorage` (ADR-0009) exige añadir `storage` a sus dependencias y documentarlo.
+- El módulo `knowledge` depende de `organizations` y, desde VD-S3-02, de `storage` (`ObjectStorage`, ADR-0009).
+- **Gestión de documentos (VD-045):** PDF de hasta 20 MB; borrado definitivo con fragmentos y archivo; reemplazo del archivo conservando el documento.
 - **Procesamiento asíncrono (VD-028):** la extracción y la indexación son trabajos persistentes, con reintentos e idempotencia, dentro del monolito; sin *brokers* ni servicios nuevos.
 - PDF y artículos son entrada no confiable: tipo por contenido, tamaño, número de páginas y fallos controlados (AGENTS.md §8).
 - **Interfaz (VD-044):** componentes propios con Angular Aria, CDK y Tailwind sobre los tokens; cada vista nueva con `ui-ux-pro-max`, animaciones de Emil Kowalski y auditoría `web-design-guidelines`, enseñando opciones clicables antes de construir.
@@ -25,7 +26,7 @@
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
 | `VD-S3-01` | P0 | BD, BE | `KnowledgeDocument` y `DocumentChunk` con organización, fuente, estado de indexación y visibilidad | Sprint 2 ✔ (los vectores pasan a VD-S3-05) | Completado |
-| `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Pendiente |
+| `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Completado |
 | `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Pendiente |
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02 | Pendiente |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2; P-15 | Pendiente |
@@ -38,7 +39,7 @@
 |---|---|---|
 | P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
 | P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Abierto**; va con P-2 |
-| Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | Por documentar en `package-info.java` y en el registro al implementarla |
+| Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | **Resuelto** (VD-045): declarada en `package-info.java` y en P-14 |
 | P-16 — auditoría | Acciones sobre documentos | Abierto; sin módulo `audit` |
 
 ## 4. Criterios de aceptación del sprint
@@ -84,13 +85,49 @@
 
 **Riesgo para VD-S3-04 y VD-S3-05:** un proceso de indexación que recorra documentos de todas las organizaciones choca con RLS. Tendrá que trabajar organización por organización con el contexto fijado por `organizations`, o justificar otra vía con un ADR nuevo; `BYPASSRLS` no es una opción.
 
-## 7. Registro
+## 7. Evidencias de VD-S3-02
+
+**Decisiones aplicadas (VD-045, confirmadas el 2026-12-22):** PDF de hasta 20 MB; borrado definitivo con fragmentos y archivo; reemplazo del archivo conservando el documento.
+
+**API (`knowledge.internal`, todo con `knowledge:manage`, es decir, propietario y administrador):**
+- `POST /api/organizations/{organizationId}/knowledge/articles` con `{title, body, visibility?}` → `201`.
+- `POST …/knowledge/pdfs` (multipart: `file`, y `title` y `visibility` opcionales) → `201`. Sin título, se usa el nombre del archivo sin la extensión.
+- `GET …/knowledge/documents`: la biblioteca entera, borradores incluidos, ordenada por última modificación y sin textos. Sin paginar por ahora.
+- `GET …/knowledge/documents/{documentId}` (el artículo incluye su texto).
+- `PUT …/knowledge/documents/{documentId}` con `{title, body, visibility, publicationStatus}`: un PDF no lleva `body`.
+- `PUT …/knowledge/documents/{documentId}/file` (multipart `file`): reemplaza el archivo de un PDF; para un artículo responde `409`.
+- `GET …/knowledge/documents/{documentId}/file`: descarga con las mismas cabeceras que los adjuntos (`attachment`, `nosniff`, `private, no-store`).
+- `DELETE …/knowledge/documents/{documentId}` → `204`.
+
+**Reglas:**
+- Títulos de 1 a 200 caracteres y textos de 1 a 100 000, recortados. Visibilidad `INTERNAL` por defecto.
+- Un PDF necesita nombre `.pdf` y la firma `%PDF-` al principio del contenido; nunca se fía del tipo que manda el navegador. Su nombre se sanea con `storage.FileNames`, que ahora comparten los adjuntos.
+- Solo un título, un texto o un archivo nuevos devuelven el documento a `PENDING`. Visibilidad y publicación no reindexan, y mandar los valores actuales no escribe nada.
+- Cada cambio bloquea la fila del documento (`SELECT … FOR UPDATE`).
+- El archivo nuevo se borra si la transacción se deshace. El anterior, o el de un documento borrado, se borra solo al confirmar (`ObjectStorage.delete`, ADR-0009 actualizado).
+- La respuesta nunca incluye la clave de almacenamiento ni el SHA-256. Otra organización recibe el mismo `404` que un documento inexistente.
+
+**Pendiente:** lectura para agentes y clientes según visibilidad y publicación (VD-S3-03). Validación profunda del PDF (análisis, páginas) en VD-S3-04. Auditoría (P-16).
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 262 pruebas, 0 fallos (19 nuevas); incluye `ApplicationModulesTests` con `knowledge → storage` y los adjuntos de tickets con el límite global a 20 MB |
+| API | `KnowledgeApiIntegrationTests` (13) | PASÓ | Artículo como borrador interno y con visibilidad compartida (administrador y propietario); listado sin textos; validación de título, texto y visibilidad; PDF subido, descargado con sus cabeceras y SHA-256 guardado; título por defecto |
+| Archivos rechazados | Mismas pruebas | PASÓ | HTML con nombre `.pdf`, PDF con nombre `.txt`, vacío, nombre `../`, sin archivo → `400`; > 20 MB → `413`; ninguno deja fila ni archivo |
+| Cambios e indexación | Mismas pruebas | PASÓ | Visibilidad y publicación conservan `INDEXED`; título y texto nuevos → `PENDING`; mismos valores sin escritura (`updated_at` igual); texto para un PDF → `400` |
+| Reemplazo y borrado | Mismas pruebas | PASÓ | El reemplazo conserva id, título, visibilidad y publicación, sirve el nuevo contenido y borra el archivo anterior; uno rechazado conserva el actual; borrar quita fila, fragmentos y archivo, y repetir → `404` |
+| Autorización | Mismas pruebas | PASÓ | `AGENT` y `CUSTOMER` → `403` en las ocho operaciones, sin cambios; el propietario de otra organización → `404` por la ruta ajena y `404` de documento por la propia, sin cambios ni archivos; sin sesión → `401`; sin CSRF → `403` |
+| PDF (unitarias) | `PdfUploadTests` (4) | PASÓ | Firma por contenido, extensión, nombre con RLO, vacío, > 20 MB → `413`; título desde el nombre |
+| Almacenamiento | `FileSystemObjectStorageTests` (7) | PASÓ | `delete` en transacción: nada antes del resultado, conserva el archivo si se deshace y lo borra al confirmar; fuera de transacción borra en el acto e ignora el inexistente; claves inválidas rechazadas |
+
+## 8. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-22 | Sprint 2 cerrado ([SPRINT_2_CIERRE.md](docs/SPRINT_2_CIERRE.md)). Sprint 3 iniciado con el backlog del plan; P-2 y P-15 señalados como bloqueos de la indexación | Solo documentación | VD-S3-01 |
 | 2026-12-22 | VD-S3-01: `V8__knowledge.sql` (esquema `knowledge`, documentos y fragmentos con RLS), entidades y repositorios en `knowledge.internal`; vectores aplazados a VD-S3-05 | `.\mvnw.cmd test`: 243 pruebas, 0 fallos | VD-S3-02 |
+| 2026-12-22 | VD-S3-02: API de gestión de la biblioteca (artículos, PDF, cambios, reemplazo, descarga y borrado) con `knowledge:manage`; `ObjectStorage.delete` y `FileNames` en `storage`; VD-045 y actualización de ADR-0009 | `.\mvnw.cmd test`: 262 pruebas, 0 fallos | VD-S3-03 |
 
-## 8. Siguiente acción única
+## 9. Siguiente acción única
 
-**VD-S3-02:** CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage`. Añadir `storage` a las dependencias de `knowledge` (`package-info.java`) y documentarlo; la validación del PDF por contenido, tamaño y páginas es de VD-S3-04.
+**VD-S3-03:** lectura de la base de conocimientos según visibilidad y publicación: el personal (`knowledge:read_internal`) ve lo publicado interno y compartido; los clientes (`knowledge:read_shared`), solo lo publicado y compartido de su organización. Con pruebas negativas por rol y organización.

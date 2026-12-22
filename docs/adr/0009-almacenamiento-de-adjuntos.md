@@ -67,6 +67,7 @@ Dato externo relevante: la edición comunitaria de MinIO, el emulador de S3 más
 - Primero se escribe el archivo y después se inserta la fila en la transacción. Si la transacción se deshace, un *callback* de `afterCompletion` borra el archivo.
 - Si el proceso se cae entre los dos pasos, puede quedar un archivo huérfano sin fila. Ese riesgo se acepta: no da acceso a nada y una tarea de reconciliación puede limpiarlo más adelante.
 - **No se borran adjuntos en el MVP:** `VD-S2-05` solo pide subir y descargar.
+- **Actualización (22-12-2026, VD-045):** `ObjectStorage` gana `delete(key)` para la base de conocimientos (`VD-S3-02`), como ya preveía la opción A. Dentro de una transacción, el archivo se borra en `afterCompletion` solo si la transacción se confirma; si se deshace, se conserva, porque su fila sigue apuntando a él. Si el borrado falla tras confirmar, queda un huérfano, con el mismo riesgo aceptado arriba. Los adjuntos de tickets siguen sin borrarse.
 
 ## Alternativas consideradas
 
