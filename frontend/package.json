@@ -11,6 +11,8 @@
   "private": true,
   "packageManager": "npm@11.6.2",
   "dependencies": {
+    "@angular/aria": "~22.3.4",
+    "@angular/cdk": "~22.3.4",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
@@ -25,8 +27,11 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "jsdom": "^31.0.0",
+    "postcss": "^8.5.35",
     "prettier": "^3.8.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   }

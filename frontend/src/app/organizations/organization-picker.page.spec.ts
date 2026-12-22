@@ -44,7 +44,7 @@ describe('OrganizationPickerPage', () => {
 
     const fixture = await render();
 
-    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.organization')];
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('ul[aria-label="Your organizations"] a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/o/org-1', '/o/org-2']);
     expect(links[0].querySelector('.vd-org-tile')?.textContent?.trim()).toBe('DS');
     expect(links[1].querySelector('.vd-chip')?.getAttribute('data-role')).toBe('CUSTOMER');

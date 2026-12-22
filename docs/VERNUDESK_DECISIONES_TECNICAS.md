@@ -694,6 +694,14 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - La regla de AGENTS.md §5 sobre `ui-ux-pro-max`, las animaciones de Emil Kowalski y la auditoría `web-design-guidelines` no cambia. Las animaciones siguen usando `transform` y `opacity` y respetan `prefers-reduced-motion`.
 - La interfaz sigue sin ser autoridad sobre permisos (VD-017).
 
+**Nota de implementación (22-12-2026, `VD-S2-08`):** no cambia la decisión; explica cómo se aplicó.
+- Tailwind se carga sin *preflight*, solo con `theme.css` y `utilities.css`. `base.css` es el reset, en la capa `base`. El `@theme inline` de [`theme.css`](../frontend/src/styles/theme.css) borra los valores por defecto (`--*: initial`) y solo declara alias de los tokens de marca, así que una utilidad no puede salirse de la marca. El modo oscuro es la variante `dark` (`data-theme`, o `prefers-color-scheme` cuando no se ha elegido tema).
+- Las piezas que se repiten en varias vistas (botones, campos, tablas, menús, insignias, mensajes del ticket…) son clases `vd-*` de la capa `components`, escritas con `@apply` en [`frontend/src/styles/components/`](../frontend/src/styles/components/). Es el patrón que documenta Tailwind para componentes reutilizables. La maquetación propia de una plantilla va en utilidades dentro de la plantilla. Ningún componente de Angular tiene ya CSS propio (`styles` o `styleUrl`).
+- El cuadro de respuesta no usa `Tabs`, sino una barra `ngToolbar` con dos botones conmutables (`aria-pressed`). Las dos opciones escriben en la misma caja, así que no hay paneles que mostrar, y el patrón de pestañas exige un panel por pestaña. La barra da una sola parada de tabulación y movimiento con flechas.
+- El responsable y la prioridad usan el componente propio `vd-select` ([`shared/select.ts`](../frontend/src/app/shared/select.ts)): `Combobox` y `Listbox` de Aria, con la lista colocada por el *overlay* del CDK (*popover* en línea, mismo ancho que el activador). El rol de una invitación sigue siendo un `<select>` nativo dentro de su campo con etiqueta flotante; no estaba en el alcance.
+- El menú de cuenta y el de organización usan `Menu`, `MenuItem` y `MenuTrigger`. Las organizaciones siguen siendo enlaces reales.
+- Para no superar el presupuesto inicial de `angular.json` (500 kB), el shell y sus páginas se cargan bajo demanda, como ya se hacía con los tickets.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).

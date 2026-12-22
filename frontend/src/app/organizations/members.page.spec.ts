@@ -88,7 +88,7 @@ describe('MembersPage', () => {
 
     const fixture = await render();
 
-    const names = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody .name')].map((cell) =>
+    const names = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody .vd-person strong')].map((cell) =>
       cell.textContent?.trim(),
     );
     expect(names).toEqual(['Olivia Owner', 'Ana Agent', 'Bea Agent', 'Zoe Customer']);

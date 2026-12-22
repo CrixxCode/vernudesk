@@ -9,7 +9,7 @@ import { OrganizationRole, roleLabel } from '../organizations/organizations.serv
 @Component({
   selector: 'vd-role-chip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   template: `<span class="vd-chip" [attr.data-role]="role()">{{ label() }}</span>`,
 })
 export class RoleChip {

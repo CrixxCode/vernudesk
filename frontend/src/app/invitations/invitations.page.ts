@@ -34,7 +34,6 @@ const NOTE_TIMEOUT_MS = 5000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, ReactiveFormsModule, RouterLink, Icon, RoleChip],
   templateUrl: './invitations.page.html',
-  styleUrl: './invitations.page.css',
 })
 export class InvitationsPage {
   protected readonly active = inject(ActiveOrganization);

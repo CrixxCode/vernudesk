@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { Icon } from '../shared/icon';
@@ -22,28 +23,41 @@ export interface CommentDraft {
 @Component({
   selector: 'vd-ticket-composer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Icon, TicketFiles],
-  host: { style: 'display: block', '(window:beforeunload)': 'warnIfDraft($event)' },
+  imports: [ReactiveFormsModule, Toolbar, ToolbarWidget, Icon, TicketFiles],
+  host: { class: 'block', '(window:beforeunload)': 'warnIfDraft($event)' },
   template: `
-    <form class="composer" [class.is-internal]="internal()" (submit)="$event.preventDefault(); submit()" novalidate aria-label="Reply">
+    <form
+      class="composer group/composer mt-5 rounded-[10px] border border-line-control bg-surface transition-[border-color,background-color] duration-fast ease-out focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-focus [&.is-internal]:border-[color-mix(in_srgb,var(--vd-warning)_55%,var(--vd-border))] [&.is-internal]:bg-[color-mix(in_srgb,var(--vd-warning)_5%,var(--vd-surface))] [&.is-internal]:focus-within:outline-warning"
+      [class.is-internal]="internal()"
+      (submit)="$event.preventDefault(); submit()"
+      novalidate
+      aria-label="Reply"
+    >
       @if (staff()) {
-        <div class="composer__tabs" role="group" aria-label="Message type">
-          <button
-            type="button"
-            [attr.aria-pressed]="!internal()"
-            [disabled]="closed()"
-            [title]="closed() ? 'A closed ticket accepts internal notes only' : ''"
-            (click)="setMode('PUBLIC')"
-          >
-            <vd-icon name="message" [size]="15" />{{ requesterName() ? 'Reply to customer' : 'Public reply' }}
-          </button>
-          <button type="button" [attr.aria-pressed]="internal()" (click)="setMode('INTERNAL')">
-            <vd-icon name="lock" [size]="15" />Internal note
-          </button>
+        <!-- A toolbar of two toggle buttons: both write in the same box, so they aren't tabs with panels. -->
+        <div class="composer__tabs flex gap-0.5 px-1.5 pt-1.5" ngToolbar aria-label="Message type">
+          @for (option of modes; track option.value) {
+            <button
+              class="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-transparent px-2.5 text-label font-medium text-muted hover:not-aria-disabled:bg-[var(--vd-hover)] hover:not-aria-disabled:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-pressed:bg-[color-mix(in_srgb,var(--vd-text)_7%,transparent)] aria-pressed:text-fg group-[.is-internal]/composer:aria-pressed:bg-[color-mix(in_srgb,var(--vd-warning)_14%,transparent)] group-[.is-internal]/composer:aria-pressed:text-[color-mix(in_srgb,var(--vd-warning)_80%,var(--vd-text))]"
+              type="button"
+              ngToolbarWidget
+              [disabled]="option.value === 'PUBLIC' && closed()"
+              [attr.aria-pressed]="internal() === (option.value === 'INTERNAL')"
+              [title]="option.value === 'PUBLIC' && closed() ? 'A closed ticket accepts internal notes only' : ''"
+              (click)="setMode(option.value)"
+            >
+              @if (option.value === 'INTERNAL') {
+                <vd-icon name="lock" [size]="15" />Internal note
+              } @else {
+                <vd-icon name="message" [size]="15" />{{ requesterName() ? 'Reply to customer' : 'Public reply' }}
+              }
+            </button>
+          }
         </div>
       }
       <label class="vd-visually-hidden" for="compose-body">{{ internal() ? 'Internal note' : 'Reply' }}</label>
       <textarea
+        class="block max-h-80 min-h-24 w-full resize-y border-0 bg-transparent px-[14px] py-2.5 text-body leading-[1.55] text-fg outline-none placeholder:text-muted"
         id="compose-body"
         [formControl]="body"
         [maxLength]="bodyMax"
@@ -53,16 +67,20 @@ export interface CommentDraft {
         (keydown)="onKeydown($event)"
       ></textarea>
       @if (error(); as message) {
-        <p class="vd-error-text composer__error" id="compose-error">{{ message }}</p>
+        <p class="vd-error-text m-0 px-[14px] pb-2" id="compose-error">{{ message }}</p>
       }
-      <vd-ticket-files #fileField class="composer__files" variant="inline" [(files)]="files" />
-      <div class="composer__foot">
+      <vd-ticket-files #fileField class="px-3 has-[li]:pb-2.5" variant="inline" [(files)]="files" />
+      <div class="flex items-center gap-2 border-t border-line py-2 pr-2 pl-1.5">
         <button class="vd-icon-button" type="button" aria-label="Attach files" title="Attach files" (click)="fileField.pick()">
           <vd-icon name="paperclip" [size]="18" />
         </button>
-        <span class="composer__hint" id="compose-hint">{{ hint() }}</span>
-        <kbd class="vd-hide-mobile" translate="no" title="Ctrl + Enter">Ctrl ↵</kbd>
-        <button class="vd-action composer__send" type="submit" [disabled]="busy()">
+        <span
+          class="min-w-0 flex-1 text-caption text-muted group-[.is-internal]/composer:text-[color-mix(in_srgb,var(--vd-warning)_80%,var(--vd-text))]"
+          id="compose-hint"
+          >{{ hint() }}</span
+        >
+        <kbd class="vd-kbd max-md:hidden" translate="no" title="Ctrl + Enter">Ctrl ↵</kbd>
+        <button class="vd-action h-8" type="submit" [disabled]="busy()">
           @if (busy()) {
             <span class="vd-spinner" aria-hidden="true"></span>
           }
@@ -70,110 +88,6 @@ export interface CommentDraft {
         </button>
       </div>
     </form>
-  `,
-  styles: `
-    .composer {
-      margin-top: 20px;
-      border: 1px solid var(--vd-border-control);
-      border-radius: 10px;
-      background: var(--vd-surface);
-      transition:
-        border-color var(--vd-duration-fast) var(--vd-ease-out),
-        background-color var(--vd-duration-fast) var(--vd-ease-out);
-    }
-    .composer:focus-within {
-      outline: 2px solid var(--vd-focus);
-      outline-offset: 1px;
-    }
-    .composer.is-internal {
-      border-color: color-mix(in srgb, var(--vd-warning) 55%, var(--vd-border));
-      background: color-mix(in srgb, var(--vd-warning) 5%, var(--vd-surface));
-    }
-    .composer.is-internal:focus-within {
-      outline-color: var(--vd-warning);
-    }
-    .composer__tabs {
-      display: flex;
-      gap: 2px;
-      padding: 6px 6px 0;
-    }
-    .composer__tabs button {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 10px;
-      border: 0;
-      border-radius: 6px;
-      background: none;
-      color: var(--vd-text-muted);
-      font-size: var(--vd-font-label);
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .composer__tabs button:hover:not(:disabled) {
-      background: var(--vd-hover);
-      color: var(--vd-text);
-    }
-    .composer__tabs button:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-    .composer__tabs button[aria-pressed='true'] {
-      background: color-mix(in srgb, var(--vd-text) 7%, transparent);
-      color: var(--vd-text);
-    }
-    .composer.is-internal .composer__tabs button[aria-pressed='true'] {
-      background: color-mix(in srgb, var(--vd-warning) 14%, transparent);
-      color: color-mix(in srgb, var(--vd-warning) 80%, var(--vd-text));
-    }
-    textarea {
-      display: block;
-      width: 100%;
-      min-height: 96px;
-      max-height: 320px;
-      padding: 10px 14px;
-      border: 0;
-      outline: 0;
-      background: none;
-      color: var(--vd-text);
-      font: inherit;
-      font-size: var(--vd-font-body);
-      line-height: 1.55;
-      resize: vertical;
-    }
-    textarea::placeholder {
-      color: var(--vd-text-muted);
-    }
-    .composer__error {
-      margin: 0;
-      padding: 0 14px 8px;
-    }
-    .composer__files {
-      padding: 0 12px;
-    }
-    .composer__files:has(li) {
-      padding-bottom: 10px;
-    }
-    .composer__foot {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 8px 8px 6px;
-      border-top: 1px solid var(--vd-border);
-    }
-    .composer__hint {
-      flex: 1;
-      min-width: 0;
-      color: var(--vd-text-muted);
-      font-size: var(--vd-font-caption);
-    }
-    .composer.is-internal .composer__hint {
-      color: color-mix(in srgb, var(--vd-warning) 80%, var(--vd-text));
-    }
-    .composer__send {
-      height: 32px;
-    }
   `,
 })
 export class TicketComposer {
@@ -190,6 +104,7 @@ export class TicketComposer {
   protected readonly files = signal<File[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly bodyMax = BODY_MAX;
+  protected readonly modes: readonly { value: CommentVisibility }[] = [{ value: 'PUBLIC' }, { value: 'INTERNAL' }];
 
   /** A closed ticket only takes internal notes, whatever the last choice was. */
   protected readonly internal = computed(() => this.staff() && (this.closed() || this.mode() === 'INTERNAL'));
@@ -233,6 +148,10 @@ export class TicketComposer {
   }
 
   protected setMode(mode: CommentVisibility): void {
+    // The public reply stays focusable on a closed ticket (aria-disabled), so a click still arrives.
+    if (mode === 'PUBLIC' && this.closed()) {
+      return;
+    }
     this.mode.set(mode);
     this.error.set(null);
   }

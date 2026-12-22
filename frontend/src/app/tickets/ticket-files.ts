@@ -13,12 +13,12 @@ import { FILE_ACCEPT, FILE_RULE, checkFiles, fileSize, isImage } from './ticket-
   selector: 'vd-ticket-files',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
-  host: { style: 'display: block' },
+  host: { class: 'block' },
   template: `
     <input #picker class="vd-visually-hidden" type="file" multiple tabindex="-1" aria-hidden="true" [accept]="accept" (change)="add(picker)" />
     @if (variant() === 'dropzone') {
-      <div class="dropzone" role="group" [attr.aria-labelledby]="labelledBy() || null">
-        <button class="vd-action vd-action--secondary" type="button" (click)="pick()">
+      <div class="flex items-center gap-3 rounded-card border border-dashed border-line-control p-[14px] text-label text-muted max-md:flex-col max-md:items-start" role="group" [attr.aria-labelledby]="labelledBy() || null">
+        <button class="vd-action vd-action--secondary h-8 flex-none" type="button" (click)="pick()">
           <vd-icon name="paperclip" [size]="15" />
           Add files
         </button>
@@ -47,28 +47,6 @@ import { FILE_ACCEPT, FILE_RULE, checkFiles, fileSize, isImage } from './ticket-
           <li>{{ error }}</li>
         }
       </ul>
-    }
-  `,
-  styles: `
-    .dropzone {
-      display: flex;
-      align-items: center;
-      gap: var(--vd-space-3);
-      padding: 14px;
-      border: 1px dashed var(--vd-border-control);
-      border-radius: var(--vd-radius-card);
-      color: var(--vd-text-muted);
-      font-size: var(--vd-font-label);
-    }
-    .dropzone .vd-action {
-      flex: none;
-      height: 32px;
-    }
-    @media (max-width: 760px) {
-      .dropzone {
-        flex-direction: column;
-        align-items: flex-start;
-      }
     }
   `,
 })

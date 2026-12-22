@@ -33,7 +33,6 @@ type Step = 'register' | 'sign-in' | 'confirm' | 'other-account';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, Icon, AccountBar, RoleChip],
   templateUrl: './accept-invitation.page.html',
-  styleUrl: './accept-invitation.page.css',
   host: { class: 'vd-task' },
 })
 export class AcceptInvitationPage implements OnInit {

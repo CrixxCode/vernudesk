@@ -53,24 +53,24 @@ type LoadState = 'loading' | 'ready' | 'failed';
                   <tr>
                     <th scope="col">Subject</th>
                     @if (staff()) {
-                      <th scope="col" class="vd-col-optional">Requester</th>
+                      <th scope="col" class="max-md:hidden">Requester</th>
                     }
                     <th scope="col">Status</th>
                     @if (staff()) {
-                      <th scope="col" class="vd-col-optional">Priority</th>
-                      <th scope="col" class="vd-col-optional">Assignee</th>
+                      <th scope="col" class="max-md:hidden">Priority</th>
+                      <th scope="col" class="max-md:hidden">Assignee</th>
                     }
-                    <th scope="col" class="vd-col-optional">Updated</th>
+                    <th scope="col" class="max-md:hidden">Updated</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (ticket of tickets(); track ticket.id) {
                     <tr class="vd-row-link" (click)="open(ticket, $event)">
-                      <td class="subject">
+                      <td class="min-w-[240px] max-md:min-w-0">
                         <a class="vd-row-link__title" [routerLink]="[ticket.id]">{{ ticket.subject }}</a>
                       </td>
                       @if (staff()) {
-                        <td class="vd-col-optional">
+                        <td class="max-md:hidden">
                           <span class="vd-person">
                             <span class="vd-avatar" [attr.data-tone]="avatarToneOf(ticket.requesterName)" aria-hidden="true">{{ initialsOf(ticket.requesterName) }}</span>
                             <span translate="no">{{ ticket.requesterName }}</span>
@@ -79,8 +79,8 @@ type LoadState = 'loading' | 'ready' | 'failed';
                       }
                       <td><vd-ticket-status [status]="ticket.status" /></td>
                       @if (staff()) {
-                        <td class="vd-col-optional"><vd-ticket-priority [priority]="ticket.priority" /></td>
-                        <td class="vd-col-optional">
+                        <td class="max-md:hidden"><vd-ticket-priority [priority]="ticket.priority" /></td>
+                        <td class="max-md:hidden">
                           @if (ticket.assigneeName; as assignee) {
                             <span class="vd-person">
                               <span class="vd-avatar" [attr.data-tone]="avatarToneOf(assignee)" aria-hidden="true">{{ initialsOf(assignee) }}</span>
@@ -91,7 +91,7 @@ type LoadState = 'loading' | 'ready' | 'failed';
                           }
                         </td>
                       }
-                      <td class="vd-col-optional vd-muted">
+                      <td class="vd-muted max-md:hidden">
                         <time [attr.datetime]="ticket.updatedAt" [title]="ticket.updatedAt | date: 'medium'">{{ relativeTime(ticket.updatedAt) }}</time>
                       </td>
                     </tr>
@@ -120,7 +120,7 @@ type LoadState = 'loading' | 'ready' | 'failed';
             <vd-icon name="alert" [size]="18" />
             <span>{{ unreachable }}</span>
           </div>
-          <div class="retry">
+          <div class="retry mt-3">
             <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
               <vd-icon name="refresh" [size]="16" />
               Try again
@@ -135,8 +135,8 @@ type LoadState = 'loading' | 'ready' | 'failed';
                 @for (width of placeholders; track $index) {
                   <tr>
                     <td><span class="vd-skeleton" [style.width.px]="width"></span></td>
-                    <td><span class="vd-skeleton" style="width: 72px"></span></td>
-                    <td class="vd-col-optional"><span class="vd-skeleton" style="width: 56px"></span></td>
+                    <td><span class="vd-skeleton w-[72px]"></span></td>
+                    <td class="max-md:hidden"><span class="vd-skeleton w-[56px]"></span></td>
                   </tr>
                 }
               </tbody>
@@ -145,19 +145,6 @@ type LoadState = 'loading' | 'ready' | 'failed';
         }
       }
     </div>
-  `,
-  styles: `
-    .subject {
-      min-width: 240px;
-    }
-    .retry {
-      margin-top: var(--vd-space-3);
-    }
-    @media (max-width: 760px) {
-      .subject {
-        min-width: 0;
-      }
-    }
   `,
 })
 export class TicketsPage {

@@ -1,0 +1,54 @@
+@layer components {
+  /*
+   * Scenery of the sign-in frame (shared/auth-layout.ts). Colors taken from
+   * docs/design/login_mockup.png; controls keep the brand tokens. The dark scenery follows the
+   * account menu (data-theme on <html>) or, without a choice, the system.
+   */
+  .vd-auth-scene {
+    --panel-from: #f7f3ff;
+    --panel-to: #e3d9fd;
+    --hill-back: rgb(255 255 255 / 0.32);
+    --hill-top: #e4d9fd;
+    --hill-bottom: #c3a9fb;
+    --hill-rim: rgb(255 255 255 / 0.9);
+    --swoosh-start: #d9c6fd;
+    --swoosh-end: #9a72f5;
+    --swoosh-rim: rgb(255 255 255 / 0.85);
+    --headline: #15131f;
+    --accent-word: #8e68f5;
+    --lead: #6b6880;
+    --task-bg: #fbfafe;
+
+    @variant dark {
+      --panel-from: #131122;
+      --panel-to: #1d1739;
+      --hill-back: rgb(46 34 92 / 0.45);
+      --hill-top: #2b1f5a;
+      --hill-bottom: #452a96;
+      --hill-rim: rgb(140 104 255 / 0.75);
+      --swoosh-start: #4a2aa6;
+      --swoosh-end: #7a4cf0;
+      --swoosh-rim: rgb(186 154 255 / 0.95);
+      --headline: #f5f4fb;
+      --accent-word: #b092f9;
+      --lead: #a9a8c3;
+      --task-bg: #0e0e1c;
+    }
+  }
+
+  /* The product window rises into place; with reduced motion it only fades in. */
+  @keyframes vd-art-in {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes vd-art-in {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

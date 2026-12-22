@@ -9,6 +9,7 @@ import { ActiveOrganization } from '../shell/active-organization';
 import { avatarToneOf, initialsOf, newTicketLabel, ticketsLabel } from '../shell/navigation';
 import { ShellCrumb } from '../shell/shell-crumb';
 import { Icon } from '../shared/icon';
+import { Select, SelectOption } from '../shared/select';
 import { UNREACHABLE_MESSAGE, detailOf, statusOf } from '../shared/problem';
 import { relativeTime } from '../shared/relative-time';
 import { CreatedTicketState } from './new-ticket.page';
@@ -45,9 +46,8 @@ const ASSIGNABLE = new Set(['OWNER', 'ADMIN', 'AGENT']);
 @Component({
   selector: 'vd-ticket-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Icon, TicketStatusBadge, TicketPriorityLabel, TicketComposer],
+  imports: [DatePipe, RouterLink, Icon, Select, TicketStatusBadge, TicketPriorityLabel, TicketComposer],
   templateUrl: './ticket.page.html',
-  styleUrl: './ticket.page.css',
   host: { '(document:keydown.escape)': 'cancelClose()' },
 })
 export class TicketPage {
@@ -75,8 +75,8 @@ export class TicketPage {
   protected readonly freshComment = signal<string | null>(null);
   private readonly composer = viewChild<TicketComposer>('composer');
 
-  protected readonly priorities = PRIORITIES;
   protected readonly priorityLabels = PRIORITY_LABELS;
+  protected readonly priorityOptions: readonly SelectOption[] = PRIORITIES.map((priority) => ({ value: priority, label: PRIORITY_LABELS[priority] }));
   protected readonly initialsOf = initialsOf;
   protected readonly avatarToneOf = avatarToneOf;
   protected readonly relativeTime = relativeTime;
@@ -118,6 +118,10 @@ export class TicketPage {
     }
     return options;
   });
+  protected readonly assigneeSelectOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Unassigned' },
+    ...this.assigneeOptions().map((option) => ({ value: option.id, label: option.me ? `${option.name} (you)` : option.name })),
+  ]);
   protected readonly myMembershipId = computed(
     () => this.staffMembers().find((member) => member.userId === this.auth.account()?.id)?.membershipId ?? null,
   );

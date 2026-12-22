@@ -15,7 +15,6 @@ import { AccountOrganization, OrganizationsService } from './organizations.servi
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Icon, AccountBar, RoleChip],
   templateUrl: './organization-picker.page.html',
-  styleUrl: './organization-picker.page.css',
   host: { class: 'vd-task' },
 })
 export class OrganizationPickerPage implements OnInit {

@@ -45,7 +45,7 @@ export type IconName =
 @Component({
   selector: 'vd-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   template: `
     <svg
       xmlns="http://www.w3.org/2000/svg"

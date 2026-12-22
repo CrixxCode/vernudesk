@@ -10,55 +10,21 @@ import { Icon } from './icon';
   selector: 'vd-account-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
+  host: { class: 'flex items-center gap-3 border-t border-line pt-4 text-label' },
   template: `
-    <span class="vd-avatar who__avatar" [attr.data-tone]="avatarToneOf(auth.account()?.displayName)" aria-hidden="true">
+    <span class="vd-avatar size-8 text-[12px]" [attr.data-tone]="avatarToneOf(auth.account()?.displayName)" aria-hidden="true">
       {{ initialsOf(auth.account()?.displayName) }}
     </span>
-    <span class="who">
+    <span class="grid min-w-0 flex-1">
       <span class="vd-visually-hidden">Signed in as</span>
-      <strong translate="no">{{ auth.account()?.displayName }}</strong>
-      <span class="who__email" translate="no">{{ auth.account()?.email }}</span>
+      <strong class="truncate font-medium text-fg" translate="no">{{ auth.account()?.displayName }}</strong>
+      <span class="wrap-anywhere text-muted" translate="no">{{ auth.account()?.email }}</span>
     </span>
-    <button class="vd-button vd-button--quiet" type="button" [disabled]="signingOut()" (click)="signOut()">
+    <!-- The negative margin keeps the 44px touch target while lining up with the right edge. -->
+    <button class="vd-button vd-button--quiet -me-3 flex-none" type="button" [disabled]="signingOut()" (click)="signOut()">
       <vd-icon name="log-out" [size]="16" />
       Sign out
     </button>
-  `,
-  styles: `
-    :host {
-      display: flex;
-      align-items: center;
-      gap: var(--vd-space-3);
-      padding-top: var(--vd-space-4);
-      border-top: 1px solid var(--vd-border);
-      font-size: var(--vd-font-label);
-    }
-    .who__avatar {
-      width: 32px;
-      height: 32px;
-      font-size: 12px;
-    }
-    .who {
-      display: grid;
-      flex: 1;
-      min-width: 0;
-    }
-    strong {
-      overflow: hidden;
-      color: var(--vd-text);
-      font-weight: 500;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .who__email {
-      overflow-wrap: anywhere;
-      color: var(--vd-text-muted);
-    }
-    /* Keeps the 44px touch target while lining up with the right edge. */
-    .vd-button--quiet {
-      flex: none;
-      margin-inline-end: calc(-1 * var(--vd-space-3));
-    }
   `,
 })
 export class AccountBar {

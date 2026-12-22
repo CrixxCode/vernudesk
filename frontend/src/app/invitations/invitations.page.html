@@ -24,8 +24,8 @@
   <div class="vd-visually-hidden" role="status" aria-live="polite">{{ note() }}{{ copied() ? 'Link copied.' : '' }}</div>
 
   @if (formOpen()) {
-    <form class="panel invite" id="invite-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="panel__head">
+    <form class="vd-panel" id="invite-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="-mt-1.5 -mr-2 -mb-1 flex items-center justify-between gap-3">
         <h2 class="vd-section-title">Invite someone</h2>
         <button class="vd-icon-button" type="button" aria-label="Close" (click)="closeForm()">
           <vd-icon name="x" [size]="18" />
@@ -37,8 +37,8 @@
           <span>{{ message }}</span>
         </div>
       }
-      <div class="invite__row">
-        <div class="invite__field">
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(180px,240px)] items-start gap-3 max-md:grid-cols-[1fr]">
+        <div class="grid gap-1.5">
           <div class="vd-field" [attr.data-invalid]="showEmailError()">
             <span class="vd-field__icon"><vd-icon name="mail" [size]="18" /></span>
             <input
@@ -59,22 +59,24 @@
             <p class="vd-field-error" id="invite-email-error">Enter a valid email address.</p>
           }
         </div>
-        <div class="invite__field">
-          <div class="vd-field invite__select">
-            <select class="vd-field__input" id="invite-role" name="role" formControlName="role" aria-describedby="invite-role-hint">
+        <div class="grid gap-1.5">
+          <div class="vd-field">
+            <!-- Explicit colours: Windows paints native select lists light otherwise, even in dark mode. -->
+            <select class="vd-field__input cursor-pointer appearance-none bg-surface pr-9 pl-[14px] text-fg *:bg-surface *:text-fg" id="invite-role" name="role" formControlName="role" aria-describedby="invite-role-hint">
               @for (role of roleOptions(); track role) {
                 <option [value]="role">{{ roleLabel(role) }}</option>
               }
             </select>
-            <label class="vd-field__label" for="invite-role">Role</label>
-            <span class="invite__chevron" aria-hidden="true"><vd-icon name="chevrons-up-down" [size]="16" /></span>
+            <!-- A select always has a value, so its label stays floated like a filled field. -->
+            <label class="vd-field__label left-[14px]" for="invite-role">Role</label>
+            <span class="pointer-events-none absolute right-3 flex text-muted" aria-hidden="true"><vd-icon name="chevrons-up-down" [size]="16" /></span>
           </div>
           <p class="vd-hint" id="invite-role-hint">{{ roleHint() }}</p>
         </div>
       </div>
-      <div class="panel__foot">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p class="vd-hint">You'll get a link to send yourself: VernuDesk doesn't send email yet.</p>
-        <div class="panel__actions">
+        <div class="ml-auto flex gap-2 max-md:w-full max-md:*:flex-1">
           <button class="vd-action vd-action--ghost" type="button" (click)="closeForm()">Cancel</button>
           <button class="vd-action" type="submit" [disabled]="submitting()">
             @if (submitting()) {
@@ -90,29 +92,29 @@
   }
 
   @if (issued(); as result) {
-    <section class="panel issued" aria-labelledby="issued-title">
-      <div class="issued__head">
-        <span class="issued__icon"><vd-icon name="circle-check" [size]="22" /></span>
+    <section class="vd-panel border-[color-mix(in_srgb,var(--vd-success)_40%,var(--vd-border))] bg-[color-mix(in_srgb,var(--vd-success)_4%,var(--vd-surface))]" aria-labelledby="issued-title">
+      <div class="grid grid-cols-[auto_1fr_auto] items-start gap-3">
+        <span class="mt-px flex text-success"><vd-icon name="circle-check" [size]="22" /></span>
         <div>
           <h2 id="issued-title" class="vd-section-title">Invitation ready for <span translate="no">{{ result.invitation.email }}</span></h2>
-          <p>
+          <p class="mt-1 text-muted">
             Joins as <vd-role-chip [role]="result.invitation.role" />. Send them this link: it works once, expires
             <span [title]="result.invitation.expiresAt | date: 'medium'">{{ relativeTime(result.invitation.expiresAt) }}</span>, and
-            <strong>is shown only now</strong>.
+            <strong class="text-fg">is shown only now</strong>.
           </p>
         </div>
         <button class="vd-icon-button" type="button" aria-label="Dismiss link" (click)="issued.set(null)">
           <vd-icon name="x" [size]="16" />
         </button>
       </div>
-      <div class="issued__link">
+      <div class="flex gap-2 max-md:flex-wrap">
         <label class="vd-visually-hidden" for="issued-url">Invitation link</label>
-        <input id="issued-url" name="invitation-link" type="text" readonly translate="no" autocomplete="off" spellcheck="false" [value]="result.acceptUrl" (focus)="$any($event.target).select()" />
+        <input class="min-h-10 min-w-0 flex-1 rounded-button border border-line bg-surface px-3 font-mono text-label text-fg" id="issued-url" name="invitation-link" type="text" readonly translate="no" autocomplete="off" spellcheck="false" [value]="result.acceptUrl" (focus)="$any($event.target).select()" />
         <button
-          class="vd-action"
+          class="vd-action h-10 min-w-[116px] max-md:w-full"
           id="issued-copy"
           type="button"
-          [class.is-copied]="copied()"
+          [class.bg-success]="copied()"
           (click)="copyLink(result.acceptUrl)"
         >
           <vd-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
@@ -123,14 +125,14 @@
   }
 
   @if (note(); as message) {
-    <p class="vd-success-note page-note">
+    <p class="vd-success-note mb-4">
       <vd-icon name="circle-check" [size]="18" />
       <span>{{ message }}</span>
     </p>
   }
 
   @if (rowError(); as message) {
-    <div class="vd-alert page-note" role="alert">
+    <div class="vd-alert mb-4" role="alert">
       <vd-icon name="alert" [size]="18" />
       <span>{{ message }}</span>
     </div>
@@ -162,7 +164,7 @@
                         <vd-icon name="mail" [size]="15" />
                       </span>
                       <span class="vd-cell-stack">
-                        <span class="email" translate="no">{{ invitation.email }}</span>
+                        <span class="font-medium in-[.is-expired]:text-muted" translate="no">{{ invitation.email }}</span>
                         <small [title]="invitation.createdAt | date: 'medium'">Invited {{ relativeTime(invitation.createdAt) }}</small>
                       </span>
                     </span>
@@ -176,16 +178,16 @@
                     }
                   </td>
                   <td>
-                    <span class="vd-num expires" [title]="invitation.expiresAt | date: 'medium'">
+                    <span class="vd-num expires inline-flex items-center gap-1.5 whitespace-nowrap in-[.is-expired]:text-muted [&_svg]:text-muted" [title]="invitation.expiresAt | date: 'medium'">
                       <vd-icon name="clock" [size]="14" />
                       {{ relativeTime(invitation.expiresAt) }}
                     </span>
                   </td>
                   @if (canManage()) {
-                    <td class="vd-table__actions">
+                    <td class="vd-table__actions [&_.vd-action+.vd-action]:ml-1">
                       @if (canRevoke(invitation)) {
                         @if (confirming() === invitation.id) {
-                          <span class="confirm">Revoke this invitation?</span>
+                          <span class="mr-2 text-muted">Revoke this invitation?</span>
                           <button
                             class="vd-action vd-action--danger"
                             type="button"
@@ -257,7 +259,7 @@
         <vd-icon name="alert" [size]="18" />
         <span>{{ unreachable }}</span>
       </div>
-      <div class="retry">
+      <div class="retry mt-3">
         <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
           <vd-icon name="refresh" [size]="16" />
           Try again
@@ -277,9 +279,9 @@
                     <span class="vd-skeleton" [style.width.px]="width"></span>
                   </span>
                 </td>
-                <td><span class="vd-skeleton" style="width: 64px"></span></td>
-                <td><span class="vd-skeleton" style="width: 72px"></span></td>
-                <td><span class="vd-skeleton" style="width: 80px"></span></td>
+                <td><span class="vd-skeleton w-[64px]"></span></td>
+                <td><span class="vd-skeleton w-[72px]"></span></td>
+                <td><span class="vd-skeleton w-[80px]"></span></td>
               </tr>
             }
           </tbody>

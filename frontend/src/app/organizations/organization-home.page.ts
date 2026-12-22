@@ -37,7 +37,6 @@ const CUSTOMER_UPCOMING: Upcoming[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Icon, RoleChip],
   templateUrl: './organization-home.page.html',
-  styleUrl: './organization-home.page.css',
 })
 export class OrganizationHomePage {
   protected readonly active = inject(ActiveOrganization);

@@ -7,7 +7,7 @@ import { TicketPriority, TicketStatus } from './tickets.service';
 @Component({
   selector: 'vd-ticket-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   template: `<span class="vd-badge vd-status" [attr.data-status]="status()">{{ label() }}</span>`,
 })
 export class TicketStatusBadge {
@@ -19,7 +19,7 @@ export class TicketStatusBadge {
 @Component({
   selector: 'vd-ticket-priority',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   template: `
     <span class="vd-priority" [attr.data-priority]="priority()">
       <svg width="13" height="12" viewBox="0 0 13 12" fill="currentColor" aria-hidden="true" focusable="false">

@@ -1,54 +1,54 @@
 @let organization = active.require();
 @let can = active.capabilities();
 <div class="vd-page">
-  <header class="hero">
-    <span class="vd-org-tile hero__tile" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
+  <header class="hero mb-8 flex items-center gap-4 max-md:items-start">
+    <span class="vd-org-tile size-14 rounded-[14px] text-[18px] max-md:size-11 max-md:rounded-[11px] max-md:text-[15px]" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
     <div>
-      <p class="hero__eyebrow" translate="no">{{ organization.name }}</p>
-      <h1>{{ greeting }}, <span translate="no">{{ firstName() }}</span></h1>
-      <p class="hero__lead">
+      <p class="hero__eyebrow text-label font-medium text-muted" translate="no">{{ organization.name }}</p>
+      <h1 class="text-[30px] leading-[1.2] font-semibold tracking-[-0.02em] max-md:text-[26px]">{{ greeting }}, <span translate="no">{{ firstName() }}</span></h1>
+      <p class="mt-1 text-muted">
         You're <vd-role-chip [role]="organization.role" /> here. Your role decides what you can see and do.
       </p>
     </div>
   </header>
 
   @if (can?.readMembers || can?.readInvitations) {
-    <ul class="cards vd-stagger" aria-label="Sections">
+    <ul class="vd-stagger m-0 mb-8 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4 p-0" aria-label="Sections">
       @if (can?.readMembers) {
         <li style="--i: 0">
-          <a class="card" routerLink="members">
-            <span class="card__head">
-              <span class="card__icon"><vd-icon name="users" [size]="20" /></span>
-              <span class="card__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
+          <a class="vd-nav-card" routerLink="members">
+            <span class="vd-nav-card__head">
+              <span class="vd-nav-card__icon"><vd-icon name="users" [size]="20" /></span>
+              <span class="vd-nav-card__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
             </span>
-            <span class="card__title">Members</span>
-            <span class="card__figure">
+            <span class="vd-nav-card__title">Members</span>
+            <span class="vd-nav-card__figure">
               @if (memberCount() === undefined) {
-                <span class="vd-skeleton card__skeleton" aria-hidden="true"></span>
+                <span class="vd-skeleton w-[110px] self-center" aria-hidden="true"></span>
               } @else if (memberCount() !== null) {
                 <strong class="vd-num">{{ memberCount() }}</strong> {{ memberCount() === 1 ? 'person' : 'people' }} with access
               }
             </span>
-            <span class="card__text">See who works in {{ organization.name }} and their role.</span>
+            <span class="vd-nav-card__text">See who works in {{ organization.name }} and their role.</span>
           </a>
         </li>
       }
       @if (can?.readInvitations) {
         <li style="--i: 1">
-          <a class="card" routerLink="invitations">
-            <span class="card__head">
-              <span class="card__icon"><vd-icon name="mail-plus" [size]="20" /></span>
-              <span class="card__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
+          <a class="vd-nav-card" routerLink="invitations">
+            <span class="vd-nav-card__head">
+              <span class="vd-nav-card__icon"><vd-icon name="mail-plus" [size]="20" /></span>
+              <span class="vd-nav-card__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
             </span>
-            <span class="card__title">Invitations</span>
-            <span class="card__figure">
+            <span class="vd-nav-card__title">Invitations</span>
+            <span class="vd-nav-card__figure">
               @if (pendingCount() === undefined) {
-                <span class="vd-skeleton card__skeleton" aria-hidden="true"></span>
+                <span class="vd-skeleton w-[110px] self-center" aria-hidden="true"></span>
               } @else if (pendingCount() !== null) {
                 <strong class="vd-num">{{ pendingCount() }}</strong> pending
               }
             </span>
-            <span class="card__text">
+            <span class="vd-nav-card__text">
               Invite {{ can?.manageAdmins ? 'admins, agents' : 'agents' }} and customers, and revoke links not yet used.
             </span>
           </a>
@@ -57,12 +57,12 @@
     </ul>
   }
 
-  <section class="upcoming" aria-labelledby="upcoming-title">
+  <section aria-labelledby="upcoming-title">
     <h2 class="vd-section-title" id="upcoming-title">Coming next</h2>
-    <ul class="upcoming__list vd-stagger">
+    <ul class="vd-stagger m-0 list-none rounded-card border border-line p-0">
       @for (item of upcoming(); track item.title) {
-        <li class="upcoming__item" [style.--i]="$index + 2">
-          <span class="upcoming__icon"><vd-icon [name]="item.icon" [size]="18" /></span>
+        <li class="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-[14px] text-label not-first:border-t not-first:border-line" [style.--i]="$index + 2">
+          <span class="inline-grid size-8 place-items-center rounded-[8px] bg-[color-mix(in_srgb,var(--vd-text)_6%,transparent)] text-muted"><vd-icon [name]="item.icon" [size]="18" /></span>
           <span class="vd-cell-stack">
             <strong>{{ item.title }}</strong>
             <small>{{ item.text }}</small>

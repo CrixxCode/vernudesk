@@ -51,11 +51,11 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
                 @for (member of sorted(); track member.userId) {
                   <tr>
                     <td>
-                      <span class="vd-person">
+                      <span class="vd-person gap-[10px]">
                         <span class="vd-avatar vd-avatar--row" [attr.data-tone]="avatarToneOf(member.displayName)" aria-hidden="true">
                           {{ initialsOf(member.displayName) }}
                         </span>
-                        <strong class="name" translate="no">{{ member.displayName }}</strong>
+                        <strong class="font-medium" translate="no">{{ member.displayName }}</strong>
                         @if (member.userId === auth.account()?.id) {
                           <span class="vd-tag">You</span>
                         }
@@ -83,7 +83,7 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
             <vd-icon name="alert" [size]="18" />
             <span>{{ unreachable }}</span>
           </div>
-          <div class="retry">
+          <div class="retry mt-3">
             <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
               <vd-icon name="refresh" [size]="16" />
               Try again
@@ -98,12 +98,12 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
                 @for (width of placeholders; track $index) {
                   <tr>
                     <td>
-                      <span class="vd-person">
+                      <span class="vd-person gap-[10px]">
                         <span class="vd-skeleton vd-skeleton--circle"></span>
                         <span class="vd-skeleton" [style.width.px]="width"></span>
                       </span>
                     </td>
-                    <td><span class="vd-skeleton" style="width: 64px"></span></td>
+                    <td><span class="vd-skeleton w-[64px]"></span></td>
                   </tr>
                 }
               </tbody>
@@ -112,17 +112,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
         }
       }
     </div>
-  `,
-  styles: `
-    .name {
-      font-weight: 500;
-    }
-    .vd-person {
-      gap: 10px;
-    }
-    .retry {
-      margin-top: var(--vd-space-3);
-    }
   `,
 })
 export class MembersPage {

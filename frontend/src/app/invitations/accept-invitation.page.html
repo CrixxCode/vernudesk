@@ -7,26 +7,27 @@
       a new invitation.
     </p>
   </div>
-  <a class="vd-button vd-button--secondary" routerLink="/login">Go to sign in</a>
+  <a class="vd-button vd-button--secondary no-underline" routerLink="/login">Go to sign in</a>
 } @else if (alreadyMemberOf(); as organizationId) {
   <span class="vd-status-icon vd-status-icon--accent"><vd-icon name="circle-check" [size]="22" /></span>
   <div class="vd-task__head">
     <h1 class="vd-page-title">You're already a member</h1>
     <p class="vd-page-lead">Your account already belongs to <span translate="no">{{ preview()?.organizationName }}</span>.</p>
   </div>
-  <a class="vd-button vd-button--primary" [routerLink]="['/o', organizationId]">Open <span translate="no">{{ preview()?.organizationName }}</span></a>
+  <a class="vd-button vd-button--primary no-underline" [routerLink]="['/o', organizationId]">Open <span translate="no">{{ preview()?.organizationName }}</span></a>
 } @else if (preview(); as invitation) {
   <h1 class="vd-page-title">Join <span translate="no">{{ invitation.organizationName }}</span></h1>
-  <div class="invitation">
-    <span class="vd-org-tile invitation__tile" aria-hidden="true">{{ initialsOf(invitation.organizationName) }}</span>
-    <dl class="invitation__facts">
-      <div>
-        <dt>Invited as</dt>
-        <dd><vd-role-chip [role]="invitation.role" /></dd>
+  <div class="invitation flex items-center gap-4 rounded-card border border-line bg-surface p-4">
+    <span class="vd-org-tile size-11 rounded-[11px] text-[15px]" aria-hidden="true">{{ initialsOf(invitation.organizationName) }}</span>
+    <!-- Label above value: long addresses get the full width instead of breaking mid-word. -->
+    <dl class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 text-label">
+      <div class="grid gap-0.5">
+        <dt class="text-caption text-muted">Invited as</dt>
+        <dd class="m-0"><vd-role-chip [role]="invitation.role" /></dd>
       </div>
-      <div>
-        <dt>Email</dt>
-        <dd class="email" translate="no">{{ invitation.email }}</dd>
+      <div class="grid gap-0.5">
+        <dt class="text-caption text-muted">Email</dt>
+        <dd class="email m-0 font-medium wrap-anywhere text-fg" translate="no">{{ invitation.email }}</dd>
       </div>
     </dl>
   </div>
@@ -189,5 +190,5 @@
     <span>{{ message }}</span>
   </div>
 } @else {
-  <p class="loading" role="status"><span class="vd-spinner" aria-hidden="true"></span> Checking your invitation…</p>
+  <p class="flex items-center gap-2 text-muted" role="status"><span class="vd-spinner" aria-hidden="true"></span> Checking your invitation…</p>
 }

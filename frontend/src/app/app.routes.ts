@@ -3,12 +3,8 @@ import { Routes } from '@angular/router';
 import { requireSignedIn, requireSignedOut } from './auth/auth.guards';
 import { LoginPage } from './auth/login.page';
 import { AcceptInvitationPage } from './invitations/accept-invitation.page';
-import { InvitationsPage } from './invitations/invitations.page';
-import { MembersPage } from './organizations/members.page';
-import { OrganizationHomePage } from './organizations/organization-home.page';
 import { OrganizationPickerPage } from './organizations/organization-picker.page';
 import { AuthLayout } from './shared/auth-layout';
-import { OrganizationShell } from './shell/organization-shell';
 
 /**
  * One application for every role (VD-014). Guards only choose the screen; the backend authorizes
@@ -18,12 +14,16 @@ import { OrganizationShell } from './shell/organization-shell';
 export const routes: Routes = [
   {
     path: 'o/:organizationId',
-    component: OrganizationShell,
+    // Loaded on first use: signing in doesn't download the shell, its menus or its pages.
+    loadComponent: () => import('./shell/organization-shell').then((shell) => shell.OrganizationShell),
     canActivate: [requireSignedIn],
     children: [
-      { path: '', component: OrganizationHomePage, title: 'Home · VernuDesk' },
+      {
+        path: '',
+        loadComponent: () => import('./organizations/organization-home.page').then((page) => page.OrganizationHomePage),
+        title: 'Home · VernuDesk',
+      },
       // The pages set a title by role ("Inbox" or "My requests") and the ticket's subject.
-      // Loaded on first use, so signing in doesn't download the ticket screens.
       {
         path: 'tickets',
         loadComponent: () => import('./tickets/tickets.page').then((page) => page.TicketsPage),
@@ -39,8 +39,16 @@ export const routes: Routes = [
         loadComponent: () => import('./tickets/ticket.page').then((page) => page.TicketPage),
         title: 'Ticket · VernuDesk',
       },
-      { path: 'members', component: MembersPage, title: 'Members · VernuDesk' },
-      { path: 'invitations', component: InvitationsPage, title: 'Invitations · VernuDesk' },
+      {
+        path: 'members',
+        loadComponent: () => import('./organizations/members.page').then((page) => page.MembersPage),
+        title: 'Members · VernuDesk',
+      },
+      {
+        path: 'invitations',
+        loadComponent: () => import('./invitations/invitations.page').then((page) => page.InvitationsPage),
+        title: 'Invitations · VernuDesk',
+      },
     ],
   },
   {

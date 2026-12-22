@@ -4,19 +4,19 @@
   @switch (state()) {
     @case ('ready') {
       @if (ticket(); as ticket) {
-        <header class="head">
-          <div class="head__meta">
+        <header class="mb-4">
+          <div class="head__meta mb-2 flex items-center gap-3 text-label">
             <vd-ticket-status [status]="ticket.status" />
             <vd-ticket-priority [priority]="ticket.priority" />
           </div>
-          <h1 id="ticket-title" tabindex="-1">{{ ticket.subject }}</h1>
-          <p class="head__sub">
+          <h1 class="text-[28px] leading-[1.25] font-semibold tracking-[-0.018em] wrap-anywhere focus:outline-none max-md:text-[22px]" id="ticket-title" tabindex="-1">{{ ticket.subject }}</h1>
+          <p class="mt-1.5 text-label text-muted">
             Opened by <span translate="no">{{ ticket.requesterName }}</span> ·
             <time [attr.datetime]="ticket.createdAt" [title]="ticket.createdAt | date: 'medium'">{{ ticket.createdAt | date: 'MMM d, HH:mm' }}</time>
           </p>
         </header>
 
-        <div class="feedback" aria-live="polite">
+        <div class="not-empty:mb-4" aria-live="polite">
           @if (note(); as message) {
             <div class="vd-success-note" role="status">
               <vd-icon name="circle-check" [size]="18" />
@@ -25,17 +25,17 @@
           }
         </div>
         @if (actionError(); as message) {
-          <div class="vd-alert" role="alert">
+          <div class="vd-alert mb-4" role="alert">
             <vd-icon name="alert" [size]="18" />
             <span>{{ message }}</span>
           </div>
         }
 
-        <div class="layout">
-          <div class="main">
-            <h2 class="section-title">
+        <div class="grid grid-cols-[minmax(0,1fr)_272px] items-start gap-10 max-xl:grid-cols-[minmax(0,1fr)] max-xl:gap-6">
+          <div class="min-w-0">
+            <h2 class="mt-2 mb-3 flex gap-2 text-label font-semibold">
               Conversation
-              <span class="vd-muted">
+              <span class="vd-muted font-normal">
                 @switch (comments().length) {
                   @case (0) { No replies yet }
                   @case (1) { 1 reply }
@@ -43,14 +43,14 @@
                 }
               </span>
             </h2>
-            <ol class="thread">
-              <li class="post">
-                <div class="post__head">
+            <ol class="m-0 grid list-none gap-[14px] p-0">
+              <li class="vd-post">
+                <div class="vd-post__head">
                   <span class="vd-avatar" [attr.data-tone]="avatarToneOf(ticket.requesterName)" aria-hidden="true">{{ initialsOf(ticket.requesterName) }}</span>
                   <strong translate="no">{{ ticket.requesterName }}</strong>
                   <span class="vd-muted">opened this · <time [attr.datetime]="ticket.createdAt" [title]="ticket.createdAt | date: 'medium'">{{ relativeTime(ticket.createdAt) }}</time></span>
                 </div>
-                <div class="post__body">{{ ticket.description }}</div>
+                <div class="vd-post__body">{{ ticket.description }}</div>
                 @if (ticketFiles().length) {
                   <ul class="vd-files" aria-label="Files of this ticket">
                     @for (file of ticketFiles(); track file.id) {
@@ -66,21 +66,21 @@
                 }
               </li>
               @for (comment of comments(); track comment.id) {
-                <li class="post" [class.is-internal]="comment.visibility === 'INTERNAL'" [class.is-new]="comment.id === freshComment()">
-                  <div class="post__head">
+                <li class="vd-post" [class.is-internal]="comment.visibility === 'INTERNAL'" [class.is-new]="comment.id === freshComment()">
+                  <div class="vd-post__head">
                     <span class="vd-avatar" [attr.data-tone]="avatarToneOf(comment.authorName)" aria-hidden="true">{{ initialsOf(comment.authorName) }}</span>
                     <strong translate="no">{{ comment.authorName }}</strong>
                     @if (isMe(comment.authorMembershipId)) {
                       <span class="vd-tag">You</span>
                     }
                     @if (comment.visibility === 'INTERNAL') {
-                      <span class="post__tag post__tag--internal"><vd-icon name="lock" [size]="12" />Internal note</span>
+                      <span class="vd-post__tag vd-post__tag--internal"><vd-icon name="lock" [size]="12" />Internal note</span>
                     } @else if (!staff() && comment.authorMembershipId !== ticket.requesterMembershipId) {
-                      <span class="post__tag">Support team</span>
+                      <span class="vd-post__tag">Support team</span>
                     }
                     <time class="vd-muted" [attr.datetime]="comment.createdAt" [title]="comment.createdAt | date: 'medium'">{{ relativeTime(comment.createdAt) }}</time>
                   </div>
-                  <div class="post__body">{{ comment.body }}</div>
+                  <div class="vd-post__body">{{ comment.body }}</div>
                   @if (filesOf(comment).length) {
                     <ul class="vd-files" aria-label="Files of this comment">
                       @for (file of filesOf(comment); track file.id) {
@@ -117,16 +117,16 @@
             }
           </div>
 
-          <aside class="props" [attr.aria-label]="staff() ? 'Ticket properties' : 'Request details'">
+          <aside class="sticky top-5 grid gap-[18px] pt-9 max-xl:static max-xl:-order-1 max-xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] max-xl:rounded-card max-xl:border max-xl:border-line max-xl:p-[14px]" [attr.aria-label]="staff() ? 'Ticket properties' : 'Request details'">
             <div>
-              <span class="props__label">Status</span>
-              <div class="props__value"><vd-ticket-status [status]="ticket.status" /></div>
+              <span class="vd-prop-label">Status</span>
+              <div class="vd-prop-value"><vd-ticket-status [status]="ticket.status" /></div>
               @if (staff()) {
                 @if (transitions().length) {
-                  <div class="transitions">
+                  <div class="transitions mt-2 flex flex-wrap gap-1.5">
                     @for (transition of transitions(); track transition.to) {
                       <button
-                        class="vd-action vd-action--secondary props__button"
+                        class="vd-action vd-action--secondary h-[30px] px-2.5 text-caption"
                         [class.vd-action--danger]="transition.final"
                         type="button"
                         [id]="'transition-' + transition.to"
@@ -140,61 +140,54 @@
                     }
                   </div>
                 } @else {
-                  <p class="props__help">Closed. Its status, assignee and priority can't change.</p>
+                  <p class="mt-1.5 text-caption text-muted">Closed. Its status, assignee and priority can't change.</p>
                 }
                 @if (confirmingClose()) {
-                  <div class="confirm" id="close-confirm-panel" role="group" aria-labelledby="close-confirm-text">
+                  <div class="mt-2.5 rounded-card border border-[color-mix(in_srgb,var(--vd-danger)_30%,var(--vd-border))] bg-[color-mix(in_srgb,var(--vd-danger)_5%,var(--vd-surface))] px-3 py-2.5 text-caption motion-safe:animate-[vd-task-in_180ms_var(--vd-ease-out)_both]" id="close-confirm-panel" role="group" aria-labelledby="close-confirm-text">
                     <p id="close-confirm-text">Close this ticket? It can't be reopened or changed afterwards. Only internal notes can be added.</p>
-                    <div class="transitions">
-                      <button class="vd-action props__button confirm__yes" id="close-confirm" type="button" [disabled]="busy() !== null" (click)="changeStatus('CLOSED')">
+                    <div class="transitions mt-2 flex flex-wrap gap-1.5">
+                      <button class="vd-action h-[30px] bg-danger px-2.5 text-caption text-white hover:enabled:bg-[color-mix(in_srgb,var(--vd-danger)_88%,#000)]" id="close-confirm" type="button" [disabled]="busy() !== null" (click)="changeStatus('CLOSED')">
                         Close ticket
                       </button>
-                      <button class="vd-action vd-action--ghost props__button" type="button" (click)="cancelClose()">Cancel</button>
+                      <button class="vd-action vd-action--ghost h-[30px] px-2.5 text-caption" type="button" (click)="cancelClose()">Cancel</button>
                     </div>
                   </div>
                 }
               }
             </div>
 
-            <div class="props__separator"></div>
+            <div class="h-px bg-line max-xl:hidden"></div>
 
             @if (staff()) {
               <div>
-                <label class="props__label" for="ticket-assignee">Assignee</label>
-                <select
-                  class="vd-select"
-                  id="ticket-assignee"
+                <span class="vd-prop-label" id="ticket-assignee-label">Assignee</span>
+                <vd-select
+                  inputId="ticket-assignee"
+                  labelledBy="ticket-assignee-label"
+                  [options]="assigneeSelectOptions()"
+                  [value]="ticket.assigneeMembershipId ?? ''"
                   [disabled]="closed() || busy() !== null"
-                  (change)="assign($any($event.target).value)"
-                >
-                  <option value="" [selected]="!ticket.assigneeMembershipId">Unassigned</option>
-                  @for (option of assigneeOptions(); track option.id) {
-                    <option [value]="option.id" [selected]="option.id === ticket.assigneeMembershipId">
-                      {{ option.name }}{{ option.me ? ' (you)' : '' }}
-                    </option>
-                  }
-                </select>
+                  (changed)="assign($event)"
+                />
                 @if (!closed() && myMembershipId() && ticket.assigneeMembershipId !== myMembershipId()) {
-                  <button class="assign-me" type="button" [disabled]="busy() !== null" (click)="assignToMe()">Assign to me</button>
+                  <button class="assign-me mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-caption font-medium text-accent hover:enabled:underline hover:enabled:underline-offset-3" type="button" [disabled]="busy() !== null" (click)="assignToMe()">Assign to me</button>
                 }
               </div>
               <div>
-                <label class="props__label" for="ticket-priority">Priority</label>
-                <select
-                  class="vd-select"
-                  id="ticket-priority"
+                <span class="vd-prop-label" id="ticket-priority-label">Priority</span>
+                <vd-select
+                  inputId="ticket-priority"
+                  labelledBy="ticket-priority-label"
+                  [options]="priorityOptions"
+                  [value]="ticket.priority"
                   [disabled]="closed() || busy() !== null"
-                  (change)="changePriority($any($event.target).value)"
-                >
-                  @for (priority of priorities; track priority) {
-                    <option [value]="priority" [selected]="priority === ticket.priority">{{ priorityLabels[priority] }}</option>
-                  }
-                </select>
+                  (changed)="changePriority($event)"
+                />
               </div>
             } @else {
               <div>
-                <span class="props__label">Handled by</span>
-                <div class="props__value">
+                <span class="vd-prop-label">Handled by</span>
+                <div class="vd-prop-value">
                   @if (ticket.assigneeName; as assignee) {
                     <span class="vd-person">
                       <span class="vd-avatar" [attr.data-tone]="avatarToneOf(assignee)" aria-hidden="true">{{ initialsOf(assignee) }}</span>
@@ -207,9 +200,9 @@
               </div>
             }
 
-            <div class="props__separator"></div>
+            <div class="h-px bg-line max-xl:hidden"></div>
 
-            <dl class="vd-facts">
+            <dl class="vd-facts max-xl:col-span-full">
               @if (staff()) {
                 <div><dt>Requester</dt><dd translate="no">{{ ticket.requesterName }}</dd></div>
               } @else {
@@ -225,7 +218,7 @@
     @case ('missing') {
       <div class="vd-empty vd-empty--quiet">
         <span class="vd-empty__icon"><vd-icon name="ticket" [size]="22" /></span>
-        <h1 class="missing-title" id="ticket-title" tabindex="-1">This ticket isn't available</h1>
+        <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="ticket-title" tabindex="-1">This ticket isn't available</h1>
         <p>It doesn't exist, or your account can't open it in {{ active.organization()?.name }}.</p>
         <div class="vd-empty__actions">
           <a class="vd-action vd-action--secondary" routerLink="..">Back to {{ listLabel() }}</a>
@@ -233,11 +226,11 @@
       </div>
     }
     @case ('failed') {
-      <div class="vd-alert" role="alert">
+      <div class="vd-alert mb-4" role="alert">
         <vd-icon name="alert" [size]="18" />
         <span>{{ unreachable }}</span>
       </div>
-      <div class="retry">
+      <div class="retry mt-3">
         <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
           <vd-icon name="refresh" [size]="16" />
           Try again
@@ -245,12 +238,12 @@
       </div>
     }
     @default {
-      <div class="loading" aria-busy="true">
+      <div class="grid gap-[14px]" aria-busy="true">
         <p class="vd-visually-hidden" role="status">Loading the ticket…</p>
-        <span class="vd-skeleton" style="width: 140px"></span>
-        <span class="vd-skeleton loading__title"></span>
-        <span class="vd-skeleton" style="width: 220px"></span>
-        <span class="vd-skeleton loading__block"></span>
+        <span class="vd-skeleton w-[140px]"></span>
+        <span class="vd-skeleton h-6 w-[min(520px,80%)]"></span>
+        <span class="vd-skeleton w-[220px]"></span>
+        <span class="vd-skeleton mt-4 h-[140px] w-full"></span>
       </div>
     }
   }

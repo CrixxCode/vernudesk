@@ -6,9 +6,9 @@
     <h1 class="vd-page-title">No organizations yet</h1>
     <p class="vd-page-lead">Your account isn't part of any organization. You join one by invitation:</p>
   </div>
-  <ol class="steps">
-    <li><span class="steps__number" aria-hidden="true">1</span>Ask an admin of your organization to invite this email address.</li>
-    <li><span class="steps__number" aria-hidden="true">2</span>Open the link they share with you. It works once and expires.</li>
+  <ol class="steps m-0 grid list-none gap-3 p-0 text-body">
+    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">1</span>Ask an admin of your organization to invite this email address.</li>
+    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">2</span>Open the link they share with you. It works once and expires.</li>
   </ol>
 } @else {
   <div class="vd-task__head">
@@ -32,11 +32,11 @@
 }
 
 @if (list === null && !error()) {
-  <div class="organizations" aria-busy="true">
+  <div class="m-0 grid list-none gap-2 p-0" aria-busy="true">
     <p class="vd-visually-hidden" role="status">Loading your organizations…</p>
     @for (row of [0, 1]; track row) {
-      <div class="organization organization--placeholder" aria-hidden="true">
-        <span class="vd-skeleton organization__skeleton-tile"></span>
+      <div class="grid items-center gap-3 min-h-[60px] rounded-card border border-line bg-surface p-3 grid-cols-[auto_1fr]" aria-hidden="true">
+        <span class="vd-skeleton size-9 rounded-[9px]"></span>
         <span class="vd-skeleton" [style.width.px]="row ? 110 : 150"></span>
       </div>
     }
@@ -44,14 +44,16 @@
 }
 
 @if (list && list.length > 0) {
-  <ul class="organizations vd-stagger" aria-label="Your organizations">
+  <ul class="vd-stagger m-0 grid list-none gap-2 p-0" aria-label="Your organizations">
     @for (organization of list; track organization.id) {
       <li [style.--i]="$index">
-        <a class="organization" [routerLink]="['/o', organization.id]">
-          <span class="vd-org-tile organization__tile" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
-          <span class="organization__name" translate="no">{{ organization.name }}</span>
+        <a
+          class="group/org grid items-center gap-3 min-h-[60px] rounded-card border border-line bg-surface p-3 grid-cols-[auto_minmax(0,1fr)_auto_auto] text-inherit no-underline transition-[border-color,box-shadow] duration-normal ease-out hover:border-[color-mix(in_oklab,var(--vd-accent)_50%,var(--vd-border))] hover:shadow-[0_6px_18px_-12px_color-mix(in_srgb,var(--vd-accent)_50%,transparent)]"
+          [routerLink]="['/o', organization.id]">
+          <span class="vd-org-tile size-9 rounded-[9px] text-[13px]" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
+          <span class="truncate font-medium" translate="no">{{ organization.name }}</span>
           <vd-role-chip [role]="organization.role" />
-          <span class="organization__go" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
+          <span class="flex text-muted transition-[color,translate] duration-normal ease-out group-hover/org:text-accent motion-safe:group-hover/org:translate-x-[3px]" aria-hidden="true"><vd-icon name="arrow-right" [size]="18" /></span>
         </a>
       </li>
     }

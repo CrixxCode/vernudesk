@@ -7,54 +7,53 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 @Component({
   selector: 'vd-product-illustration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './product-illustration.css',
-  host: { 'aria-hidden': 'true' },
+  host: { class: 'vd-art-host block @container', 'aria-hidden': 'true' },
   template: `
-    <div class="window">
-      <div class="nav">
-        <img class="nav__mark" src="/brand/symbol-dark.svg" alt="" width="15" height="15" />
+    <div class="vd-art">
+      <div class="vd-art__nav">
+        <img class="vd-art__nav-mark" src="/brand/symbol-dark.svg" alt="" width="15" height="15" />
         @for (item of navigation; track $index) {
-          <span class="nav__item" [class.nav__item--active]="$index === 1">
-            <span class="nav__icon"></span><span class="bar" [style.width.%]="item"></span>
+          <span class="vd-art__nav-item" [class.vd-art__nav-item--active]="$index === 1">
+            <span class="vd-art__nav-icon"></span><span class="vd-art__bar" [style.width.%]="item"></span>
           </span>
         }
       </div>
 
-      <div class="list">
-        <div class="list__header">
-          <div class="list__titles">
-            <span class="bar bar--crumb"></span>
-            <span class="bar bar--title"></span>
-            <span class="bar bar--subtitle"></span>
+      <div class="vd-art__list">
+        <div class="vd-art__list-header">
+          <div class="vd-art__list-titles">
+            <span class="vd-art__bar vd-art__bar--crumb"></span>
+            <span class="vd-art__bar vd-art__bar--title"></span>
+            <span class="vd-art__bar vd-art__bar--subtitle"></span>
           </div>
-          <span class="dot"></span><span class="dot"></span><span class="pill"></span>
+          <span class="vd-art__dot"></span><span class="vd-art__dot"></span><span class="vd-art__pill"></span>
         </div>
-        <span class="search"></span>
+        <span class="vd-art__search"></span>
         @for (row of rows; track $index) {
-          <div class="row">
-            <span class="ring"></span>
-            <span class="bar" [style.width.%]="row.width"></span>
-            <span class="square"></span>
-            <span class="chip" [attr.data-tone]="row.tone"></span>
+          <div class="vd-art__row">
+            <span class="vd-art__ring-dot"></span>
+            <span class="vd-art__bar" [style.width.%]="row.width"></span>
+            <span class="vd-art__square"></span>
+            <span class="vd-art__chip" [attr.data-tone]="row.tone"></span>
           </div>
         }
       </div>
 
-      <div class="assistant">
-        <div class="assistant__card">
-          <svg class="assistant__spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+      <div class="vd-art__assistant">
+        <div class="vd-art__assistant-card">
+          <svg class="vd-art__assistant-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
             <path d="M20 3v4" />
             <path d="M22 5h-4" />
           </svg>
-          <span class="bar bar--strong"></span>
-          <span class="bar"></span>
-          <span class="bar bar--short"></span>
+          <span class="vd-art__bar vd-art__bar--strong"></span>
+          <span class="vd-art__bar"></span>
+          <span class="vd-art__bar vd-art__bar--short"></span>
         </div>
-        <span class="bar"></span>
-        <span class="bar bar--short"></span>
-        <div class="assistant__input"><span class="bar bar--short"></span><span class="send"></span></div>
+        <span class="vd-art__bar"></span>
+        <span class="vd-art__bar vd-art__bar--short"></span>
+        <div class="vd-art__assistant-input"><span class="vd-art__bar vd-art__bar--short"></span><span class="vd-art__send"></span></div>
       </div>
     </div>
   `,

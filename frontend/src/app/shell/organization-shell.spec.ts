@@ -96,7 +96,7 @@ describe('OrganizationShell', () => {
 
     expect(get).toHaveBeenCalledWith('org-1');
     expect(query(harness.fixture, '.child').textContent).toContain('Demo Support');
-    expect(query(harness.fixture, '.vd-side__button--organization').getAttribute('aria-label')).toBe(
+    expect(query(harness.fixture, '#vd-organization-button').getAttribute('aria-label')).toBe(
       'Demo Support, Owner. Switch organization',
     );
   });
@@ -106,7 +106,7 @@ describe('OrganizationShell', () => {
 
     expect(navLabels(harness)).toEqual(['Home', 'Inbox', 'Members', 'Invitations']);
     expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Members');
-    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
+    expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Members');
   });
 
   it('shows Home and My requests to a customer', async () => {
@@ -119,7 +119,7 @@ describe('OrganizationShell', () => {
     const harness = await open('/o/org-2/members');
 
     expect(navLabels(harness)).toEqual(['Home', 'My requests']);
-    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Members');
+    expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Members');
   });
 
   it('offers New ticket to the staff and New request to a customer', async () => {
@@ -136,13 +136,13 @@ describe('OrganizationShell', () => {
     const harness = await open('/o/org-1/tickets/t-1');
 
     expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Inbox');
-    expect(query(harness.fixture, '.vd-crumbs strong').textContent).toBe('Inbox');
+    expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Inbox');
 
     TestBed.inject(ShellCrumbProbe).crumb()!.set('Printer offline');
     await settle(harness.fixture);
 
-    expect(query(harness.fixture, '.vd-crumbs__link').getAttribute('href')).toBe('/o/org-1/tickets');
-    expect(query(harness.fixture, '.vd-crumbs__detail').textContent).toBe('Printer offline');
+    expect(query(harness.fixture, '#vd-crumb-section').getAttribute('href')).toBe('/o/org-1/tickets');
+    expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Printer offline');
   });
 
   it('goes back to the picker with a notice when the organization is not available (404)', async () => {
@@ -154,7 +154,7 @@ describe('OrganizationShell', () => {
     expect(TestBed.inject(Location).getState()).toEqual(
       expect.objectContaining({ notice: "That organization isn't available to your account." }),
     );
-    expect(host(harness).querySelector('.vd-shell')).toBeNull();
+    expect(host(harness).querySelector('#vd-shell')).toBeNull();
   });
 
   it('says the server is unreachable on other failures', async () => {
@@ -167,17 +167,17 @@ describe('OrganizationShell', () => {
 
   it('collapses the sidebar to icons and remembers it', async () => {
     const harness = await open('/o/org-1');
-    const toggle = query<HTMLButtonElement>(harness.fixture, 'button[aria-controls=vd-sidebar].vd-only-desktop');
+    const toggle = query<HTMLButtonElement>(harness.fixture, '#vd-collapse-toggle');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
     toggle.click();
     await settle(harness.fixture);
 
-    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-collapsed');
+    expect(query(harness.fixture, '#vd-shell').hasAttribute('data-collapsed')).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-label')).toBe('Expand sidebar');
     expect(localStorage.getItem('vd-sidebar-collapsed')).toBe('1');
-    expect(query(harness.fixture, '.vd-crumbs').textContent).toContain('Demo Support');
+    expect(query(harness.fixture, '#vd-crumbs').textContent).toContain('Demo Support');
   });
 
   it('toggles the sidebar with [ and the assistant with J, and closes the assistant with Escape', async () => {
@@ -188,55 +188,79 @@ describe('OrganizationShell', () => {
     };
 
     await press('[');
-    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-collapsed');
+    expect(query(harness.fixture, '#vd-shell').hasAttribute('data-collapsed')).toBe(true);
 
     await press('j');
-    expect(query(harness.fixture, '.vd-shell').classList).toContain('is-assistant-open');
+    expect(query(harness.fixture, '#vd-shell').hasAttribute('data-assistant-open')).toBe(true);
     expect(query(harness.fixture, '#vd-assistant').hasAttribute('inert')).toBe(false);
 
     await press('Escape');
-    expect(query(harness.fixture, '.vd-shell').classList).not.toContain('is-assistant-open');
+    expect(query(harness.fixture, '#vd-shell').hasAttribute('data-assistant-open')).toBe(false);
     expect(query(harness.fixture, '#vd-assistant').hasAttribute('inert')).toBe(true);
   });
 
   it('lists the organizations of the account in the selector, with the open one marked', async () => {
     const harness = await open('/o/org-1');
 
-    query<HTMLButtonElement>(harness.fixture, '.vd-side__button--organization').click();
+    query<HTMLButtonElement>(harness.fixture, '#vd-organization-button').click();
     await settle(harness.fixture);
 
     const menu = query(harness.fixture, '#vd-organization-menu');
-    expect(menu.classList).toContain('is-open');
+    expect(menu.getAttribute('data-visible')).toBe('true');
     const items = [...menu.querySelectorAll('a.vd-menu__item')];
     expect(items.map((item) => item.getAttribute('href'))).toEqual(['/o/org-1', '/o/org-2']);
     expect(items[0].getAttribute('aria-current')).toBe('true');
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle(harness.fixture);
-    expect(menu.classList).not.toContain('is-open');
+    expect(menu.getAttribute('data-visible')).toBe('false');
   });
 
   it('changes the theme from the account menu', async () => {
     const harness = await open('/o/org-1');
-    query<HTMLButtonElement>(harness.fixture, '.vd-side__account .vd-side__button').click();
+    query<HTMLButtonElement>(harness.fixture, '#vd-account-button').click();
     await settle(harness.fixture);
 
-    const dark = [...host(harness).querySelectorAll<HTMLButtonElement>('.vd-segmented button')].find((button) =>
-      button.textContent?.includes('Dark'),
+    const dark = [...host(harness).querySelectorAll<HTMLElement>('#vd-account-menu [role=menuitemradio]')].find((item) =>
+      item.textContent?.includes('Dark'),
     )!;
     dark.click();
     await settle(harness.fixture);
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(dark.getAttribute('aria-pressed')).toBe('true');
+    expect(dark.getAttribute('aria-checked')).toBe('true');
+    expect(query(harness.fixture, '#vd-account-menu').getAttribute('data-visible')).toBe('false');
+  });
+
+  it('opens the account menu from the keyboard, moves with the arrows and gives focus back on Escape', async () => {
+    const harness = await open('/o/org-1');
+    const trigger = query<HTMLButtonElement>(harness.fixture, '#vd-account-button');
+    const menu = query(harness.fixture, '#vd-account-menu');
+    const press = async (target: Element, key: string) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await settle(harness.fixture);
+    };
+    trigger.focus();
+
+    await press(trigger, 'Enter');
+    expect(menu.getAttribute('data-visible')).toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.textContent).toContain('System');
+
+    await press(document.activeElement!, 'ArrowDown');
+    expect(document.activeElement?.textContent).toContain('Light');
+
+    await press(document.activeElement!, 'Escape');
+    expect(menu.getAttribute('data-visible')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('signs out and goes to the sign-in screen', async () => {
     const harness = await open('/o/org-1');
 
-    [...host(harness).querySelectorAll<HTMLButtonElement>('.vd-menu__item')]
-      .find((button) => button.textContent?.includes('Sign out'))!
-      .click();
+    query(harness.fixture, '#vd-account-button').click();
+    await settle(harness.fixture);
+    query(harness.fixture, '#vd-sign-out').click();
     await settle(harness.fixture);
 
     expect(signOut).toHaveBeenCalled();

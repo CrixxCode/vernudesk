@@ -34,7 +34,7 @@ describe('OrganizationHomePage', () => {
   }
 
   const cards = (fixture: { nativeElement: unknown }) =>
-    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.card')];
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.vd-nav-card')];
 
   beforeEach(() => {
     members = vi.fn().mockResolvedValue([{}, {}, {}, {}]);

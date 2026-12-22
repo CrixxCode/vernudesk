@@ -49,7 +49,7 @@ export interface CreatedTicketState {
         </div>
       </header>
 
-      <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <form class="grid max-w-[680px] gap-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (errors().length) {
           <div class="vd-error-summary" id="new-ticket-errors" role="alert" tabindex="-1" aria-labelledby="new-ticket-errors-title">
             <h2 id="new-ticket-errors-title">Check {{ errors().length === 1 ? 'this field' : 'these fields' }}</h2>
@@ -107,12 +107,14 @@ export interface CreatedTicketState {
         </div>
 
         @if (staff()) {
-          <fieldset class="priority">
-            <legend class="vd-label">Priority</legend>
+          <fieldset class="m-0 border-0 p-0">
+            <legend class="vd-label p-0">Priority</legend>
             <div class="vd-segmented">
               @for (priority of priorities; track priority) {
-                <label class="priority__option">
-                  <input type="radio" formControlName="priority" [value]="priority" [attr.value]="priority" />
+                <label
+                  class="relative inline-flex h-8 cursor-pointer items-center rounded-[6px] px-[14px] text-label font-medium text-muted has-checked:bg-surface has-checked:text-fg has-checked:shadow-[0_0_0_1px_var(--vd-border),0_1px_2px_rgb(12_13_18/0.06)] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-focus"
+                >
+                  <input class="pointer-events-none absolute opacity-0" type="radio" formControlName="priority" [value]="priority" [attr.value]="priority" />
                   {{ priorityLabels[priority] }}
                 </label>
               }
@@ -126,7 +128,7 @@ export interface CreatedTicketState {
           <vd-ticket-files [(files)]="files" labelledBy="ticket-files-label" />
         </div>
 
-        <div class="actions">
+        <div class="flex gap-2">
           <button class="vd-action" type="submit" [disabled]="submitting()">
             @if (submitting()) {
               <span class="vd-spinner" aria-hidden="true"></span>
@@ -137,51 +139,6 @@ export interface CreatedTicketState {
         </div>
       </form>
     </div>
-  `,
-  styles: `
-    .form {
-      display: grid;
-      gap: var(--vd-space-5);
-      max-width: 680px;
-    }
-    .priority {
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    .priority legend {
-      padding: 0;
-    }
-    .priority__option {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      height: 32px;
-      padding: 0 14px;
-      border-radius: 6px;
-      color: var(--vd-text-muted);
-      font-size: var(--vd-font-label);
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .priority__option input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .priority__option:has(input:checked) {
-      background: var(--vd-surface);
-      color: var(--vd-text);
-      box-shadow: 0 0 0 1px var(--vd-border), 0 1px 2px rgb(12 13 18 / 0.06);
-    }
-    .priority__option:has(input:focus-visible) {
-      outline: 2px solid var(--vd-focus);
-      outline-offset: 1px;
-    }
-    .actions {
-      display: flex;
-      gap: var(--vd-space-2);
-    }
   `,
 })
 export class NewTicketPage {

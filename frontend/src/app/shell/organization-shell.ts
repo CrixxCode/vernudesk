@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -14,7 +15,6 @@ import { initialsOf, navigationFor, newTicketLabel, ticketsLabel } from './navig
 import { ShellCrumb } from './shell-crumb';
 
 const COLLAPSED_KEY = 'vd-sidebar-collapsed';
-type Menu = 'account' | 'organization';
 const SECTION_LABELS: Record<string, string> = { members: 'Members', invitations: 'Invitations' };
 const TICKETS_SECTION = 'tickets';
 
@@ -31,12 +31,11 @@ const TICKETS_SECTION = 'tickets';
 @Component({
   selector: 'vd-organization-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Menu, MenuItem, MenuTrigger],
   providers: [ActiveOrganization, ShellCrumb],
   templateUrl: './organization-shell.html',
   host: {
     '(document:keydown)': 'onKeydown($event)',
-    '(document:click)': 'onDocumentClick($event)',
   },
 })
 export class OrganizationShell {
@@ -56,7 +55,8 @@ export class OrganizationShell {
   protected readonly collapsed = signal(this.readCollapsed());
   protected readonly assistantOpen = signal(false);
   protected readonly navOpen = signal(false);
-  protected readonly openMenu = signal<Menu | null>(null);
+  /** Account and organization menus (Angular Aria: keyboard, focus and closing, VD-044). */
+  private readonly menus = viewChildren(Menu);
   protected readonly signingOut = signal(false);
 
   protected readonly roleLabel = roleLabel;
@@ -108,7 +108,7 @@ export class OrganizationShell {
       this.url();
       untracked(() => {
         this.navOpen.set(false);
-        this.openMenu.set(null);
+        this.closeMenus();
       });
     });
   }
@@ -130,18 +130,25 @@ export class OrganizationShell {
   protected toggleAssistant(): void {
     const opening = !this.assistantOpen();
     this.assistantOpen.set(opening);
-    this.openMenu.set(null);
+    this.closeMenus();
     this.navOpen.set(false);
     const target = opening ? '#vd-assistant-close' : '#vd-assistant-toggle';
     setTimeout(() => this.document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
   }
 
-  protected toggleMenu(menu: Menu): void {
-    this.openMenu.update((current) => (current === menu ? null : menu));
+  /** A choice in the account menu: a theme, or signing out. */
+  protected chooseAccountItem(value: unknown): void {
+    if (value === 'sign-out') {
+      void this.signOut();
+    } else if (this.themes.some((option) => option.value === value)) {
+      this.theme.set(value as ThemePreference);
+    }
   }
 
-  protected setTheme(preference: ThemePreference): void {
-    this.theme.set(preference);
+  private closeMenus(): void {
+    for (const menu of this.menus()) {
+      menu.close();
+    }
   }
 
   protected async signOut(): Promise<void> {
@@ -155,10 +162,9 @@ export class OrganizationShell {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    // An open menu handles its own Escape and stops it, so it never reaches this listener.
     if (event.key === 'Escape') {
-      if (this.openMenu()) {
-        this.openMenu.set(null);
-      } else if (this.navOpen()) {
+      if (this.navOpen()) {
         this.navOpen.set(false);
       } else if (this.assistantOpen()) {
         this.toggleAssistant();
@@ -174,12 +180,6 @@ export class OrganizationShell {
     } else if (event.key === 'j' || event.key === 'J') {
       event.preventDefault();
       this.toggleAssistant();
-    }
-  }
-
-  protected onDocumentClick(event: MouseEvent): void {
-    if (this.openMenu() && !(event.target as Element | null)?.closest?.('.vd-menu-root')) {
-      this.openMenu.set(null);
     }
   }
 

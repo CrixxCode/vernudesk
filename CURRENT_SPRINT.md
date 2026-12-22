@@ -29,7 +29,7 @@
 | `VD-S2-05` | P0 | BD, BE, INFRA, DOC | `TicketAttachment`, subida y descarga autorizadas con límites; ADR de almacenamiento | VD-S2-02; P-4 ✔ | **Completado** (2026-12-21; ADR-0009, `V7`) |
 | `VD-S2-06` | P0 | FE | Pantallas Angular para cliente (crear, ver, comentar) y agente (bandeja, asignar, cambiar estado, responder) | VD-S2-02 a VD-S2-04 | **Completada** (2026-12-21) |
 | `VD-S2-07` | P1 | BE, FE | Paginación y filtros sencillos en los listados | VD-S2-02; VD-S2-08 | Pendiente |
-| `VD-S2-08` | P1 | FE | Adoptar VD-044: instalar Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens; migrar el CSS existente sin cambio visual y usar Aria en las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta | VD-S2-06; VD-044 ✔ | Pendiente |
+| `VD-S2-08` | P1 | FE | Adoptar VD-044: instalar Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens; migrar el CSS existente sin cambio visual y usar Aria en las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta | VD-S2-06; VD-044 ✔ | Completada (2026-12-22) |
 
 Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-ux-pro-max`, animaciones con las *skills* de Emil Kowalski y auditoría con `web-design-guidelines`.
 
@@ -235,7 +235,32 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | Compilación | `cd frontend && npm run build` | PASÓ | Sin avisos; inicial 473 kB; trozos diferidos `ticket-page` 32 kB, `new-ticket-page` 10 kB, `tickets-page` 7 kB |
 | Recorrido en la app real | Backend con perfil `local`, `ng serve` y datos de demostración; Chrome sin interfaz por DevTools | PASÓ | El cliente crea una solicitud desde el formulario; el agente se la asigna, la inicia, responde, la resuelve y la cierra con confirmación; el cliente la ve cerrada sin notas internas. Capturas claras, oscuras y móviles revisadas |
 
-## 12. Registro
+## 12. Evidencias de VD-S2-08
+
+**Instalación:** `@angular/aria` y `@angular/cdk` 22.3.x; `tailwindcss`, `@tailwindcss/postcss` y `postcss` en desarrollo; PostCSS en `frontend/.postcssrc.json`. No cambian los comandos de arranque ni de prueba.
+
+**Estilos:**
+- [`styles.css`](frontend/src/styles.css) ordena las capas (`theme`, `base`, `components`, `utilities`) y carga Tailwind sin *preflight*. [`base.css`](frontend/src/styles/base.css) es el reset, ahora también para `textarea`. [`theme.css`](frontend/src/styles/theme.css) declara un `@theme inline` que solo contiene alias de los tokens (`--*: initial`), la variante `dark` (`data-theme` o el sistema) y las duraciones de marca.
+- Las piezas que se repiten son clases `vd-*` de la capa `components`, escritas con `@apply` en `frontend/src/styles/components/` (`controls`, `ui`, `shell`, `tickets`, `auth`, `illustration`). La maquetación de cada vista va en utilidades dentro de su plantilla. Se borraron `controls.css`, `shell.css`, `tickets.css` y los CSS de las páginas, del marco de acceso y de la ilustración: ningún componente tiene `styles` ni `styleUrl`.
+- Cambios de nombre para no chocar con Tailwind ni entre sí, al dejar de estar encapsulados: `ring` → `ring-dot`, y las clases genéricas de la ilustración pasan a `vd-art__*`.
+
+**Angular Aria:**
+- Menús de cuenta y de organización del shell: `Menu`, `MenuItem`, `MenuTrigger`. Flechas, Inicio/Fin, Escape devuelve el foco y los temas son `menuitemradio`. Las organizaciones siguen siendo enlaces. El menú se cierra al elegir tema, como es habitual en un menú.
+- Cuadro de respuesta: `ngToolbar` con dos botones conmutables (`aria-pressed`), con una sola parada de tabulación y flechas. **No** se usó `Tabs`: las dos opciones comparten la misma caja y no hay paneles. En un ticket cerrado, «Reply to customer» queda `aria-disabled` pero sigue siendo enfocable.
+- Responsable y prioridad: componente `vd-select` ([`shared/select.ts`](frontend/src/app/shared/select.ts)) con `Combobox` y `Listbox`, y la lista colocada por el *overlay* del CDK (*popover* en línea, mismo ancho que el activador). Se abre en la opción actual; Enter o clic eligen; Escape, Tab o un clic fuera cierran; el foco vuelve al activador. Si el servidor rechaza el cambio, se ve el valor anterior. Las opciones miden 44 px con puntero táctil.
+- El rol de una invitación sigue siendo un `<select>` nativo dentro de su campo con etiqueta flotante (fuera del alcance de la tarea).
+
+**Rendimiento:** el shell, Home, Members e Invitations pasan a cargarse bajo demanda, como los tickets. Con Aria en el shell el inicial llegaba a 550 kB; ahora es de 469 kB (antes de la tarea, 473 kB), dentro del presupuesto de 500 kB. El JS inicial baja de 440 a 388 kB y el CSS global sube de 34 a 81 kB (de 6 a 12 kB comprimido), porque absorbe los estilos que antes iban en el JS de cada componente.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite frontend | `cd frontend && npm test -- --watch=false` | PASÓ | 20 archivos, 155 pruebas; nuevas: teclado del menú de cuenta, barra del cuadro de respuesta y selector (ratón, flechas, Enter, Escape y foco) |
+| Compilación | `cd frontend && npm run build` | PASÓ | Sin avisos; inicial 469 kB |
+| Sin cambio visual | 55 capturas de referencia tomadas antes de migrar (anónimo, propietario, agente y cliente; claro, oscuro, móvil y tableta; menús, shell plegado, asistente, errores, confirmaciones), reloj fijo y comparación píxel a píxel tras cada paso | PASÓ | Idénticas salvo 2–4 px de suavizado en el texto del selector cerrado, que ahora pinta un `span` en vez del `select` nativo |
+| Estados extra antes/después | `HEAD` servido en otro puerto y API simulada por DevTools: aceptación de invitación (cuenta nueva, existente, confirmar, carga), enlace emitido, filas pendientes y caducadas, confirmar revocación, selector de organizaciones vacío, cargas y errores, y *hover* de tarjetas, filas, botones y enlaces | PASÓ | 33 estados idénticos en las dos versiones |
+| Teclado y ratón en Chrome | Recorridos con eventos reales de DevTools en los menús del shell y en el selector de prioridad y responsable | PASÓ | Sin errores de consola; la lista es un *popover* abierto con el ancho del activador |
+
+## 13. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -250,7 +275,8 @@ Las pantallas nuevas de VD-S2-06 siguen la regla de AGENTS.md: diseño con `ui-u
 | 2026-12-21 | VD-S2-06 (en curso): nombres en las respuestas (`OrganizationMemberships.displayNames`) y `membershipId` en miembros; tres prototipos de tickets; el responsable aprueba la disposición Page | `.\mvnw.cmd test`: PASÓ (209 pruebas); prueba de clics de los prototipos: PASÓ | Pantallas Angular de VD-S2-06 |
 | 2026-12-21 | **VD-S2-06 completada:** pantallas Angular de tickets con la disposición Page (bandeja, creación y ticket con conversación, estado, responsable, prioridad, respuestas, notas internas y adjuntos); auditoría `web-design-guidelines` aplicada | `npm test -- --watch=false`: PASÓ (152 pruebas); `npm run build`: PASÓ; recorrido completo en la app local: PASÓ | VD-S2-07 |
 | 2026-12-21 | VD-044 registrada a petición del responsable: Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; `AGENTS.md` §5 actualizado; nueva tarea `VD-S2-08` antes de `VD-S2-07` | Solo documentación | VD-S2-08 |
+| 2026-12-22 | **VD-S2-08 completada:** Tailwind CSS v4 sobre los tokens (sin *preflight*), todo el CSS de componentes migrado a utilidades y clases `vd-*` de la capa `components`; Aria en los menús del shell, la barra del cuadro de respuesta (`ngToolbar`) y `vd-select` (Combobox, Listbox y *overlay* del CDK); shell y páginas con carga diferida. Nota de implementación en VD-044 | `npm test -- --watch=false`: PASÓ (155 pruebas); `npm run build`: PASÓ (469 kB); 55 capturas de referencia idénticas; 33 estados extra idénticos a `HEAD` | VD-S2-07 |
 
-## 13. Siguiente acción única
+## 14. Siguiente acción única
 
-**VD-S2-08:** instalar `@angular/aria`, `@angular/cdk`, `tailwindcss` y `@tailwindcss/postcss`; configurar PostCSS y un `@theme` que apunte a `brand-tokens.css`; integrar el *preflight* con `base.css`; migrar por partes (controles y shell, después tickets) con capturas antes y después, y pasar a Aria las pestañas del cuadro de respuesta, el selector de responsable y el menú de cuenta. Después, `VD-S2-07`.
+**VD-S2-07:** paginación y filtros sencillos en los listados de tickets (API y bandeja), con las piezas de VD-044 (utilidades de Tailwind y, si hace falta un selector, `vd-select`). Después, cerrar el Sprint 2.

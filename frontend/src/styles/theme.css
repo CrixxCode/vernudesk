@@ -1,0 +1,85 @@
+/*
+ * Tailwind theme (VD-044). Only the brand tokens exist: the default palette, spacing and type scale
+ * are removed so every utility points to a variable of brand-tokens.css. `inline` makes utilities
+ * use the variables themselves, so the dark theme keeps working by swapping the tokens.
+ */
+@theme inline {
+  --*: initial;
+
+  --breakpoint-md: 761px;
+  --breakpoint-lg: 861px;
+  --breakpoint-xl: 1081px;
+
+  --color-page: var(--vd-bg);
+  --color-surface: var(--vd-surface);
+  --color-raised: var(--vd-surface-raised);
+  --color-line: var(--vd-border);
+  --color-line-control: var(--vd-border-control);
+  --color-fg: var(--vd-text);
+  --color-muted: var(--vd-text-muted);
+  --color-accent: var(--vd-accent);
+  --color-accent-subtle: var(--vd-accent-subtle);
+  --color-on-accent-subtle: var(--vd-accent-on-subtle);
+  --color-action: var(--vd-action);
+  --color-action-hover: var(--vd-action-hover);
+  --color-on-action: var(--vd-on-action);
+  --color-focus: var(--vd-focus);
+  --color-success: var(--vd-success);
+  --color-warning: var(--vd-warning);
+  --color-danger: var(--vd-danger);
+  --color-info: var(--vd-info);
+  --color-brand: var(--vd-brand);
+  --color-brand-deep: var(--vd-brand-deep);
+  --color-brand-soft: var(--vd-brand-soft);
+  --color-black: var(--vd-brand-black);
+  --color-white: var(--vd-brand-white);
+
+  /* Geist weights used by the brand. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --font-sans: var(--vd-font-sans);
+  --font-mono: var(--vd-font-mono);
+
+  --text-caption: var(--vd-font-caption);
+  --text-label: var(--vd-font-label);
+  --text-body: var(--vd-font-body);
+  --text-h3: var(--vd-font-h3);
+  --text-h2: var(--vd-font-h2);
+  --text-h1: var(--vd-font-h1);
+  --text-display: var(--vd-font-display);
+
+  /* The brand spacing scale is 4 px steps: p-1 = --vd-space-1, p-3 = --vd-space-3, p-12 = --vd-space-12. */
+  --spacing: var(--vd-space-1);
+
+  --radius-button: var(--vd-radius-button);
+  --radius-card: var(--vd-radius-card);
+  --radius-modal: var(--vd-radius-modal);
+
+  --ease-out: var(--vd-ease-out);
+}
+
+/* `dark:` follows the account's choice (data-theme) and, without one, the system. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+/* Durations from the brand tokens, so `prefers-reduced-motion` (which sets them to 0) still applies. */
+@utility duration-fast {
+  --tw-duration: var(--vd-duration-fast);
+  transition-duration: var(--vd-duration-fast);
+}
+
+@utility duration-normal {
+  --tw-duration: var(--vd-duration-normal);
+  transition-duration: var(--vd-duration-normal);
+}

@@ -1,0 +1,488 @@
+/*
+ * Pieces shared by the pages inside the shell: actions, tables, badges, empty states, avatars and
+ * loading placeholders (Tailwind components layer, VD-044). Tints come from the semantic tokens;
+ * text in a tint is mixed toward --vd-text so small labels keep at least 4.5:1 in both themes.
+ *
+ * Documented exceptions to "tokens only": the frame behind the canvas (#eef0f5 / #08090c) and the
+ * tooltip of the collapsed sidebar, taken from the approved prototype (shell/direction-approved.md).
+ */
+:root {
+  --vd-shell-side: 244px;
+  --vd-shell-side-collapsed: 60px;
+  --vd-shell-assistant: 384px;
+  --vd-shell-frame: #eef0f5;
+  --vd-shell-canvas-shadow: 0 1px 2px rgb(12 13 18 / 0.05), 0 0 0 1px rgb(12 13 18 / 0.02);
+  --vd-hover: color-mix(in srgb, var(--vd-text) 6%, transparent);
+  --vd-shadow-pop: 0 16px 40px -12px rgb(12 13 18 / 0.28), 0 2px 6px rgb(12 13 18 / 0.08);
+}
+
+:root[data-theme='dark'] {
+  --vd-shell-frame: #08090c;
+  --vd-shell-canvas-shadow: none;
+  --vd-shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --vd-shell-frame: #08090c;
+    --vd-shell-canvas-shadow: none;
+    --vd-shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  }
+}
+
+@layer components {
+  /* ---- People and organizations ---- */
+  .vd-avatar {
+    @apply inline-grid size-6 flex-none place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-on-accent-subtle;
+  }
+
+  .vd-avatar--large {
+    @apply size-8 text-[12px];
+  }
+
+  .vd-org-tile {
+    @apply inline-grid size-8 flex-none place-items-center rounded-[8px] bg-action text-[12px] font-semibold text-on-action;
+  }
+
+  .vd-org-tile--quiet {
+    @apply size-7 rounded-[7px] bg-accent-subtle text-[11px] text-on-accent-subtle;
+  }
+
+  /* Segmented control: theme switch and filters. */
+  .vd-segmented {
+    @apply inline-flex gap-0.5 rounded-[8px] p-[3px];
+    background: color-mix(in srgb, var(--vd-text) 5%, transparent);
+  }
+
+  .vd-segmented > button,
+  .vd-segmented > [role='menuitemradio'] {
+    @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 bg-transparent px-3 text-caption font-medium text-muted;
+  }
+
+  .vd-segmented > [aria-pressed='true'],
+  .vd-segmented > [aria-checked='true'] {
+    @apply bg-surface text-fg;
+    box-shadow:
+      0 0 0 1px var(--vd-border),
+      0 1px 2px rgb(12 13 18 / 0.06);
+  }
+
+  .vd-segmented--theme {
+    @apply mx-1 mt-0.5 mb-1 grid grid-cols-[repeat(3,1fr)];
+  }
+
+  /* ---- Small controls ---- */
+  .vd-icon-button {
+    @apply inline-grid size-9 flex-none cursor-pointer place-items-center rounded-button border-0 bg-transparent p-0 text-muted;
+    transition:
+      background-color var(--vd-duration-fast) var(--vd-ease-out),
+      color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-icon-button:hover {
+    @apply bg-[var(--vd-hover)] text-fg;
+  }
+
+  .vd-action {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-button border border-transparent bg-action px-[14px] text-label font-medium whitespace-nowrap text-on-action no-underline;
+    transition:
+      background-color var(--vd-duration-fast) var(--vd-ease-out),
+      transform 160ms var(--vd-ease-out);
+  }
+
+  .vd-action:hover:not(:disabled) {
+    @apply bg-action-hover;
+  }
+
+  /* `transform`, not Tailwind's `scale`, so the transition above animates the press. */
+  .vd-action:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .vd-action:disabled {
+    @apply cursor-progress opacity-70;
+  }
+
+  .vd-action--ghost,
+  .vd-action--secondary {
+    @apply bg-transparent text-fg;
+  }
+
+  .vd-action--secondary {
+    @apply border-line bg-surface;
+  }
+
+  .vd-action--ghost:hover:not(:disabled),
+  .vd-action--secondary:hover:not(:disabled) {
+    @apply bg-[var(--vd-hover)];
+  }
+
+  .vd-action--ghost[aria-expanded='true'] {
+    @apply bg-accent-subtle text-on-accent-subtle;
+  }
+
+  .vd-action--danger {
+    @apply border-line bg-surface text-danger;
+  }
+
+  .vd-action--danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vd-danger) 8%, var(--vd-surface));
+  }
+
+  .vd-action--quiet-danger {
+    @apply bg-transparent text-muted;
+  }
+
+  .vd-action--quiet-danger:hover:not(:disabled) {
+    @apply text-danger;
+    background: color-mix(in srgb, var(--vd-danger) 9%, transparent);
+  }
+
+  @media (pointer: coarse) {
+    .vd-icon-button,
+    .vd-action {
+      @apply min-h-[44px] min-w-[44px];
+    }
+  }
+
+  /* Keyboard shortcut hint, such as "J" or "Ctrl ↵". */
+  .vd-kbd {
+    @apply inline-grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-line px-1 font-mono text-[11px] leading-none text-muted;
+  }
+
+  /* ---- Pages inside the canvas ---- */
+  /* Centred in the canvas: on wide screens the spare space is shared on both sides. */
+  .vd-page {
+    @apply mx-auto max-w-[1180px] px-10 pt-7 pb-16 max-md:px-4 max-md:pt-5 max-md:pb-12;
+    animation: vd-task-in 220ms var(--vd-ease-out) both;
+  }
+
+  .vd-page-head {
+    @apply mb-6 flex items-end justify-between gap-4 max-md:flex-col max-md:items-start;
+  }
+
+  .vd-page-head h1 {
+    @apply text-[30px] leading-[1.2] font-semibold tracking-[-0.02em] max-md:text-[24px];
+  }
+
+  .vd-page-head p {
+    @apply mt-1 max-w-[64ch] text-muted;
+  }
+
+  .vd-section-title {
+    @apply mb-3 text-h3 font-semibold;
+  }
+
+  /* Tables follow the "Console" format: bordered box on the surface. */
+  .vd-table-wrap {
+    @apply overflow-x-auto rounded-card border border-line bg-surface;
+  }
+
+  .vd-table {
+    @apply w-full border-collapse text-label;
+  }
+
+  .vd-table th {
+    @apply border-b border-line px-[14px] py-[10px] text-left text-caption font-medium whitespace-nowrap text-muted;
+  }
+
+  .vd-table td {
+    @apply h-12 border-b border-line px-[14px] py-2 align-middle;
+  }
+
+  .vd-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .vd-table tbody tr {
+    transition: background-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-table tbody tr:hover {
+    background: color-mix(in srgb, var(--vd-accent) 5%, transparent);
+  }
+
+  .vd-table .vd-table__actions {
+    @apply text-right whitespace-nowrap;
+  }
+
+  .vd-person {
+    @apply inline-flex items-center gap-2 align-middle;
+  }
+
+  .vd-tag {
+    @apply ml-1.5 rounded-[4px] bg-accent-subtle px-1.5 py-px text-[11px] font-medium text-on-accent-subtle;
+  }
+
+  .vd-badge {
+    @apply inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-caption font-medium whitespace-nowrap;
+    background: color-mix(in srgb, currentColor 11%, transparent);
+  }
+
+  .vd-badge::before {
+    @apply size-1.5 rounded-full bg-current;
+    content: '';
+  }
+
+  .vd-badge--info {
+    @apply text-info;
+  }
+
+  .vd-badge--neutral {
+    @apply text-muted;
+  }
+
+  .vd-empty {
+    @apply rounded-card border border-dashed border-line px-6 py-14 text-center text-muted;
+  }
+
+  .vd-empty h2 {
+    @apply mb-1 text-[16px] font-semibold text-fg;
+  }
+
+  .vd-empty p {
+    @apply mx-auto my-0 max-w-[46ch];
+  }
+
+  .vd-empty__icon {
+    @apply mb-3 inline-grid size-11 place-items-center rounded-[10px] bg-accent-subtle text-on-accent-subtle;
+  }
+
+  .vd-empty--quiet {
+    @apply border-solid bg-surface;
+  }
+
+  .vd-empty--quiet .vd-empty__icon {
+    @apply text-muted;
+    background: color-mix(in srgb, var(--vd-text) 7%, transparent);
+  }
+
+  .vd-empty__actions {
+    @apply mt-5 flex justify-center gap-2;
+  }
+
+  .vd-count {
+    @apply ml-2.5 inline-flex h-6 items-center rounded-full border border-line px-[9px] text-label font-medium tracking-[0] text-muted tabular-nums;
+    vertical-align: 5px;
+  }
+
+  .vd-num {
+    @apply tabular-nums;
+  }
+
+  .vd-muted {
+    @apply text-muted;
+  }
+
+  .vd-chip {
+    --tone: var(--vd-text-muted);
+    @apply inline-flex h-[22px] items-center rounded-full px-2 text-caption font-medium whitespace-nowrap;
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    color: color-mix(in srgb, var(--tone) 80%, var(--vd-text));
+  }
+
+  .vd-chip[data-role='OWNER'] {
+    --tone: var(--vd-accent);
+  }
+
+  .vd-chip[data-role='ADMIN'] {
+    --tone: var(--vd-info);
+  }
+
+  .vd-chip[data-role='AGENT'] {
+    --tone: var(--vd-success);
+  }
+
+  .vd-avatar[data-tone] {
+    --tone: var(--vd-accent);
+    background: color-mix(in srgb, var(--tone) 14%, var(--vd-surface));
+    color: color-mix(in srgb, var(--tone) 75%, var(--vd-text));
+  }
+
+  .vd-avatar[data-tone='1'] {
+    --tone: var(--vd-info);
+  }
+
+  .vd-avatar[data-tone='2'] {
+    --tone: var(--vd-success);
+  }
+
+  .vd-avatar[data-tone='3'] {
+    --tone: var(--vd-warning);
+  }
+
+  .vd-avatar--row {
+    @apply size-8 text-[12px];
+  }
+
+  .vd-cell-stack {
+    @apply grid gap-px;
+  }
+
+  .vd-cell-stack small {
+    @apply text-caption text-muted;
+  }
+
+  /* Loading placeholders that keep the table's shape, so nothing jumps when data arrives. */
+  .vd-skeleton {
+    @apply block h-[10px] rounded-[4px];
+    background: color-mix(in srgb, var(--vd-text) 9%, transparent);
+    animation: vd-pulse 1.4s ease-in-out infinite;
+  }
+
+  .vd-skeleton--circle {
+    @apply size-8 rounded-full;
+  }
+
+  /* Items that enter one after another: set --i on each. */
+  .vd-stagger > * {
+    animation: vd-task-in 260ms var(--vd-ease-out) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  .vd-success-note {
+    @apply flex items-center gap-2 rounded-card border px-[14px] py-[10px];
+    border-color: color-mix(in srgb, var(--vd-success) 35%, var(--vd-border));
+    background: color-mix(in srgb, var(--vd-success) 7%, var(--vd-surface));
+    animation: vd-task-in 200ms var(--vd-ease-out) both;
+  }
+
+  .vd-success-note > svg,
+  .vd-success-note > vd-icon > svg {
+    @apply flex-none text-success;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-page,
+    .vd-skeleton,
+    .vd-stagger > *,
+    .vd-success-note {
+      animation: none;
+    }
+  }
+
+
+  /* ---- Card that opens a section (Home) ---- */
+  .vd-nav-card {
+    @apply grid h-full content-start gap-1 rounded-card border border-line bg-surface p-5 text-fg no-underline;
+    transition:
+      border-color var(--vd-duration-normal) var(--vd-ease-out),
+      box-shadow var(--vd-duration-normal) var(--vd-ease-out),
+      transform var(--vd-duration-normal) var(--vd-ease-out);
+  }
+
+  .vd-nav-card:hover {
+    border-color: color-mix(in srgb, var(--vd-accent) 45%, var(--vd-border));
+    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--vd-accent) 45%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .vd-nav-card__head {
+    @apply mb-3 flex items-start justify-between;
+  }
+
+  .vd-nav-card__icon {
+    @apply inline-grid size-10 place-items-center rounded-[10px] bg-accent-subtle text-on-accent-subtle;
+  }
+
+  .vd-nav-card__go {
+    @apply flex text-muted;
+    transition:
+      color var(--vd-duration-normal) var(--vd-ease-out),
+      transform var(--vd-duration-normal) var(--vd-ease-out);
+  }
+
+  .vd-nav-card:hover .vd-nav-card__go {
+    @apply text-accent;
+    transform: translateX(3px);
+  }
+
+  .vd-nav-card__title {
+    @apply font-semibold;
+  }
+
+  .vd-nav-card__figure {
+    @apply flex min-h-[34px] items-baseline gap-1.5 text-label text-muted;
+  }
+
+  .vd-nav-card__figure strong {
+    @apply text-[26px] font-semibold tracking-[-0.02em] text-fg;
+  }
+
+  .vd-nav-card__text {
+    @apply text-label text-muted;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-nav-card:hover,
+    .vd-nav-card:hover .vd-nav-card__go {
+      transform: none;
+    }
+  }
+
+
+  /* ---- Panel that opens inside a page (invitation form and link) ---- */
+  .vd-panel {
+    @apply mb-6 grid gap-4 rounded-card border border-line bg-surface p-5;
+    animation: vd-task-in 200ms var(--vd-ease-out) both;
+  }
+
+  .vd-panel .vd-section-title {
+    @apply m-0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-panel {
+      animation: none;
+    }
+  }
+
+  /* ---- List of a select (shared/select.ts), placed by the CDK overlay ---- */
+  .vd-listbox {
+    @apply max-h-[min(320px,50dvh)] w-full overflow-y-auto rounded-[10px] border border-line bg-raised p-1 text-fg;
+    box-shadow: var(--vd-shadow-pop);
+    transform-origin: top center;
+    animation: vd-listbox-in var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-listbox__option {
+    @apply flex min-h-9 cursor-pointer items-center gap-2 rounded-[6px] px-2 py-1.5 text-label;
+  }
+
+  .vd-listbox__option[data-active='true'] {
+    background: var(--vd-hover);
+  }
+
+  .vd-listbox__option[aria-selected='true'] {
+    @apply font-medium;
+  }
+
+  .vd-listbox__check {
+    @apply flex text-accent;
+  }
+
+  @media (pointer: coarse) {
+    .vd-listbox__option {
+      @apply min-h-[44px];
+    }
+  }
+
+  @keyframes vd-listbox-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98) translateY(-4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-listbox {
+      animation: none;
+    }
+  }
+}
+
+@keyframes vd-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

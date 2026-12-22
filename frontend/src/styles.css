@@ -1,7 +1,21 @@
-/* Global styles. Brand tokens are the only source of colors, type and spacing (BRAND_GUIDELINES.md). */
+/*
+ * Global styles. Brand tokens are the only source of colors, type and spacing (BRAND_GUIDELINES.md);
+ * Tailwind utilities read them through theme.css (VD-044). Tailwind's preflight is not loaded:
+ * base.css is the reset, in the base layer so utilities always win over it.
+ */
+@layer theme, base, components, utilities;
+
 @import '@fontsource-variable/geist';
+@import 'tailwindcss/theme.css' layer(theme);
 @import './styles/brand-tokens.css';
-@import './styles/base.css';
-@import './styles/controls.css';
-@import './styles/shell.css';
-@import './styles/tickets.css';
+@import './styles/base.css' layer(base);
+@import './styles/components/controls.css';
+@import './styles/components/ui.css';
+@import './styles/components/shell.css';
+@import './styles/components/tickets.css';
+@import './styles/components/auth.css';
+@import './styles/components/illustration.css';
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './styles/theme.css';
+
+@source './app';

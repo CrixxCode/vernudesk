@@ -68,10 +68,19 @@ describe('TicketPage', () => {
 
   const element = () => fixture.nativeElement as HTMLElement;
   const buttons = () => [...element().querySelectorAll<HTMLButtonElement>('.transitions button')].map((button) => button.textContent?.trim());
-  const select = (selector: string, value: string) => {
-    const field = query<HTMLSelectElement>(fixture, selector);
-    field.value = value;
-    field.dispatchEvent(new Event('change'));
+  /** The labels of a select's list, opened with a click. */
+  const openOptions = async (selector: string) => {
+    query<HTMLElement>(fixture, selector).click();
+    await settle(fixture);
+    return [...document.querySelectorAll<HTMLElement>('[role=option]')];
+  };
+  const select = async (selector: string, label: string) => {
+    const option = (await openOptions(selector)).find((item) => item.textContent?.trim() === label);
+    if (!option) {
+      throw new Error(`No option "${label}" in ${selector}`);
+    }
+    option.click();
+    await settle(fixture);
   };
   const write = (text: string) => {
     const area = query<HTMLTextAreaElement>(fixture, '#compose-body');
@@ -113,7 +122,7 @@ describe('TicketPage', () => {
       expect(query(fixture, 'h1').textContent).toContain('Printer offline');
       expect(textOf(fixture)).toContain('It stopped this morning.');
       expect(textOf(fixture)).toContain('2 replies');
-      const posts = element().querySelectorAll('.post');
+      const posts = element().querySelectorAll('.vd-post');
       expect(posts[2].classList).toContain('is-internal');
       expect(posts[2].textContent).toContain('Internal note');
       expect(posts[0].querySelector('a.vd-file')?.getAttribute('href')).toBe('/files/org-1/t-1/a-1');
@@ -177,10 +186,13 @@ describe('TicketPage', () => {
 
       expect(api['changeStatus']).toHaveBeenCalledWith('org-1', 't-1', 'CLOSED');
       expect(textOf(fixture)).toContain("Closed. Its status, assignee and priority can't change.");
-      expect(query<HTMLSelectElement>(fixture, '#ticket-assignee').disabled).toBe(true);
-      expect(query<HTMLSelectElement>(fixture, '#ticket-priority').disabled).toBe(true);
+      expect(query(fixture, '#ticket-assignee').getAttribute('aria-disabled')).toBe('true');
+      expect(query(fixture, '#ticket-priority').getAttribute('aria-disabled')).toBe('true');
+      expect(await openOptions('#ticket-assignee')).toEqual([]);
       const [reply, note] = element().querySelectorAll<HTMLButtonElement>('.composer__tabs button');
-      expect(reply.disabled).toBe(true);
+      expect(reply.getAttribute('aria-disabled')).toBe('true');
+      reply.click();
+      await settle(fixture);
       expect(note.getAttribute('aria-pressed')).toBe('true');
       expect(textOf(fixture)).toContain('This ticket is closed. You can still add internal notes.');
     });
@@ -189,13 +201,22 @@ describe('TicketPage', () => {
       api['assign'].mockResolvedValueOnce(details({ assigneeMembershipId: 'm-owner', assigneeName: 'Olivia Owner' }));
       await render(agentOrg);
 
-      const options = [...query<HTMLSelectElement>(fixture, '#ticket-assignee').options].map((option) => option.textContent?.trim());
-      expect(options).toEqual(['Unassigned', 'Ana Agent (you)', 'Olivia Owner']);
+      const trigger = query(fixture, '#ticket-assignee');
+      expect(trigger.getAttribute('role')).toBe('combobox');
+      expect(trigger.textContent?.trim()).toBe('Unassigned');
+      const listed = await openOptions('#ticket-assignee');
+      expect(listed.map((option) => option.textContent?.trim())).toEqual(['Unassigned', 'Ana Agent (you)', 'Olivia Owner']);
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(document.querySelector('[role=option][aria-selected=true]')?.textContent?.trim()).toBe('Unassigned');
 
-      select('#ticket-assignee', 'm-owner');
+      listed[2].click();
+      await settle(fixture);
       await settle(fixture);
       expect(api['assign']).toHaveBeenCalledWith('org-1', 't-1', 'm-owner');
       expect(query(fixture, '[role=status]').textContent).toContain('Assigned to Olivia Owner.');
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(trigger.textContent?.trim()).toBe('Olivia Owner');
+      expect(document.activeElement).toBe(trigger);
 
       api['assign'].mockResolvedValueOnce(details({ assigneeMembershipId: 'm-agent', assigneeName: 'Ana Agent' }));
       query<HTMLButtonElement>(fixture, '.assign-me').click();
@@ -204,20 +225,66 @@ describe('TicketPage', () => {
       expect(element().querySelector('.assign-me')).toBeNull();
 
       api['unassign'].mockResolvedValue(details());
-      select('#ticket-assignee', '');
+      await select('#ticket-assignee', 'Unassigned');
       await settle(fixture);
       expect(api['unassign']).toHaveBeenCalledWith('org-1', 't-1');
+    });
+
+    it('chooses the priority from the keyboard and closes the list with Escape', async () => {
+      api['changePriority'].mockResolvedValue(details({ priority: 'MEDIUM' }));
+      await render(agentOrg);
+      const trigger = query(fixture, '#ticket-priority');
+      const press = async (key: string) => {
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await settle(fixture);
+      };
+      trigger.focus();
+
+      await press('ArrowDown');
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      await press('Escape');
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(api['changePriority']).not.toHaveBeenCalled();
+
+      await press('Enter');
+      const active = () => document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent?.trim();
+      // The list opens on the current priority.
+      expect(active()).toBe('High');
+      await press('ArrowUp');
+      expect(active()).toBe('Medium');
+      await press('Enter');
+
+      expect(api['changePriority']).toHaveBeenCalledWith('org-1', 't-1', 'MEDIUM');
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(trigger);
     });
 
     it('changes the priority', async () => {
       api['changePriority'].mockResolvedValue(details({ priority: 'LOW' }));
       await render(agentOrg);
 
-      select('#ticket-priority', 'LOW');
+      await select('#ticket-priority', 'Low');
       await settle(fixture);
 
       expect(api['changePriority']).toHaveBeenCalledWith('org-1', 't-1', 'LOW');
       expect(query(fixture, '.head__meta').textContent).toContain('Low');
+    });
+
+    it('moves between the message types with the arrow keys, with one tab stop', async () => {
+      await render(agentOrg);
+
+      const [reply, note] = element().querySelectorAll<HTMLButtonElement>('.composer__tabs button');
+      expect(query(fixture, '.composer__tabs').getAttribute('role')).toBe('toolbar');
+      expect([reply.tabIndex, note.tabIndex]).toEqual([0, -1]);
+      reply.focus();
+      reply.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await settle(fixture);
+      expect(document.activeElement).toBe(note);
+      expect([reply.tabIndex, note.tabIndex]).toEqual([-1, 0]);
+      note.click();
+      await settle(fixture);
+      expect(note.getAttribute('aria-pressed')).toBe('true');
+      expect(reply.getAttribute('aria-pressed')).toBe('false');
     });
 
     it('adds an internal note with its files', async () => {
@@ -238,7 +305,7 @@ describe('TicketPage', () => {
 
       expect(api['comment']).toHaveBeenCalledWith('org-1', 't-1', 'Driver issue.', 'INTERNAL');
       expect(api['upload']).toHaveBeenCalledWith('org-1', 't-1', [trace], 'c-9');
-      expect(element().querySelector('.post.is-new')?.textContent).toContain('trace.txt');
+      expect(element().querySelector('.vd-post.is-new')?.textContent).toContain('trace.txt');
       expect(query<HTMLTextAreaElement>(fixture, '#compose-body').value).toBe('');
       expect(query(fixture, '[role=status]').textContent).toContain('Internal note added.');
     });
@@ -295,7 +362,7 @@ describe('TicketPage', () => {
       await settle(fixture);
 
       expect(api['comment']).toHaveBeenCalledWith('org-1', 't-1', 'Thanks', 'PUBLIC');
-      expect(element().querySelector('.post.is-new')?.textContent).toContain('You');
+      expect(element().querySelector('.vd-post.is-new')?.textContent).toContain('You');
     });
 
     it('points to a new request when the request is closed', async () => {

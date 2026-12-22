@@ -1,0 +1,104 @@
+/*
+ * Pieces of the Application Shell (VD-S1-10, alternative D in docs/design/shell/direction-approved.md)
+ * that repeat inside its template: the sidebar buttons, the account and organization menus
+ * (Angular Aria sets `data-visible` on them) and the tooltips of the collapsed sidebar. The layout
+ * itself is in Tailwind utilities in organization-shell.html (VD-044).
+ */
+@layer components {
+  .vd-side-button {
+    @apply flex min-h-10 w-full cursor-pointer items-center gap-[10px] rounded-[8px] border-0 bg-transparent px-2 py-1.5 text-left text-label font-medium text-fg;
+    transition: background-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-side-button:hover {
+    background: var(--vd-hover);
+  }
+
+  /* ---- Menus (account and organization) ---- */
+  .vd-menu {
+    @apply invisible absolute z-60 min-w-[260px] origin-bottom-left rounded-[10px] border border-line bg-raised p-1.5 text-fg opacity-0;
+    box-shadow: var(--vd-shadow-pop);
+    transform: scale(0.97) translateY(4px);
+    transition:
+      opacity var(--vd-duration-fast) var(--vd-ease-out),
+      transform var(--vd-duration-normal) var(--vd-ease-out),
+      visibility 0s linear var(--vd-duration-normal);
+  }
+
+  .vd-menu[data-visible='true'] {
+    @apply visible opacity-100;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .vd-menu__label {
+    @apply px-2 pt-1.5 pb-1 text-caption text-muted;
+  }
+
+  .vd-menu__item {
+    @apply flex min-h-10 w-full cursor-pointer items-center gap-[10px] rounded-[6px] border-0 bg-transparent px-2 py-1.5 text-left text-label font-medium text-fg no-underline;
+  }
+
+  .vd-menu__item:hover {
+    background: var(--vd-hover);
+  }
+
+  .vd-menu__item[aria-disabled='true'] {
+    @apply cursor-progress opacity-70;
+  }
+
+  .vd-menu__text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+
+  .vd-menu__text small,
+  .vd-menu__account small {
+    @apply text-caption font-normal text-muted;
+  }
+
+  .vd-menu__check {
+    @apply flex text-accent;
+  }
+
+  .vd-menu__note {
+    @apply mx-2 mt-1 mb-1.5 text-caption text-muted;
+  }
+
+  .vd-menu__separator {
+    @apply my-1.5 h-px bg-line;
+  }
+
+  .vd-menu__account {
+    @apply flex items-center gap-[10px] p-2;
+  }
+
+  .vd-menu__account strong,
+  .vd-menu__account small {
+    @apply block;
+  }
+
+  .vd-menu__account strong {
+    @apply text-label font-semibold;
+  }
+
+  /* ---- Collapsed sidebar: a column of icons with tooltips (desktop only) ---- */
+  @media (width >= 761px) {
+    [data-collapsed] .vd-side-button {
+      @apply justify-center px-0;
+    }
+
+    [data-collapsed] [data-tip] {
+      @apply relative;
+    }
+
+    [data-collapsed] [data-tip]:hover::after,
+    [data-collapsed] [data-tip]:focus-visible::after {
+      @apply pointer-events-none absolute top-1/2 left-[calc(100%+12px)] z-70 rounded-[6px] px-[9px] py-[5px] text-caption font-medium whitespace-nowrap;
+      background: #181a23;
+      color: #f4f4f7;
+      box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+      content: attr(data-tip);
+      transform: translateY(-50%);
+    }
+  }
+}

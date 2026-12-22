@@ -1,0 +1,295 @@
+/*
+ * Pieces shared by the ticket screens (VD-S2-06, disposition "Page" in
+ * docs/design/tickets/direction-approved.md): status and priority, plain form controls, file chips,
+ * the error summary and the facts of a ticket (Tailwind components layer, VD-044).
+ */
+@layer components {
+  /* ---- Status and priority ---- */
+  .vd-status[data-status='NEW'] {
+    @apply text-info;
+  }
+
+  .vd-status[data-status='IN_PROGRESS'] {
+    @apply text-warning;
+  }
+
+  .vd-status[data-status='RESOLVED'] {
+    @apply text-success;
+  }
+
+  .vd-status[data-status='CLOSED'] {
+    @apply text-muted;
+  }
+
+  .vd-priority {
+    @apply inline-flex items-center gap-2 whitespace-nowrap text-fg;
+  }
+
+  .vd-priority svg {
+    @apply text-muted;
+  }
+
+  .vd-priority[data-priority='MEDIUM'] svg {
+    @apply text-warning;
+  }
+
+  .vd-priority[data-priority='HIGH'] svg {
+    @apply text-danger;
+  }
+
+  /* ---- Rows that open as a whole ---- */
+  .vd-table tbody tr.vd-row-link {
+    @apply cursor-pointer;
+  }
+
+  .vd-row-link .vd-row-link__title {
+    @apply font-medium text-fg no-underline;
+  }
+
+  .vd-row-link .vd-row-link__title:hover {
+    @apply underline underline-offset-3;
+  }
+
+  .vd-unassigned {
+    @apply inline-flex items-center gap-2 text-muted;
+  }
+
+  .vd-unassigned::before {
+    @apply size-[22px] rounded-full border border-dashed border-line-control;
+    content: '';
+  }
+
+  /* ---- Back link ---- */
+  .vd-back {
+    @apply mt-0 mr-0 mb-[14px] -ml-2 inline-flex items-center gap-1.5 rounded-[6px] py-1 pr-2 pl-1.5 text-label text-muted no-underline;
+  }
+
+  .vd-back:hover {
+    @apply bg-[var(--vd-hover)] text-fg;
+  }
+
+  /* ---- Plain form controls (label above the control) ---- */
+  .vd-label {
+    @apply mb-1.5 block text-label font-medium;
+  }
+
+  .vd-label small {
+    @apply text-[length:inherit] font-normal text-muted;
+  }
+
+  .vd-input,
+  .vd-textarea,
+  .vd-select {
+    @apply block w-full rounded-button border border-line-control bg-surface text-fg;
+    font: inherit;
+    font-size: var(--vd-font-body);
+    transition: border-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-input {
+    @apply h-10 px-3;
+  }
+
+  .vd-textarea {
+    @apply min-h-[180px] resize-y px-3 py-[10px] leading-[1.55];
+  }
+
+  .vd-select {
+    @apply h-9 cursor-pointer appearance-none border-line pr-8 pl-[10px];
+    background: var(--vd-surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23818698' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 8px center;
+    font-size: var(--vd-font-label);
+  }
+
+  .vd-select:hover:not([aria-disabled='true']) {
+    @apply border-line-control;
+  }
+
+  .vd-select[aria-disabled='true'] {
+    @apply cursor-not-allowed opacity-55;
+  }
+
+  .vd-input:focus-visible,
+  .vd-textarea:focus-visible,
+  .vd-select:focus-visible {
+    @apply outline-2 outline-offset-1 outline-focus;
+  }
+
+  .vd-input[aria-invalid='true'],
+  .vd-textarea[aria-invalid='true'] {
+    @apply border-danger;
+  }
+
+  .vd-help {
+    @apply mt-1.5 flex justify-between gap-3 text-caption text-muted;
+  }
+
+  .vd-help .vd-counter {
+    @apply ml-auto tabular-nums;
+  }
+
+  .vd-error-text {
+    @apply mt-1.5 text-caption text-danger;
+  }
+
+  /* ---- Files ---- */
+  .vd-files {
+    @apply mx-0 mt-3 mb-0 flex list-none flex-wrap gap-2 p-0;
+  }
+
+  .vd-file {
+    @apply inline-flex h-[34px] max-w-full items-center gap-2 rounded-button border border-line bg-surface pr-[10px] pl-2 text-caption text-fg no-underline;
+    transition: border-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  a.vd-file:hover {
+    @apply border-line-control;
+  }
+
+  .vd-file svg {
+    @apply text-muted;
+  }
+
+  .vd-file__name {
+    @apply max-w-[28ch] truncate font-medium;
+  }
+
+  .vd-file__size {
+    @apply text-muted tabular-nums;
+  }
+
+  .vd-file__remove {
+    @apply -mr-1 grid size-6 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted;
+  }
+
+  .vd-file__remove:hover {
+    @apply bg-[var(--vd-hover)] text-fg;
+  }
+
+  .vd-file-errors {
+    @apply mx-0 mt-2 mb-0 list-none p-0 text-caption text-danger;
+  }
+
+  /* ---- Error summary of a form ---- */
+  .vd-error-summary {
+    @apply rounded-card border px-[14px] py-3 text-label;
+    border-color: color-mix(in srgb, var(--vd-danger) 40%, var(--vd-border));
+    background: color-mix(in srgb, var(--vd-danger) 6%, var(--vd-surface));
+    animation: vd-task-in 180ms var(--vd-ease-out) both;
+  }
+
+  .vd-error-summary:focus {
+    @apply outline-2 outline-offset-2 outline-danger;
+  }
+
+  .vd-error-summary h2 {
+    @apply mb-1 text-label font-semibold text-danger;
+  }
+
+  .vd-error-summary ul {
+    @apply m-0 pl-[18px];
+  }
+
+  .vd-error-summary a {
+    @apply text-danger;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-error-summary {
+      animation: none;
+    }
+  }
+
+  /* ---- Facts of a ticket (definition list) and the closed-request note ---- */
+  .vd-facts {
+    @apply m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-caption;
+  }
+
+  .vd-facts div {
+    @apply contents;
+  }
+
+  .vd-facts dt {
+    @apply text-muted;
+  }
+
+  .vd-facts dd {
+    @apply m-0;
+  }
+
+  .vd-closed-note {
+    @apply mt-5 flex flex-wrap items-center gap-[10px] rounded-card border border-line px-[14px] py-3 text-label;
+    background: color-mix(in srgb, var(--vd-text) 3%, var(--vd-surface));
+  }
+
+  .vd-closed-note p {
+    @apply min-w-[200px] flex-1;
+  }
+
+  .vd-closed-note vd-icon,
+  .vd-closed-note > svg {
+    @apply text-muted;
+  }
+
+  /* ---- Conversation of a ticket ---- */
+  .vd-post {
+    @apply rounded-card border border-line bg-surface px-4 py-[14px];
+  }
+
+  .vd-post.is-new {
+    animation: vd-task-in 180ms var(--vd-ease-out) both;
+  }
+
+  /* Internal notes: amber, with a lock and a label, so the colour is never the only cue. */
+  .vd-post.is-internal {
+    border-color: color-mix(in srgb, var(--vd-warning) 35%, var(--vd-border));
+    background: color-mix(in srgb, var(--vd-warning) 6%, var(--vd-surface));
+  }
+
+  .vd-post__head {
+    @apply mb-2 flex flex-wrap items-center gap-x-[10px] gap-y-1.5 text-label;
+  }
+
+  .vd-post__head strong {
+    @apply font-semibold;
+  }
+
+  .vd-post__head .vd-tag {
+    @apply -ml-1;
+  }
+
+  .vd-post__head time,
+  .vd-post__head .vd-muted {
+    @apply text-caption;
+  }
+
+  .vd-post__tag {
+    @apply inline-flex h-5 items-center gap-1 rounded-[4px] px-[7px] text-[11px] font-medium text-muted;
+    background: color-mix(in srgb, var(--vd-text) 6%, transparent);
+  }
+
+  .vd-post__tag--internal {
+    background: color-mix(in srgb, var(--vd-warning) 16%, transparent);
+    color: color-mix(in srgb, var(--vd-warning) 80%, var(--vd-text));
+  }
+
+  .vd-post__body {
+    @apply text-body leading-[1.6] wrap-anywhere whitespace-pre-line;
+  }
+
+  /* ---- Properties of a ticket ---- */
+  .vd-prop-label {
+    @apply mb-1.5 block text-caption font-medium text-muted;
+  }
+
+  .vd-prop-value {
+    @apply flex min-h-7 items-center text-label;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-post.is-new {
+      animation: none;
+    }
+  }
+}

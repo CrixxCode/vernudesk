@@ -1,29 +1,53 @@
 @if (active.organization(); as organization) {
-  <a class="vd-skip-link" href="#vd-main">Skip to content</a>
-  <div
-    class="vd-shell"
-    [class.is-collapsed]="collapsed()"
-    [class.is-nav-open]="navOpen()"
-    [class.is-assistant-open]="assistantOpen()"
+  <a
+    class="fixed top-2 left-2 z-100 -translate-y-[200%] rounded-button bg-surface px-3 py-2 text-fg focus:translate-none focus:shadow-[var(--vd-shadow-pop)]"
+    href="#vd-main"
+    >Skip to content</a
   >
-    <aside class="vd-side" id="vd-sidebar" aria-label="Sidebar">
-      <div class="vd-side__inner">
-        <a class="vd-side__brand" [routerLink]="linkFor('')" data-tip="Home">
-          <svg class="vd-side__symbol" viewBox="8 12 96 72" aria-hidden="true" focusable="false">
+  <div
+    class="group/shell flex h-dvh bg-[var(--vd-shell-frame)]"
+    id="vd-shell"
+    [attr.data-collapsed]="collapsed() ? '' : null"
+    [attr.data-nav-open]="navOpen() ? '' : null"
+    [attr.data-assistant-open]="assistantOpen() ? '' : null"
+  >
+    <aside
+      class="relative z-30 w-[var(--vd-shell-side)] flex-none transition-[width] duration-normal ease-out md:group-data-collapsed/shell:w-[var(--vd-shell-side-collapsed)] max-md:z-40 max-md:w-0"
+      id="vd-sidebar"
+      aria-label="Sidebar"
+    >
+      <div
+        class="absolute inset-0 flex flex-col pt-[10px] pr-2 pb-[10px] pl-[10px] md:group-data-collapsed/shell:px-2 max-md:fixed max-md:right-auto max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:bg-[var(--vd-shell-frame)] max-md:transition-[translate] max-md:duration-normal max-md:ease-out max-md:group-data-nav-open/shell:translate-none"
+      >
+        <a
+          class="flex h-12 flex-none items-center gap-[10px] overflow-hidden rounded-[8px] px-[10px] text-[15px] font-semibold tracking-[-0.012em] whitespace-nowrap text-fg no-underline hover:bg-[var(--vd-hover)] md:group-data-collapsed/shell:justify-center md:group-data-collapsed/shell:p-0"
+          [routerLink]="linkFor('')"
+          data-tip="Home"
+        >
+          <svg class="h-[18px] w-6 flex-none" viewBox="8 12 96 72" aria-hidden="true" focusable="false">
             <path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7" />
             <path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB" />
           </svg>
-          <span class="vd-side__text" translate="no">VernuDesk</span>
+          <span class="md:group-data-collapsed/shell:hidden" translate="no">VernuDesk</span>
           <span class="vd-visually-hidden">, home of {{ organization.name }}</span>
         </a>
 
-        <nav class="vd-side__nav" aria-label="Organization navigation">
+        <nav
+          class="mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain md:group-data-collapsed/shell:overflow-visible"
+          aria-label="Organization navigation"
+        >
           @for (group of navigation(); track group.label) {
-            <div class="vd-nav-group" role="group" [attr.aria-labelledby]="'vd-nav-' + $index">
-              <div class="vd-nav-group__label" [id]="'vd-nav-' + $index">{{ group.label }}</div>
+            <div
+              class="not-first:mt-[22px] md:group-data-collapsed/shell:not-first:mt-3 md:group-data-collapsed/shell:not-first:border-t md:group-data-collapsed/shell:not-first:border-line md:group-data-collapsed/shell:not-first:pt-3"
+              role="group"
+              [attr.aria-labelledby]="'vd-nav-' + $index"
+            >
+              <div class="px-[10px] pb-1.5 text-caption text-muted md:group-data-collapsed/shell:hidden" [id]="'vd-nav-' + $index">
+                {{ group.label }}
+              </div>
               @for (entry of group.entries; track entry.path) {
                 <a
-                  class="vd-nav-item"
+                  class="vd-nav-item flex h-[34px] items-center gap-[10px] rounded-[7px] px-[10px] text-label font-medium whitespace-nowrap text-muted no-underline transition-[background-color,color] duration-fast ease-out hover:bg-[var(--vd-hover)] hover:text-fg aria-[current=page]:bg-surface aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--vd-border),0_1px_2px_rgb(12_13_18/0.06)] md:group-data-collapsed/shell:justify-center md:group-data-collapsed/shell:px-0 [a+&]:mt-0.5 [&[aria-current=page]_vd-icon]:text-accent"
                   [routerLink]="linkFor(entry.path)"
                   routerLinkActive="is-active"
                   [routerLinkActiveOptions]="{ exact: entry.path === '' }"
@@ -31,27 +55,34 @@
                   [attr.data-tip]="entry.label"
                 >
                   <vd-icon [name]="entry.icon" [size]="18" />
-                  <span class="vd-side__text">{{ entry.label }}</span>
+                  <span class="md:group-data-collapsed/shell:hidden">{{ entry.label }}</span>
                 </a>
               }
             </div>
           }
         </nav>
 
-        <div class="vd-side__account vd-menu-root">
+        <div class="relative flex-none">
           <button
-            class="vd-side__button"
+            class="vd-side-button"
+            id="vd-account-button"
             type="button"
-            aria-controls="vd-account-menu"
-            [attr.aria-expanded]="openMenu() === 'account'"
+            ngMenuTrigger
+            [menu]="accountMenu"
             data-tip="Account and theme"
             [attr.aria-label]="auth.account()?.displayName + ', account and theme'"
-            (click)="toggleMenu('account')"
           >
             <span class="vd-avatar" aria-hidden="true">{{ initialsOf(auth.account()?.displayName) }}</span>
-            <span class="vd-side__text" translate="no">{{ auth.account()?.displayName }}</span>
+            <span class="truncate md:group-data-collapsed/shell:hidden" translate="no">{{ auth.account()?.displayName }}</span>
           </button>
-          <div class="vd-menu vd-menu--up" id="vd-account-menu" [class.is-open]="openMenu() === 'account'">
+          <div
+            class="vd-menu bottom-[calc(100%+6px)] left-0"
+            id="vd-account-menu"
+            ngMenu
+            #accountMenu="ngMenu"
+            aria-label="Account and theme"
+            (itemSelected)="chooseAccountItem($event)"
+          >
             <div class="vd-menu__account">
               <span class="vd-avatar vd-avatar--large" aria-hidden="true">{{ initialsOf(auth.account()?.displayName) }}</span>
               <span>
@@ -59,48 +90,53 @@
                 <small translate="no">{{ auth.account()?.email }}</small>
               </span>
             </div>
-            <div class="vd-menu__separator"></div>
+            <div class="vd-menu__separator" role="separator"></div>
             <div class="vd-menu__label" id="vd-theme-label">Theme</div>
             <div class="vd-segmented vd-segmented--theme" role="group" aria-labelledby="vd-theme-label">
               @for (option of themes; track option.value) {
-                <button type="button" [attr.aria-pressed]="theme.preference() === option.value" (click)="setTheme(option.value)">
+                <div ngMenuItem role="menuitemradio" [value]="option.value" [attr.aria-checked]="theme.preference() === option.value">
                   <vd-icon [name]="option.icon" [size]="15" />
                   {{ option.label }}
-                </button>
+                </div>
               }
             </div>
-            <div class="vd-menu__separator"></div>
-            <button class="vd-menu__item" type="button" [disabled]="signingOut()" (click)="signOut()">
+            <div class="vd-menu__separator" role="separator"></div>
+            <div class="vd-menu__item" id="vd-sign-out" ngMenuItem value="sign-out" [disabled]="signingOut()">
               <vd-icon name="log-out" [size]="16" />
               Sign out
-            </button>
+            </div>
           </div>
         </div>
 
-        <div class="vd-side__organization vd-menu-root">
+        <div class="relative mt-1.5 flex-none border-t border-line pt-1.5">
           <button
-            class="vd-side__button vd-side__button--organization"
+            class="vd-side-button p-2 md:group-data-collapsed/shell:px-0"
+            id="vd-organization-button"
             type="button"
-            aria-controls="vd-organization-menu"
-            [attr.aria-expanded]="openMenu() === 'organization'"
+            ngMenuTrigger
+            [menu]="organizationMenu"
             data-tip="Switch organization"
             [attr.aria-label]="organization.name + ', ' + roleLabel(organization.role) + '. Switch organization'"
-            (click)="toggleMenu('organization')"
           >
             <span class="vd-org-tile" aria-hidden="true">{{ initialsOf(organization.name) }}</span>
-            <span class="vd-side__organization-text vd-side__text">
-              <span translate="no">{{ organization.name }}</span>
-              <small>{{ roleLabel(organization.role) }}</small>
+            <span class="flex min-w-0 flex-1 flex-col truncate leading-[1.3] md:group-data-collapsed/shell:hidden">
+              <span class="truncate text-[14px] font-semibold tracking-[-0.006em]" translate="no">{{ organization.name }}</span>
+              <small class="text-caption font-normal text-muted">{{ roleLabel(organization.role) }}</small>
             </span>
-            <span class="vd-side__chevrons vd-side__text"><vd-icon name="chevrons-up-down" [size]="16" /></span>
+            <span class="flex truncate text-muted md:group-data-collapsed/shell:hidden"><vd-icon name="chevrons-up-down" [size]="16" /></span>
           </button>
-          <div class="vd-menu vd-menu--up" id="vd-organization-menu" [class.is-open]="openMenu() === 'organization'">
-            <div class="vd-menu__label">Your organizations</div>
+          <div class="vd-menu bottom-[calc(100%+6px)] left-0" id="vd-organization-menu" ngMenu #organizationMenu="ngMenu" aria-label="Your organizations">
+            <div class="vd-menu__label" aria-hidden="true">Your organizations</div>
             @for (option of organizations(); track option.id) {
+              <!-- A real link, so a modified click opens another tab; Enter follows it too. -->
               <a
+                #organizationLink
                 class="vd-menu__item"
+                ngMenuItem
+                [value]="option.id"
                 [routerLink]="['/o', option.id]"
                 [attr.aria-current]="option.id === organization.id ? 'true' : null"
+                (keydown.enter)="organizationLink.click()"
               >
                 <span class="vd-org-tile vd-org-tile--quiet" aria-hidden="true">{{ initialsOf(option.name) }}</span>
                 <span class="vd-menu__text">
@@ -117,13 +153,22 @@
         </div>
       </div>
     </aside>
-    <div class="vd-shell__scrim" aria-hidden="true" (click)="navOpen.set(false)"></div>
+    <div
+      class="hidden max-md:pointer-events-none max-md:fixed max-md:inset-0 max-md:z-30 max-md:block max-md:bg-[rgb(12_13_18/0.5)] max-md:opacity-0 max-md:transition-opacity max-md:duration-normal max-md:ease-out max-md:group-data-nav-open/shell:pointer-events-auto max-md:group-data-nav-open/shell:opacity-100"
+      id="vd-scrim"
+      aria-hidden="true"
+      (click)="navOpen.set(false)"
+    ></div>
 
-    <div class="vd-stage">
-      <section class="vd-canvas" aria-label="Workspace">
-        <header class="vd-canvas__top">
+    <div class="flex min-w-0 flex-1 py-2 pr-2 pl-0 max-md:p-0">
+      <section
+        class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[var(--vd-shell-canvas-shadow)] max-md:rounded-none max-md:border-0"
+        aria-label="Workspace"
+      >
+        <header class="flex h-[52px] flex-none items-center gap-2 px-[10px]">
           <button
-            class="vd-icon-button vd-only-desktop"
+            class="vd-icon-button max-md:hidden"
+            id="vd-collapse-toggle"
             type="button"
             aria-controls="vd-sidebar"
             aria-keyshortcuts="["
@@ -134,7 +179,8 @@
             <vd-icon name="panel-left" [size]="18" />
           </button>
           <button
-            class="vd-icon-button vd-only-mobile"
+            class="vd-icon-button hidden max-md:inline-grid"
+            id="vd-nav-toggle"
             type="button"
             aria-controls="vd-sidebar"
             aria-label="Open navigation"
@@ -143,20 +189,20 @@
           >
             <vd-icon name="menu" [size]="20" />
           </button>
-          <div class="vd-crumbs">
+          <div class="flex min-w-0 items-center gap-2 pl-1 text-label whitespace-nowrap text-muted" id="vd-crumbs">
             @if (collapsed()) {
-              <span class="vd-crumbs__organization" translate="no">{{ organization.name }}</span>
-              <span class="vd-crumbs__separator" aria-hidden="true">/</span>
+              <span class="overflow-hidden text-ellipsis max-md:hidden" translate="no">{{ organization.name }}</span>
+              <span class="text-line-control max-md:hidden" aria-hidden="true">/</span>
             }
             @if (crumb.detail(); as detail) {
-              <a class="vd-crumbs__link" [routerLink]="linkFor(section())">{{ sectionLabel() }}</a>
-              <span class="vd-crumbs__separator vd-crumbs__separator--always" aria-hidden="true">/</span>
-              <strong class="vd-crumbs__detail">{{ detail }}</strong>
+              <a class="text-inherit no-underline hover:text-fg" id="vd-crumb-section" [routerLink]="linkFor(section())">{{ sectionLabel() }}</a>
+              <span class="text-line-control" aria-hidden="true">/</span>
+              <strong class="min-w-0 overflow-hidden font-semibold text-ellipsis text-fg" id="vd-crumb-detail">{{ detail }}</strong>
             } @else {
-              <strong>{{ sectionLabel() }}</strong>
+              <strong class="font-semibold text-fg" id="vd-crumb-detail">{{ sectionLabel() }}</strong>
             }
           </div>
-          <div class="vd-canvas__actions">
+          <div class="ml-auto flex gap-1.5">
             <button
               class="vd-action vd-action--ghost"
               id="vd-assistant-toggle"
@@ -168,33 +214,42 @@
               (click)="toggleAssistant()"
             >
               <vd-icon name="sparkles" [size]="16" />
-              <span class="vd-hide-mobile">Ask</span>
-              <kbd class="vd-hide-mobile" translate="no">J</kbd>
+              <span class="max-md:hidden">Ask</span>
+              <kbd class="vd-kbd max-md:hidden" translate="no">J</kbd>
             </button>
             <a class="vd-action" id="vd-new-ticket" [routerLink]="linkFor('tickets/new')" [attr.aria-label]="newTicketLabel()">
               <vd-icon name="plus" [size]="16" />
-              <span class="vd-hide-mobile">{{ newTicketLabel() }}</span>
+              <span class="max-md:hidden">{{ newTicketLabel() }}</span>
             </a>
           </div>
         </header>
-        <main class="vd-canvas__content" id="vd-main" tabindex="-1">
+        <main class="min-h-0 flex-1 overflow-auto outline-none" id="vd-main" tabindex="-1">
           <router-outlet />
         </main>
       </section>
 
-      <aside class="vd-assistant" id="vd-assistant" aria-labelledby="vd-assistant-title" [attr.inert]="assistantOpen() ? null : ''">
-        <div class="vd-assistant__panel">
-          <header class="vd-assistant__head">
-            <span class="vd-assistant__mark"><vd-icon name="sparkles" [size]="16" /></span>
-            <h2 id="vd-assistant-title">Assistant</h2>
+      <aside
+        class="w-0 flex-none overflow-hidden md:transition-[width,margin-left] md:duration-normal md:ease-out md:group-data-assistant-open/shell:ml-2 md:group-data-assistant-open/shell:w-[var(--vd-shell-assistant)] max-md:fixed max-md:inset-0 max-md:z-50 max-md:m-0 max-md:w-full max-md:translate-y-full max-md:transition-[translate] max-md:duration-normal max-md:ease-out max-md:group-data-assistant-open/shell:translate-none"
+        id="vd-assistant"
+        aria-labelledby="vd-assistant-title"
+        [attr.inert]="assistantOpen() ? null : ''"
+      >
+        <div
+          class="flex h-full w-[var(--vd-shell-assistant)] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[var(--vd-shell-canvas-shadow)] max-md:w-full max-md:rounded-none max-md:border-0"
+        >
+          <header class="flex h-[52px] flex-none items-center gap-[10px] border-b border-line pr-[10px] pl-4">
+            <span class="inline-grid size-7 place-items-center rounded-[8px] bg-accent-subtle text-on-accent-subtle">
+              <vd-icon name="sparkles" [size]="16" />
+            </span>
+            <h2 class="flex-1 text-[14px] font-semibold" id="vd-assistant-title">Assistant</h2>
             <button class="vd-icon-button" id="vd-assistant-close" type="button" aria-label="Close assistant" (click)="toggleAssistant()">
               <vd-icon name="x" [size]="18" />
             </button>
           </header>
-          <div class="vd-assistant__body">
+          <div class="grid flex-1 content-center justify-items-center gap-2 overflow-y-auto overscroll-contain p-6 text-center text-muted">
             <span class="vd-empty__icon"><vd-icon name="sparkles" [size]="22" /></span>
-            <h3>The assistant isn't available yet</h3>
-            <p>
+            <h3 class="text-[15px] font-semibold text-fg">The assistant isn't available yet</h3>
+            <p class="max-w-[34ch] text-label">
               It will answer questions using only {{ organization.name }}'s knowledge base that your role can read, and
               show the sources of each answer.
             </p>
@@ -204,7 +259,7 @@
     </div>
   </div>
 } @else if (error(); as message) {
-  <div class="vd-shell-status">
+  <div class="grid min-h-dvh place-content-center gap-4 p-6">
     <div class="vd-alert" role="alert">
       <vd-icon name="alert" [size]="18" />
       <span>{{ message }}</span>
@@ -212,8 +267,8 @@
     <a routerLink="/organizations">Back to your organizations</a>
   </div>
 } @else {
-  <div class="vd-shell-status">
-    <p class="vd-shell-status__loading" role="status">
+  <div class="grid min-h-dvh place-content-center gap-4 p-6">
+    <p class="flex items-center gap-2 text-muted" role="status">
       <span class="vd-spinner" aria-hidden="true"></span>
       Opening organization…
     </p>

@@ -1,0 +1,235 @@
+/*
+ * Form controls shared by the sign-in, organization and invitation screens (Tailwind components
+ * layer, VD-044: utilities in a template override them).
+ *
+ * Fields follow the reference mockup (icon and text inside the field), but the text is a real
+ * <label> that floats above the value instead of a placeholder, so it stays visible while typing.
+ */
+@layer components {
+  .vd-form {
+    @apply grid gap-[18px];
+  }
+
+  /* The submit button keeps a little more room above it, as in the mockup. */
+  .vd-form > .vd-button--primary:last-child {
+    @apply mt-2;
+  }
+
+  /* Sign-in style: the form follows the title directly, with the mockup's wider gap. */
+  .vd-page-title + .vd-form {
+    @apply mt-4;
+  }
+
+  .vd-field {
+    @apply relative flex min-h-[44px] items-center rounded-[10px] bg-surface;
+    /* Lighter than --vd-border-control to match the mockup; focus and errors stay strong. */
+    border: 1px solid color-mix(in oklab, var(--vd-border-control) 22%, var(--vd-border));
+    transition:
+      border-color var(--vd-duration-normal) ease,
+      box-shadow var(--vd-duration-normal) ease;
+  }
+
+  .vd-field:focus-within {
+    @apply border-focus;
+    box-shadow: 0 0 0 3px var(--vd-accent-subtle);
+  }
+
+  .vd-field[data-invalid='true'] {
+    @apply border-danger;
+  }
+
+  .vd-field__icon {
+    @apply pointer-events-none absolute left-4 flex text-muted;
+  }
+
+  .vd-field__input {
+    @apply min-h-[42px] w-full border-0 bg-transparent pt-[17px] pr-[14px] pb-[3px] pl-11 outline-none;
+    border-radius: inherit;
+  }
+
+  .vd-field__input[readonly] {
+    @apply text-muted;
+  }
+
+  .vd-field__label {
+    @apply pointer-events-none absolute top-1/2 left-11 origin-left text-muted;
+    transform: translateY(-50%);
+    transition: transform var(--vd-duration-normal) var(--vd-ease-out);
+  }
+
+  .vd-field__input:focus + .vd-field__label,
+  .vd-field__input:not(:placeholder-shown) + .vd-field__label,
+  .vd-field__input:-webkit-autofill + .vd-field__label {
+    transform: translateY(-100%) scale(0.78);
+  }
+
+  .vd-field--with-action .vd-field__input {
+    @apply pr-13;
+  }
+
+  .vd-field__action {
+    @apply absolute right-px grid size-[42px] cursor-pointer place-items-center rounded-button border-0 bg-transparent text-muted hover:text-fg;
+  }
+
+  .vd-field-error {
+    @apply -mt-1 text-label text-danger;
+  }
+
+  .vd-hint {
+    @apply -mt-1 text-label text-muted;
+  }
+
+  .vd-hint[hidden] {
+    @apply hidden;
+  }
+
+  .vd-hint--warning {
+    @apply flex items-center gap-1.5;
+    color: color-mix(in srgb, var(--vd-warning) 85%, var(--vd-text));
+  }
+
+  .vd-button {
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-transparent px-5 text-[15px] font-medium;
+    transition:
+      background-color var(--vd-duration-fast) ease,
+      transform 160ms var(--vd-ease-out);
+  }
+
+  /* `transform`, not Tailwind's `scale`, so the transition above animates the press. */
+  .vd-button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .vd-button:disabled {
+    @apply cursor-progress opacity-75;
+  }
+
+  .vd-button--primary {
+    @apply w-full bg-action text-on-action;
+  }
+
+  .vd-button--primary:hover:not(:disabled) {
+    @apply bg-action-hover;
+  }
+
+  .vd-button--quiet {
+    @apply min-h-[44px] bg-transparent px-3 text-body text-muted hover:text-fg;
+  }
+
+  .vd-button--secondary {
+    @apply justify-self-start border-line bg-surface text-fg no-underline;
+  }
+
+  .vd-button--secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vd-text) 5%, var(--vd-surface));
+  }
+
+  .vd-spinner {
+    @apply size-4 rounded-full border-2 border-current border-r-transparent;
+    animation: vd-spin 600ms linear infinite;
+  }
+
+  .vd-alert {
+    @apply flex gap-2 rounded-card border border-danger/40 px-4 py-3 text-fg;
+    background: color-mix(in oklab, var(--vd-danger) 8%, var(--vd-surface));
+  }
+
+  .vd-alert > svg,
+  .vd-alert > vd-icon > svg {
+    @apply mt-0.5 flex-none text-danger;
+  }
+
+  /* Informative messages use the info tone; red stays for errors only. */
+  .vd-notice {
+    @apply flex gap-2 rounded-card border border-info/32 px-4 py-3 text-fg;
+    background: color-mix(in oklab, var(--vd-info) 7%, var(--vd-surface));
+  }
+
+  .vd-notice > svg,
+  .vd-notice > vd-icon > svg {
+    @apply mt-0.5 flex-none text-info;
+  }
+
+  .vd-role {
+    @apply inline-flex rounded-full bg-accent-subtle px-2 py-0.5 text-caption font-medium whitespace-nowrap text-on-accent-subtle;
+  }
+
+  .vd-page-title {
+    @apply text-h1 leading-[1.15] font-bold tracking-[-0.025em];
+  }
+
+  .vd-page-lead {
+    @apply max-w-[44ch] text-muted;
+  }
+
+  /* Text link placed at the end of a row, such as "Forgot password?". */
+  .vd-link {
+    @apply cursor-pointer justify-self-end border-0 bg-transparent px-0 py-0.5 text-label font-semibold text-accent hover:underline;
+  }
+
+  /* Content of one screen inside a frame. Switching screens fades the content only. */
+  .vd-task {
+    @apply grid gap-5;
+    animation: vd-task-in 220ms var(--vd-ease-out) both;
+  }
+
+  /* Title and lead of a screen, kept close together. */
+  .vd-task__head {
+    @apply grid gap-2;
+  }
+
+  .vd-task__head + .vd-form {
+    @apply mt-2;
+  }
+
+  /* A requirement that turns green once met, such as the password length. */
+  .vd-requirement {
+    @apply inline-flex items-center gap-1.5;
+    transition: color var(--vd-duration-normal) ease;
+  }
+
+  .vd-requirement.is-met {
+    @apply text-success;
+  }
+
+  /* Icon above the title of a screen that ends here (invalid link, no organizations). */
+  .vd-status-icon {
+    @apply grid size-12 place-items-center rounded-[12px] text-muted;
+    background: color-mix(in srgb, var(--vd-text) 7%, transparent);
+  }
+
+  .vd-status-icon--accent {
+    @apply bg-accent-subtle text-on-accent-subtle;
+  }
+
+  /* Quiet line at the end of a screen, such as how to get an account. */
+  .vd-foot-note {
+    @apply flex gap-2 border-t border-line pt-4 text-label text-muted;
+  }
+
+  .vd-foot-note > svg,
+  .vd-foot-note > vd-icon > svg {
+    @apply mt-0.5 flex-none;
+  }
+}
+
+@keyframes vd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vd-task-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes vd-task-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
