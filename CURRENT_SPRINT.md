@@ -37,8 +37,8 @@
 
 | Bloqueo | Afecta | Situación |
 |---|---|---|
-| P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
-| P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Abierto**; va con P-2 |
+| P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Resuelto** (VD-047, [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md)): IA solo gratuita; embeddings con Gemini `gemini-embedding-001` (768) y chat Gemini Flash en el Sprint 4; solo datos de demostración |
+| P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Resuelto** (VD-047): PostgreSQL 17 con pgvector 0.8.7 (`pgvector/pgvector:0.8.7-pg17-bookworm`); se recrea el volumen local (autorizado) |
 | Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | **Resuelto** (VD-045): declarada en `package-info.java` y en P-14 |
 | [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) — cola de indexación, contexto RLS de los trabajos en segundo plano, PDFBox y límites | VD-S3-04 a VD-S3-06 | **Resuelto**: aceptado el 2026-12-22 (VD-046) e implementado en VD-S3-04 |
 | P-16 — auditoría | Acciones sobre documentos | Abierto; sin módulo `audit` |
@@ -189,7 +189,9 @@
 | 2026-12-22 | VD-S3-03: listado, lectura y descarga por permiso, visibilidad y publicación; datos de gestión solo para `knowledge:manage` | `.\mvnw.cmd test`: 269 pruebas, 0 fallos | VD-S3-04 |
 | 2026-12-22 | Propuesta de [ADR-0010](docs/adr/0010-indexacion-asincrona-de-documentos.md) para VD-S3-04 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0010 |
 | 2026-12-22 | ADR-0010 aceptado (VD-046). VD-S3-04: cola `indexing_jobs` (`V9`), indexador en tres pasos, extracción con PDFBox y límites, fragmentación, reintentos, `BackgroundOrganizationContext` y reindexación a petición | `.\mvnw.cmd test`: 301 pruebas, 0 fallos; PDF y artículo indexados en la aplicación real | Decidir P-2 y P-15 (VD-S3-05) o seguir con VD-S3-07 |
+| 2026-12-22 | Propuesta de [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md) para P-2 y P-15: embeddings, modelo de lenguaje, política de datos, presupuesto, tabla de vectores con RLS y PostgreSQL 17 con pgvector 0.8.7 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0011 |
+| 2026-12-22 | ADR-0011 aceptado (VD-047) con la IA toda gratuita: Gemini para embeddings y chat, PostgreSQL 17 con pgvector 0.8.7, tabla de vectores propia con RLS; P-2 y P-15 resueltos | Solo documentación | VD-S3-05 |
 
 ## 11. Siguiente acción única
 
-**Decidir P-2 y P-15**: proveedor y modelo de embeddings (dimensión, coste, datos) y versión de pgvector con su imagen de PostgreSQL. Desbloquean VD-S3-05; el agente debe proponerlas con un ADR. Mientras tanto se puede avanzar con VD-S3-07 (biblioteca en Angular con el estado de indexación). VD-S3-06 necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer, que es lo que hacen VD-S3-01 a VD-S3-04.
+**VD-S3-05**: embeddings con Gemini (nivel gratuito, 768 dimensiones) en `knowledge.knowledge_chunk_embeddings` con RLS, imagen `pgvector/pgvector:0.8.7-pg17-bookworm`, extensión en initdb, recreación del volumen local y reindexación única (ADR-0011, VD-047). Hace falta una clave `GEMINI_API_KEY` de un proyecto de AI Studio sin facturación para probarlo de verdad; las pruebas usan un modelo falso. Mientras tanto se puede avanzar con VD-S3-07 (biblioteca en Angular con el estado de indexación). VD-S3-06 necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer, que es lo que hacen VD-S3-01 a VD-S3-04.

@@ -53,9 +53,9 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Documentación API | springdoc-openapi 3.2.1 + Swagger UI (VD-035), solo con el perfil `local` | Implementado: `/swagger-ui.html`, `/v3/api-docs`; anotar los controladores nuevos |
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | Indexación de conocimiento (ADR-0010): cola propia en PostgreSQL escrita en la misma transacción, `@Scheduled` con `SKIP LOCKED`, reintentos con espera; desactivada en las pruebas (`vernudesk.knowledge.indexing.scheduler-enabled=false` en `TestDatabase`) |
-| IA | Spring AI dentro del backend; sin backend Python | No implementado |
+| IA | Spring AI dentro del backend; sin backend Python. Gemini en el nivel gratuito: embeddings `gemini-embedding-001` (768) y chat Flash; solo datos de demostración (VD-047, ADR-0011) | No implementado; embeddings en `VD-S3-05` |
 
-**Pendientes que no debes decidir por tu cuenta:** ampliaciones sobre el MVP con piezas del diseño de datos v1.0 (VD-039), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA, correo, almacenamiento y hosting. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
+**Pendientes que no debes decidir por tu cuenta:** ampliaciones sobre el MVP con piezas del diseño de datos v1.0 (VD-039), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA (VD-047 fija **solo niveles gratuitos** de Google Gemini para embeddings y chat; pasar a un modelo de pago exige una decisión nueva del responsable), correo, almacenamiento y hosting. El proyecto se financia solo: prioriza opciones gratuitas o muy baratas. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 
 ### Organización del repositorio
 

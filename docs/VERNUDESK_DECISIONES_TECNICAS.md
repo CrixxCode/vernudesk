@@ -77,6 +77,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-044 | Angular Aria, Angular CDK y Tailwind CSS v4 sobre los tokens de marca; sin librerías de componentes con estilos | CONFIRMADA |
 | VD-045 | Gestión de la base de conocimientos: PDF de hasta 20 MB, borrado definitivo con su archivo y reemplazo del archivo conservando el documento | CONFIRMADA |
 | VD-046 | Indexación asíncrona con una cola propia sin RLS de solo identificadores, contexto RLS para trabajos en segundo plano, extracción con PDFBox y límites (ADR-0010) | CONFIRMADA |
+| VD-047 | IA solo con niveles gratuitos (Gemini: embeddings `gemini-embedding-001` de 768 dimensiones y chat Flash), PostgreSQL 17 con pgvector 0.8.7 y vectores en tabla propia con RLS (ADR-0011) | CONFIRMADA |
 
 ---
 
@@ -342,6 +343,8 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Evitar que fragmentos, logs o prompts mezclen información de distintas organizaciones.
 
 **Pendiente:** proveedor de chat/embeddings, límites de consumo, medidas de evaluación y configuración concreta de modelos.
+
+**Nota (22-12-2026):** VD-047 (ADR-0011) fija el proveedor: niveles gratuitos de Google Gemini para embeddings y chat. Siguen pendientes los límites de consumo, la evaluación y el modelo Flash concreto (`VD-S4-01`).
 
 ---
 
@@ -736,6 +739,33 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 **Justificación y consecuencias:** véase ADR-0010.
 
+### VD-047 — Proveedores de IA gratuitos y pgvector (ADR-0011)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 22-12-2026 las opciones recomendadas de [ADR-0011](./adr/0011-embeddings-modelos-de-ia-y-pgvector.md), salvo la IA, que será toda gratuita).
+
+**Contexto:** `VD-S3-05` necesita los embeddings (P-2) y pgvector (P-15). El proyecto se financia solo, así que la IA tiene que ser gratuita o muy barata.
+
+**Decisión:**
+- **IA gratuita, hasta que el responsable diga lo contrario:**
+  - embeddings con Google Gemini `gemini-embedding-001` en el nivel gratuito, con 768 dimensiones;
+  - chat del Sprint 4 con un modelo Gemini Flash gratuito; el modelo concreto y los límites se fijan en `VD-S4-01`;
+  - un proyecto de Google sin cuenta de facturación, que no puede generar cargos;
+  - clave en `GEMINI_API_KEY`, nunca en el repositorio.
+- **Solo datos de demostración:** en el nivel gratuito, Google puede usar y revisar el contenido. Con datos reales hará falta una decisión nueva.
+- **Spring AI 2.1** (sobre Boot 4.2), usando solo `EmbeddingModel`; sin el `PgVectorStore` de Spring AI.
+- **Vectores en `knowledge.knowledge_chunk_embeddings`:**
+  - RLS forzado;
+  - clave compuesta hacia `knowledge_chunks` con borrado en cascada;
+  - índice HNSW por coseno;
+  - acceso con `JdbcTemplate`.
+- **Base de datos:** PostgreSQL 17 con pgvector 0.8.7.
+  - Imagen fija `pgvector/pgvector:0.8.7-pg17-bookworm` en Compose y Testcontainers.
+  - La extensión la crea el superusuario en el script de initdb.
+  - Se recrea el volumen local.
+- **Indexación:** `INDEXED` incluye los embeddings. Una cuota agotada (429) se trata como fallo transitorio. Sin clave no se reclaman trabajos.
+
+**Justificación y consecuencias:** véase ADR-0011.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -777,7 +807,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | ID | Decisión pendiente | Bloquea |
 |---|---|---|
 | P-1 | **Autenticación web definitiva:** **RESUELTO** el 09-12-2026 por VD-033 (sesión de servidor con cookie y CSRF; ADR-0005). Siguen pendientes las sesiones persistentes y los dispositivos del diseño de datos (P-11). | VD-S1-05 |
-| P-2 | **Proveedor LLM/embeddings:** servicio, modelos, dimensiones, presupuesto, límites y políticas de datos. | Sprint 3–4 |
+| P-2 | **Proveedor LLM/embeddings:** **RESUELTO** el 22-12-2026 por VD-047 (ADR-0011): niveles gratuitos de Google Gemini para embeddings (`gemini-embedding-001`, 768 dimensiones) y chat (Flash). El modelo Flash concreto y los límites por organización se fijan en `VD-S4-01`. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. **RESUELTO (VD-043, 21-12-2026):** [ADR-0009](./adr/0009-almacenamiento-de-adjuntos.md). | VD-S2-05 |
 | P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). **RESUELTO (VD-038)** el 18-12-2026: API interna del operador sin pantalla ([ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md)). | VD-S1-04 |
@@ -790,7 +820,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-12 | **Ubicación y nombre del esquema RBAC:** `authorization` es palabra reservada en PostgreSQL; decidir nombre (por ejemplo `access`) o integrar las tablas en `identity`/`organizations`, y qué módulo las posee. **RESUELTO (VD-036):** esquema `organizations`, módulo `organizations` ([ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md)). | VD-S1-03 |
 | P-13 | **Matriz de permisos versionada** por rol organizacional y de plataforma. **RESUELTO (VD-036):** matriz v1 en [ADR-0006](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md), sembrada por `V5__rbac_catalog.sql`. | VD-S1-07, VD-S1-03 |
 | P-14 | **Dependencias permitidas** de `audit`, `governance` y `storage` respecto de los demás módulos. **`storage` resuelto (VD-043):** no depende de ningún módulo; `tickets` y, desde VD-045, `knowledge` dependen de él. | Creación de esos módulos |
-| P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. | Sprint 3 (pgvector) |
+| P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. **RESUELTO** el 22-12-2026 por VD-047: PostgreSQL 17 con pgvector 0.8.7 y `uuid_generate_v7()` para el MVP; PostgreSQL 18 y `uuidv7()` se revisan con el hosting (P-9). | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
 | P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. **RESUELTO** el 18-12-2026: dirección «Canvas» con el cambio pedido, en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md). | VD-S1-10 |
 
