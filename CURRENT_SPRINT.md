@@ -17,6 +17,7 @@
 - Tablas en un esquema `knowledge`, con `organization_id`, RLS (`ENABLE` y `FORCE`) y UUID v7 (VD-025 a VD-027).
 - El módulo `knowledge` depende de `organizations` y, desde VD-S3-02, de `storage` (`ObjectStorage`, ADR-0009).
 - **Gestión de documentos (VD-045):** PDF de hasta 20 MB; borrado definitivo con fragmentos y archivo; reemplazo del archivo conservando el documento.
+- **Fragmentos (VD-048):** un cambio de título, texto o archivo borra los fragmentos en la misma transacción; despublicar o hacer interno los conserva, y la búsqueda solo devuelve los de documentos publicados y visibles para quien busca.
 - **Procesamiento asíncrono (VD-028):** la extracción y la indexación son trabajos persistentes, con reintentos e idempotencia, dentro del monolito; sin *brokers* ni servicios nuevos.
 - PDF y artículos son entrada no confiable: tipo por contenido, tamaño, número de páginas y fallos controlados (AGENTS.md §8).
 - **Interfaz (VD-044):** componentes propios con Angular Aria, CDK y Tailwind sobre los tokens; cada vista nueva con `ui-ux-pro-max`, animaciones de Emil Kowalski y auditoría `web-design-guidelines`, enseñando opciones clicables antes de construir.
@@ -30,7 +31,7 @@
 | `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Completado |
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02; ADR-0010 ✔ | Completado |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2 ✔; P-15 ✔ (ADR-0011) | Completado (falta probarlo con una clave real de Gemini) |
-| `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; borrar los fragmentos al eliminar o despublicar | VD-S3-05 | Pendiente |
+| `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; ningún fragmento consultable de un documento borrado, despublicado o modificado (VD-048) | VD-S3-05 | Completado |
 | `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | Pendiente |
 
 ## 3. Dependencias y bloqueos
@@ -46,8 +47,8 @@
 ## 4. Criterios de aceptación del sprint
 
 - [x] Un cliente solo consulta artículos y PDF compartidos de su organización. *API de lectura (VD-S3-03); la recuperación del asistente se comprobará en el Sprint 4.*
-- [ ] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
-- [ ] Un documento actualizado o retirado no conserva fragmentos consultables obsoletos.
+- [x] Los fragmentos de A no aparecen en búsquedas autorizadas para B. *VD-S3-06: `ChunkSearch` filtra por la organización autorizada (además de RLS); el asistente del Sprint 4 lo usará.*
+- [x] Un documento actualizado o retirado no conserva fragmentos consultables obsoletos. *VD-S3-06 (VD-048).*
 - [x] Un PDF inválido o demasiado grande produce un error controlado sin comprometer el proceso. *VD-S3-02 (subida: firma y 20 MB) y VD-S3-04 (análisis: mal formado, cifrado, sin texto, páginas, texto y tiempo).*
 - [x] Cada resultado vectorial conserva la referencia al documento y al fragmento de origen. *VD-S3-05: cada vector es de un fragmento (clave primaria y clave foránea compuesta, borrado en cascada) y el fragmento, de su documento; la recuperación que los devuelve llega en el Sprint 4.*
 
@@ -221,7 +222,32 @@
 | Aplicación real sin clave | Backend con el perfil `local`; con curl, como `admin@demo.vernudesk.test`, se creó un artículo compartido | PASÓ | El backend arranca y avisa una vez de que falta el modelo. El artículo queda `PENDING`, con su trabajo en cola y 0 intentos, sin fragmentos ni vectores. Se dejó así para comprobarlo con la clave |
 | Llamada real a Gemini | Backend con `GEMINI_API_KEY` | NO EJECUTADO | No hay clave en `.env`. Hay que crearla en Google AI Studio, en un proyecto sin facturación (guía de arranque), e importarla antes de arrancar el backend |
 
-## 11. Registro
+## 11. Evidencias de VD-S3-06
+
+**Decisión aplicada:** VD-048. Al despublicar, los fragmentos se conservan y la búsqueda filtra. Al cambiar el contenido, los fragmentos se borran en la misma transacción.
+
+**Implementación (`knowledge.internal`):**
+- **`KnowledgeDocuments`:**
+  - un cambio de título, texto o archivo borra los fragmentos del documento (y, en cascada, sus vectores) en la misma transacción y encola la nueva generación;
+  - visibilidad y publicación no tocan los fragmentos;
+  - `POST …/indexing` sin cambios los conserva hasta que la nueva ejecución los reemplaza.
+- **`DocumentChunkRepository.deleteByOrganizationIdAndDocumentId`:** ahora es un único `DELETE` JPQL, sin cargar los fragmentos; también lo usa el indexador.
+- **`ChunkSearch` y `ChunkEmbeddingStore.nearest`:** búsqueda por distancia coseno, interna y sin HTTP.
+  - Empieza con `OrganizationAccess.requireAny` sobre los tres permisos de lectura.
+  - Filtra en SQL: organización, documento publicado, visibilidad compartida salvo para quien lee internos, y modelo actual.
+  - Devuelve documento, título, tipo, fragmento, página, texto y distancia; nunca el vector.
+  - Fija `hnsw.iterative_scan = strict_order` para que los filtros no recorten resultados.
+- **Regla ArchUnit:** ningún controlador depende de `ChunkSearch`.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | __TOTAL__ pruebas, 0 fallos (__NEW__ nuevas) |
+| Ciclo de vida de los fragmentos | `KnowledgeChunkLifecycleIntegrationTests` (11) | PASÓ | Editar un artículo, cambiar el título de un PDF o reemplazar su archivo borra fragmentos y vectores en la misma petición, y el texto anterior no se vuelve a encontrar. Si la nueva indexación falla, no queda ningún fragmento antiguo. Reindexar sin cambios conserva los fragmentos hasta reemplazarlos. Un borrador conserva sus fragmentos, pero nadie lo encuentra, tampoco el administrador; al republicarlo se encuentra sin trabajo nuevo ni cambio de generación. Uno interno lo encuentran el personal y no los clientes. Borrar elimina fragmentos y vectores. Un resultado cita documento, página y fragmento, del más cercano al más lejano. Los vectores de otro modelo no se comparan |
+| Multiempresa y acceso (negativas) | Mismas pruebas | PASÓ | El mismo texto en Alpha no aparece en las búsquedas de Beta. Buscar en otra organización responde «no encontrada». Un cambio en Alpha no borra nada de Beta, y el administrador de Beta no puede cambiar el documento de Alpha desde Beta (404). Sin cuenta autenticada no se busca. Se rechazan una consulta de dimensión incorrecta y un límite mayor de 20 |
+| Las pruebas detectan el fallo | Se quitó temporalmente el borrado de fragmentos de `KnowledgeDocuments` | PASÓ | 3 pruebas fallaron (editar, cambiar el título o el archivo, fallo al reindexar); código restaurado |
+| Aplicación real | — | NO EJECUTADO | Sin `GEMINI_API_KEY` no se generan fragmentos en local; el comportamiento queda cubierto por las pruebas de integración con PostgreSQL real |
+
+## 12. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -234,7 +260,8 @@
 | 2026-12-22 | Propuesta de [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md) para P-2 y P-15: embeddings, modelo de lenguaje, política de datos, presupuesto, tabla de vectores con RLS y PostgreSQL 17 con pgvector 0.8.7 (sin implementar) | Solo documentación | Respuestas del responsable a ADR-0011 |
 | 2026-12-22 | ADR-0011 aceptado (VD-047) con la IA toda gratuita: Gemini para embeddings y chat, PostgreSQL 17 con pgvector 0.8.7, tabla de vectores propia con RLS; P-2 y P-15 resueltos | Solo documentación | VD-S3-05 |
 | 2026-12-22 | VD-S3-05: pgvector 0.8.7 (imagen fija y extensión en initdb), `V10` (vectores de 768 con RLS, HNSW y reindexación única), `ChunkEmbedder` con Gemini gratuito y lotes de 100, sin modelo la cola espera; volumen local recreado | `.\mvnw.cmd test`: 318 pruebas, 0 fallos; `V10` y arranque sin clave comprobados en la aplicación real; llamada a Gemini NO EJECUTADA (sin clave) | Crear `GEMINI_API_KEY` y comprobar la indexación real; después VD-S3-06 |
+| 2026-12-22 | VD-S3-06 (VD-048): un cambio de título, texto o archivo borra los fragmentos y vectores en la misma transacción; despublicar los conserva; búsqueda interna `ChunkSearch` solo con publicados y visibles, sin HTTP; borrado de fragmentos en un único `DELETE` | `.\mvnw.cmd test`: 329 pruebas, 0 fallos (11 nuevas); comprobado que las pruebas fallan sin el borrado; aplicación real NO EJECUTADA (sin clave no hay fragmentos) | Crear `GEMINI_API_KEY` y comprobar la indexación real; VD-S3-07 |
 
-## 12. Siguiente acción única
+## 13. Siguiente acción única
 
-**Comprobar VD-S3-05 con una clave real:** crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, escríbela en `.env` y reinicia el backend importando las variables. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED` con un vector por fragmento. Después: **VD-S3-06**, que necesita decidir si despublicar borra los fragmentos o si basta con el filtro por publicación al leer (lo que hacen VD-S3-01 a VD-S3-05). VD-S3-07 (biblioteca en Angular) puede avanzar en paralelo.
+**VD-S3-07 — biblioteca en Angular con el estado de indexación:** diseñarla con `ui-ux-pro-max`, enseñar opciones clicables antes de construirla, añadir las animaciones de Emil Kowalski y auditarla con `web-design-guidelines`. En paralelo, **comprobar VD-S3-05 con una clave real:** crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, escríbela en `.env` y reinicia el backend importando las variables. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED` con un vector por fragmento.

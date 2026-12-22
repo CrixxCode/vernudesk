@@ -238,6 +238,12 @@ No cambian la decisión; explican cómo se aplicó.
 - **Reindexación única en `V10`.** La tabla de documentos fuerza RLS también sobre su dueño, así que la migración quita `FORCE` solo para el `UPDATE` y el `INSERT` en la cola y lo restaura antes de terminar, dentro de la misma transacción. `PostgreSqlIntegrationTests` comprueba que todas las tablas empresariales siguen con `FORCE`.
 - **Regla de arquitectura.** `noControllerTouchesTheVectorsOrTheEmbeddingProvider`: ningún controlador depende de `ChunkEmbeddingStore`, de `ChunkEmbedder` ni de Spring AI.
 
+## Notas de implementación (22-12-2026, `VD-S3-06`)
+
+- **Búsqueda filtrada (VD-048).** `ChunkSearch` ordena por distancia coseno (`<=>`) con los filtros en la misma consulta: organización, documento publicado, visibilidad según el permiso y modelo actual.
+- **Escaneo iterativo de HNSW.** Antes de la consulta se fija, solo para la transacción, `hnsw.iterative_scan = strict_order` (pgvector 0.8). Sin eso, el índice devuelve sus candidatos más cercanos y los filtros se aplican después, así que una búsqueda filtrada podía devolver menos resultados de los que existen.
+- **Regla de arquitectura.** La misma prueba impide también que un controlador dependa de `ChunkSearch`.
+
 ## Preguntas que se plantearon
 
 1. **Embeddings:** ¿A (Gemini gratuito, 768 dimensiones, recomendada), B (Voyage, gratis pero con adaptador propio y tarjeta registrada), C (OpenAI, céntimos con prepago) o D (Ollama local)?

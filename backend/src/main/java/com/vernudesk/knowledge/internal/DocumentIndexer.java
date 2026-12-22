@@ -192,9 +192,8 @@ class DocumentIndexer {
 			}
 			return;
 		}
-		// Deleting the old chunks also deletes their vectors (ON DELETE CASCADE).
+		// One statement, run at once: the old chunks and, by ON DELETE CASCADE, their vectors.
 		chunks.deleteByOrganizationIdAndDocumentId(job.organizationId(), job.documentId());
-		chunks.flush(); // Hibernate would otherwise insert the new chunks before deleting the old ones
 		var chunkVectors = new ArrayList<ChunkVector>(drafts.size());
 		for (int i = 0; i < drafts.size(); i++) {
 			var draft = drafts.get(i);

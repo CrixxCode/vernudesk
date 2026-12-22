@@ -78,6 +78,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-045 | Gestión de la base de conocimientos: PDF de hasta 20 MB, borrado definitivo con su archivo y reemplazo del archivo conservando el documento | CONFIRMADA |
 | VD-046 | Indexación asíncrona con una cola propia sin RLS de solo identificadores, contexto RLS para trabajos en segundo plano, extracción con PDFBox y límites (ADR-0010) | CONFIRMADA |
 | VD-047 | IA solo con niveles gratuitos (Gemini: embeddings `gemini-embedding-001` de 768 dimensiones y chat Flash), PostgreSQL 17 con pgvector 0.8.7 y vectores en tabla propia con RLS (ADR-0011) | CONFIRMADA |
+| VD-048 | Fragmentos de la base de conocimientos: un cambio de título, texto o archivo los borra en la misma transacción; despublicar o hacer interno los conserva y la búsqueda solo devuelve publicados y visibles | CONFIRMADA |
 
 ---
 
@@ -765,6 +766,32 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - **Indexación:** `INDEXED` incluye los embeddings. Una cuota agotada (429) se trata como fallo transitorio. Sin clave no se reclaman trabajos.
 
 **Justificación y consecuencias:** véase ADR-0011.
+
+### VD-048 — Fragmentos al modificar, despublicar y retirar documentos (VD-S3-06)
+
+**Estado:** CONFIRMADA (el responsable eligió el 22-12-2026 las dos opciones recomendadas).
+
+**Contexto:** el plan de `VD-S3-06` decía «eliminación segura de fragmentos al eliminar o despublicar». Había que decidir dos cosas: si despublicar borra los fragmentos, y qué pasa con los fragmentos del contenido anterior mientras el documento se vuelve a indexar.
+
+**Decisión:**
+- **Cambio de título, texto o archivo:** los fragmentos del contenido anterior, y con ellos sus vectores, se borran en la misma transacción que el cambio. El documento no se puede encontrar hasta que termina la nueva indexación.
+- **Despublicar o hacer interno:** los fragmentos se conservan. La búsqueda vectorial (`ChunkSearch`, la única vía para consultar los vectores) solo devuelve fragmentos que cumplen todo esto:
+  - son de la organización autorizada con `OrganizationAccess`;
+  - su documento está publicado; ni siquiera quien gestiona la biblioteca encuentra borradores;
+  - su documento está compartido con clientes, salvo para quien lee documentos internos;
+  - su vector es del modelo de embeddings actual.
+- **Volver a indexar sin cambios** conserva los fragmentos, que siguen correspondiendo al contenido, hasta que la nueva ejecución los reemplaza.
+- **Borrar el documento** elimina fragmentos y vectores en cascada (VD-045).
+
+**Justificación:**
+- Nunca queda contenido obsoleto consultable, ni siquiera si la nueva indexación falla.
+- Republicar es instantáneo y no gasta cuota gratuita de embeddings (VD-047).
+- El filtro por publicación y visibilidad antes de construir el contexto hacía falta de todos modos (AGENTS.md §8).
+
+**Consecuencias:**
+- El texto de `VD-S3-06` en el plan se lee con esta decisión: «retirar» un documento borrado elimina sus fragmentos; uno despublicado los conserva, pero no se pueden consultar.
+- El estado de indexación no es un filtro de la búsqueda: los fragmentos que existen siempre son del contenido actual.
+- `ChunkSearch` es interno de `knowledge`, sin API HTTP, y ningún controlador puede depender de él (`ApplicationModulesTests`). En el Sprint 4, `assistant` lo usará mediante un contrato público (`VD-S4-02`), que también calculará el vector de la pregunta.
 
 ## 7. Entidades principales acordadas conceptualmente
 

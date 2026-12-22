@@ -38,8 +38,13 @@ import com.vernudesk.storage.ObjectStorage;
  * <ul>
  * <li>A new document is an internal draft unless the request says otherwise, and waits to be
  * indexed.</li>
- * <li>Only a change of title, text or file sends it back to be indexed; visibility and
- * publication never do. Sending the values it already has changes nothing.</li>
+ * <li>Only a change of title, text or file sends it back to be indexed, and deletes its chunks
+ * and their vectors in the same transaction: no chunk of an older content is ever left to be
+ * found, even if indexing it again fails (VD-S3-06, VD-048). Visibility and publication never
+ * do: a draft keeps its chunks, which {@link ChunkSearch} only returns while it is published.
+ * Sending the values it already has changes nothing.</li>
+ * <li>Asking to index it again without changing it keeps its chunks, which still match its
+ * content, until the new run replaces them.</li>
  * <li>A PDF's file is stored before its row is written and deleted again if the transaction rolls
  * back. A replaced or deleted file is removed from storage only once the transaction commits.</li>
  * <li>Changes lock the document's row, so two requests on the same document apply one after the
@@ -59,14 +64,17 @@ class KnowledgeDocuments {
 	private final KnowledgeDocumentRepository documents;
 	private final ObjectStorage storage;
 	private final IndexingQueue indexingQueue;
+	private final DocumentChunkRepository chunks;
 
 	KnowledgeDocuments(OrganizationAccess access, OrganizationMemberships memberships,
-			KnowledgeDocumentRepository documents, ObjectStorage storage, IndexingQueue indexingQueue) {
+			KnowledgeDocumentRepository documents, ObjectStorage storage, IndexingQueue indexingQueue,
+			DocumentChunkRepository chunks) {
 		this.access = access;
 		this.memberships = memberships;
 		this.documents = documents;
 		this.storage = storage;
 		this.indexingQueue = indexingQueue;
+		this.chunks = chunks;
 	}
 
 	@Transactional
@@ -159,14 +167,15 @@ class KnowledgeDocuments {
 		}
 		var saved = documents.saveAndFlush(document);
 		if (saved.getIndexingGeneration() != generation) {
-			queueIndexing(saved);
+			contentChanged(saved);
 		}
 		return detailsOf(saved);
 	}
 
 	/**
 	 * Indexes the document again from the start, for example after a failure: a new generation,
-	 * so that a run in progress discards its result.
+	 * so that a run in progress discards its result. Its content did not change, so its chunks
+	 * stay until the new run replaces them.
 	 */
 	@Transactional
 	public DocumentDetails reindex(UUID organizationId, UUID documentId) {
@@ -192,7 +201,7 @@ class KnowledgeDocuments {
 		storage.put(key, upload.content());
 		document.replaceFile(upload.storedAs(key));
 		var saved = documents.saveAndFlush(document);
-		queueIndexing(saved);
+		contentChanged(saved);
 		storage.delete(previousKey); // once the transaction commits
 		return detailsOf(saved);
 	}
@@ -208,7 +217,7 @@ class KnowledgeDocuments {
 				storage.open(document.getStorageKey()));
 	}
 
-	/** Deletes the document for good, with its chunks and, once committed, its file. */
+	/** Deletes the document for good, with its chunks, their vectors and, once committed, its file. */
 	@Transactional
 	public void delete(UUID organizationId, UUID documentId) {
 		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
@@ -241,6 +250,17 @@ class KnowledgeDocuments {
 		}
 		return member.has(OrganizationPermission.KNOWLEDGE_READ_INTERNAL)
 				|| (member.has(OrganizationPermission.KNOWLEDGE_READ_SHARED) && document.isReadableByCustomers());
+	}
+
+	/**
+	 * After a change of title, text or file: the chunks of the old content go now, with their
+	 * vectors, and the new content is queued. A run that started before the change cannot store
+	 * its result (ADR-0010); one that stored it just before waits for this row's lock and has its
+	 * chunks deleted here.
+	 */
+	private void contentChanged(KnowledgeDocument document) {
+		chunks.deleteByOrganizationIdAndDocumentId(document.getOrganizationId(), document.getId());
+		queueIndexing(document);
 	}
 
 	private void queueIndexing(KnowledgeDocument document) {

@@ -49,7 +49,9 @@ class ApplicationModulesTests {
 
 	/**
 	 * Vectors are organization data that may reveal the text they come from (ADR-0011): no
-	 * controller reads them or calls the embedding provider. Only the background indexer does.
+	 * controller reads them, searches them or calls the embedding provider. Only the background
+	 * indexer writes them, and only {@code ChunkSearch} queries them, for the assistant of Sprint 4
+	 * (VD-048).
 	 */
 	@Test
 	void noControllerTouchesTheVectorsOrTheEmbeddingProvider() {
@@ -65,6 +67,9 @@ class ApplicationModulesTests {
 			.orShould()
 			.dependOnClassesThat()
 			.haveFullyQualifiedName("com.vernudesk.knowledge.internal.ChunkEmbedder")
+			.orShould()
+			.dependOnClassesThat()
+			.haveFullyQualifiedName("com.vernudesk.knowledge.internal.ChunkSearch")
 			.orShould()
 			.dependOnClassesThat()
 			.resideInAPackage("org.springframework.ai..")

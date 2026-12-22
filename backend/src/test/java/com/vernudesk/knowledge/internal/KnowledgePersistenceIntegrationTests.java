@@ -112,7 +112,7 @@ class KnowledgePersistenceIntegrationTests {
 		assertEquals(IndexingStatus.INDEXED, indexed.getIndexingStatus());
 		assertEquals(finishedAt, indexed.getIndexedAt());
 
-		assertEquals(2L, inOrganization(alpha, () -> chunks.deleteByOrganizationIdAndDocumentId(alpha, id)),
+		assertEquals(2, inOrganization(alpha, () -> chunks.deleteByOrganizationIdAndDocumentId(alpha, id)),
 				"reindexing starts by removing the old chunks");
 	}
 
@@ -175,7 +175,7 @@ class KnowledgePersistenceIntegrationTests {
 				"even asking for Alpha's id explicitly, Beta's context returns nothing");
 		assertTrue(inOrganization(beta, () -> chunks.findByOrganizationIdAndDocumentIdOrderByChunkIndex(alpha, id))
 				.isEmpty());
-		assertEquals(0L, inOrganization(beta, () -> chunks.deleteByOrganizationIdAndDocumentId(alpha, id)));
+		assertEquals(0, inOrganization(beta, () -> chunks.deleteByOrganizationIdAndDocumentId(alpha, id)));
 		assertEquals(1, inOrganization(alpha, () -> documents.findByOrganizationIdOrderByUpdatedAtDesc(alpha)).size());
 		assertEquals(1, inOrganization(alpha, () -> chunks.findByOrganizationIdAndDocumentIdOrderByChunkIndex(alpha, id))
 				.size());

@@ -38,6 +38,37 @@ class ChunkEmbeddingStore {
 					.toList());
 	}
 
+	/**
+	 * The chunks of published documents closest to the query by cosine distance, nearest first
+	 * (ADR-0011). Without {@code includeInternal}, only documents shared with customers. The HNSW
+	 * index keeps scanning until it finds {@code limit} rows that pass the filters, in exact order
+	 * (pgvector 0.8 iterative scans); otherwise a filtered query could return fewer rows than exist.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+	public List<ChunkSearch.ChunkMatch> nearest(UUID organizationId, String model, float[] query,
+			boolean includeInternal, int limit) {
+		jdbcTemplate.queryForObject("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)", String.class);
+		var vector = toText(query);
+		return jdbcTemplate.query("""
+				SELECT d.id AS document_id, d.title, d.document_type, c.id AS chunk_id, c.chunk_index, c.page_number,
+				       c.content, e.embedding <=> ?::vector AS distance
+				FROM knowledge.knowledge_chunk_embeddings e
+				JOIN knowledge.knowledge_chunks c ON c.organization_id = e.organization_id AND c.id = e.chunk_id
+				JOIN knowledge.knowledge_documents d ON d.organization_id = c.organization_id AND d.id = c.document_id
+				WHERE e.organization_id = ?
+				  AND e.model = ?
+				  AND d.publication_status = 'PUBLISHED'
+				  AND (? OR d.visibility = 'SHARED_WITH_CUSTOMERS')
+				ORDER BY e.embedding <=> ?::vector
+				LIMIT ?""",
+				(row, number) -> new ChunkSearch.ChunkMatch(row.getObject("document_id", UUID.class),
+						row.getString("title"), DocumentType.valueOf(row.getString("document_type")),
+						row.getObject("chunk_id", UUID.class), row.getInt("chunk_index"),
+						row.getObject("page_number", Integer.class), row.getString("content"),
+						row.getDouble("distance")),
+				vector, organizationId, model, includeInternal, vector, limit);
+	}
+
 	/** The text form of a vector, as pgvector reads it. */
 	static String toText(float[] values) {
 		var text = new StringBuilder(values.length * 12).append('[');
