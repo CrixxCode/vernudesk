@@ -223,7 +223,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Historias y tareas**
 
-- [ ] **VD-S3-01 (P0):** modelar `KnowledgeDocument` y `DocumentChunk`, con organización, fuente, estado de indexación y visibilidad.
+- [x] **VD-S3-01 (P0):** modelar `KnowledgeDocument` y `DocumentChunk`, con organización, fuente, estado de indexación y visibilidad. *Hecho el 2026-12-22 con `V8__knowledge.sql` (esquema `knowledge` con RLS) y las entidades de `knowledge.internal`; los vectores pasan a VD-S3-05, en su propia tabla, a la espera de P-2 y P-15.*
 - [ ] **VD-S3-02 (P0):** CRUD mínimo de artículos y carga de PDF para administradores de la organización.
 - [ ] **VD-S3-03 (P0):** implementar visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL`.
 - [ ] **VD-S3-04 (P0):** extracción de texto PDF con controles de tipo, tamaño, cantidad de páginas y fallos de procesamiento.
@@ -410,4 +410,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso, empezando por `VD-S3-01`; decidir P-2 y P-15 antes de la indexación (`VD-S3-05`). No desarrollar RAG antes de tener la visibilidad documental probada.
+**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` completada, sigue `VD-S3-02`; decidir P-2 y P-15 antes de la indexación (`VD-S3-05`). No desarrollar RAG antes de tener la visibilidad documental probada.

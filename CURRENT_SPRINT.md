@@ -24,7 +24,7 @@
 
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
-| `VD-S3-01` | P0 | BD, BE | `KnowledgeDocument` y `DocumentChunk` con organización, fuente, estado de indexación y visibilidad | Sprint 2 ✔; P-2 y P-15 para la columna vectorial | Pendiente |
+| `VD-S3-01` | P0 | BD, BE | `KnowledgeDocument` y `DocumentChunk` con organización, fuente, estado de indexación y visibilidad | Sprint 2 ✔ (los vectores pasan a VD-S3-05) | Completado |
 | `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Pendiente |
 | `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Pendiente |
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02 | Pendiente |
@@ -36,7 +36,7 @@
 
 | Bloqueo | Afecta | Situación |
 |---|---|---|
-| P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 y la columna vectorial de VD-S3-01 | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
+| P-2 — proveedor de LLM y embeddings (servicio, modelo, dimensión, presupuesto, datos) | VD-S3-05 (VD-S3-01 se cerró sin columna vectorial) | **Abierto.** Lo decide el responsable; propuesta con ADR antes de VD-S3-05 |
 | P-15 — versión definitiva de PostgreSQL y pgvector | Imagen de Compose y Testcontainers (hoy `postgres:17.12` sin pgvector) | **Abierto**; va con P-2 |
 | Dependencia `knowledge` → `storage` | VD-S3-02 (PDF) | Por documentar en `package-info.java` y en el registro al implementarla |
 | P-16 — auditoría | Acciones sobre documentos | Abierto; sin módulo `audit` |
@@ -61,12 +61,36 @@
 - [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real.
 - [ ] Contratos HTTP, errores y ADR documentados cuando cambian; sin secretos en el repositorio.
 
-## 6. Registro
+## 6. Evidencias de VD-S3-01
+
+**Migración `V8__knowledge.sql`:** esquema `knowledge` con `USAGE` y permisos por defecto para el rol de aplicación, y dos tablas con RLS (`ENABLE` y `FORCE`) y política por `organization_id`:
+
+- `knowledge.knowledge_documents`: tipo `ARTICLE` o `PDF`; título (≤ 200); un artículo lleva texto (≤ 100 000 caracteres) y ningún archivo, y un PDF lleva la referencia completa al archivo (`storage_key`, nombre original, `application/pdf`, tamaño > 0, SHA-256 de 32 bytes) y ningún texto (`ck_knowledge_documents_source`). La clave de almacenamiento sigue la regla de los adjuntos (ADR-0009): prefijo de la organización y UUID v7, única. Visibilidad `INTERNAL` (por defecto) o `SHARED_WITH_CUSTOMERS`; publicación `DRAFT` (por defecto) o `PUBLISHED`; indexación `PENDING` (por defecto), `PROCESSING`, `INDEXED` o `FAILED`, con motivo solo y siempre en `FAILED` y fecha solo y siempre en `INDEXED`. Creador por FK compuesta a la membresía de la misma organización. Índices para la biblioteca y para lo publicado por visibilidad.
+- `knowledge.knowledge_chunks`: organización, documento por FK compuesta `(organization_id, document_id)` con `ON DELETE CASCADE`, posición única por documento, texto (≤ 20 000) y página opcional. No copia visibilidad ni publicación: se leen del documento al recuperar, así que cambiarlas nunca exige reindexar.
+- **Sin columna vectorial:** los embeddings irán en su propia tabla con VD-S3-05, cuando estén decididos P-2 y P-15.
+
+**Dominio (`knowledge.internal`):** entidades `KnowledgeDocument` y `DocumentChunk`, sus repositorios, los enumerados `DocumentType`, `DocumentVisibility`, `PublicationStatus` e `IndexingStatus`, y `StoredPdf` (referencia a un PDF ya guardado). Un documento nace borrador interno pendiente de indexar. Cambiar el título, el texto o el archivo lo devuelve a `PENDING`; un proceso de indexación iniciado antes ya no puede terminar ni añadir fragmentos, porque solo se permiten en `PROCESSING`. Visibilidad y publicación no tocan la indexación. El motivo de un fallo es obligatorio y se recorta a 500 caracteres. Sin API HTTP todavía (VD-S3-02); `knowledge` sigue dependiendo solo de `organizations`.
+
+**Diferencias con [`docs/database/modules/KNOWLEDGE.md`](docs/database/modules/KNOWLEDGE.md), por VD-015 y VD-039:** visibilidad `SHARED_WITH_CUSTOMERS` (no `CUSTOMER_SHARED`) y sin `TEAM_RESTRICTED`; sin versiones, traducciones, colecciones, categorías, etiquetas ni contenido JSONB (el texto o el archivo van en el propio documento); publicación sin `ARCHIVED`; vectores aplazados a una tabla propia.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 243 pruebas, 0 fallos (29 nuevas); incluye `ApplicationModulesTests` y `DemoSeedIntegrationTests` |
+| Ciclo de vida (unitarias) | `KnowledgeDocumentTests` (9) | PASÓ | Valores iniciales; artículo frente a PDF; solo publicado y compartido llega a clientes; `PENDING → PROCESSING → INDEXED/FAILED` y reintento limpio; pasos fuera de orden rechazados; un cambio de contenido invalida el proceso en curso; visibilidad y publicación no reindexan; motivo obligatorio y recortado; `StoredPdf` validado |
+| Esquema desde BD vacía | `KnowledgeSchemaIntegrationTests` (14), con el rol de aplicación | PASÓ | Valores por defecto y UUID v7; todos los `CHECK` (fuente de artículo y PDF, prefijo y forma de la clave, unicidad, estados, motivo y fecha de indexación, fragmentos); FK compuestas del creador y del fragmento hacia otra organización rechazadas; borrar el documento borra sus fragmentos con `FORCE ROW LEVEL SECURITY` |
+| RLS | Mismas pruebas | PASÓ | Otra organización y ausencia de contexto no ven documentos ni fragmentos; desde otro contexto, insertar falla por RLS y actualizar o borrar afecta 0 filas; no se puede mover un documento a otra organización; el contexto no sobrevive a su transacción |
+| JPA bajo RLS | `KnowledgePersistenceIntegrationTests` (6) | PASÓ | Artículo y PDF guardados y leídos (con el SHA-256); proceso de indexación con fragmentos ordenados y resultado; fallo con motivo; borrado en cascada; los repositorios de otra organización no ven ni borran nada aunque pidan el id ajeno |
+| Migraciones y roles | `PostgreSqlIntegrationTests` | PASÓ | Versiones 1 a 8 instaladas por el dueño; esquema y tablas `knowledge` del dueño, sin `TRUNCATE`; RLS forzado en las tablas de `knowledge`; el rol de aplicación no crea objetos en `knowledge` |
+
+**Riesgo para VD-S3-04 y VD-S3-05:** un proceso de indexación que recorra documentos de todas las organizaciones choca con RLS. Tendrá que trabajar organización por organización con el contexto fijado por `organizations`, o justificar otra vía con un ADR nuevo; `BYPASSRLS` no es una opción.
+
+## 7. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-22 | Sprint 2 cerrado ([SPRINT_2_CIERRE.md](docs/SPRINT_2_CIERRE.md)). Sprint 3 iniciado con el backlog del plan; P-2 y P-15 señalados como bloqueos de la indexación | Solo documentación | VD-S3-01 |
+| 2026-12-22 | VD-S3-01: `V8__knowledge.sql` (esquema `knowledge`, documentos y fragmentos con RLS), entidades y repositorios en `knowledge.internal`; vectores aplazados a VD-S3-05 | `.\mvnw.cmd test`: 243 pruebas, 0 fallos | VD-S3-02 |
 
-## 7. Siguiente acción única
+## 8. Siguiente acción única
 
-**VD-S3-01:** modelar `KnowledgeDocument` y `DocumentChunk` (esquema `knowledge`, RLS, visibilidad y estado de indexación). La columna de embeddings depende de P-2 y P-15: proponer al responsable esas decisiones antes de crearla, o dejarla para VD-S3-05 si el modelo puede avanzar sin ella.
+**VD-S3-02:** CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage`. Añadir `storage` a las dependencias de `knowledge` (`package-info.java`) y documentarlo; la validación del PDF por contenido, tamaño y páginas es de VD-S3-04.
