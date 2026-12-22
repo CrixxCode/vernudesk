@@ -34,9 +34,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * The knowledge base of one organization, as its owners and administrators manage it
- * (VD-S3-02). The organization comes from the path and is always checked on the server; the
- * creator is the signed-in member. Files are only ever sent by the backend, as a download.
+ * The knowledge base of one organization: managed by its owners and administrators (VD-S3-02)
+ * and read by every member as visibility and publication allow (VD-S3-03). The organization comes
+ * from the path and is always checked on the server; the creator is the signed-in member. Files
+ * are only ever sent by the backend, as a download.
  */
 @RestController
 @RequestMapping("/api/organizations/{organizationId}/knowledge")
@@ -89,11 +90,13 @@ class KnowledgeDocumentController {
 	}
 
 	@GetMapping("/documents")
-	@Operation(summary = "List the library",
-			description = "Requires knowledge:manage. Every article and PDF of the organization, drafts included, "
-					+ "most recently changed first, without their texts.")
+	@Operation(summary = "List the documents the account can read",
+			description = "Most recently changed first, without their texts. knowledge:manage lists the whole "
+					+ "library, drafts included, with the indexing status and the creator; knowledge:read_internal "
+					+ "lists published documents of any visibility; knowledge:read_shared only published documents "
+					+ "shared with customers. Without knowledge:manage, indexingStatus and the creator are null.")
 	@ApiResponse(responseCode = "200", description = "The documents.")
-	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks knowledge:manage.",
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization cannot read knowledge.",
 			content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "404", description = "Not an active member of an active organization with this id.",
 			content = @Content(mediaType = "application/problem+json"))
@@ -102,11 +105,14 @@ class KnowledgeDocumentController {
 	}
 
 	@GetMapping("/documents/{documentId}")
-	@Operation(summary = "Read a document", description = "Requires knowledge:manage. An article includes its text.")
+	@Operation(summary = "Read a document",
+			description = "Same rules as the list: a draft only with knowledge:manage, an internal document only "
+					+ "with knowledge:read_internal. An article includes its text.")
 	@ApiResponse(responseCode = "200", description = "The document.")
-	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks knowledge:manage.",
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization cannot read knowledge.",
 			content = @Content(mediaType = "application/problem+json"))
-	@ApiResponse(responseCode = "404", description = "No such document in this organization, or not a member.",
+	@ApiResponse(responseCode = "404",
+			description = "No such document in this organization, one the account may not read, or not a member.",
 			content = @Content(mediaType = "application/problem+json"))
 	DocumentDetails read(@PathVariable UUID organizationId, @PathVariable UUID documentId) {
 		return documents.read(organizationId, documentId);
@@ -154,11 +160,12 @@ class KnowledgeDocumentController {
 
 	@GetMapping("/documents/{documentId}/file")
 	@Operation(summary = "Download the file of a PDF document",
-			description = "Requires knowledge:manage. Always sent as a download.")
+			description = "Same rules as reading the document. Always sent as a download.")
 	@ApiResponse(responseCode = "200", description = "The file.")
-	@ApiResponse(responseCode = "403", description = "The account's role in this organization lacks knowledge:manage.",
+	@ApiResponse(responseCode = "403", description = "The account's role in this organization cannot read knowledge.",
 			content = @Content(mediaType = "application/problem+json"))
-	@ApiResponse(responseCode = "404", description = "No such document in this organization, or not a member.",
+	@ApiResponse(responseCode = "404",
+			description = "No such document in this organization, one the account may not read, or not a member.",
 			content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "409", description = "The document is an article.",
 			content = @Content(mediaType = "application/problem+json"))

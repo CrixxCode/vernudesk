@@ -819,4 +819,4 @@ Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por d
 
 **Aceptado:** [ADR-0006 — Catálogo RBAC y matriz de permisos v1](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md) (VD-036, `VD-S1-03`).
 
-**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) (VD-S3-01 y VD-S3-02 hechas); P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) (VD-S3-01 a VD-S3-03 hechas); P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.

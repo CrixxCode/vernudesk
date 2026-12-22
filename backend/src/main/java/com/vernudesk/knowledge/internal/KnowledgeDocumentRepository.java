@@ -19,6 +19,14 @@ interface KnowledgeDocumentRepository extends JpaRepository<KnowledgeDocument, U
 
 	List<KnowledgeDocument> findByOrganizationIdOrderByUpdatedAtDesc(UUID organizationId);
 
+	/** What the staff read: published documents of any visibility (VD-S3-03). */
+	List<KnowledgeDocument> findByOrganizationIdAndPublicationStatusOrderByUpdatedAtDesc(UUID organizationId,
+			PublicationStatus publicationStatus);
+
+	/** What customers read: published documents shared with them (VD-S3-03). */
+	List<KnowledgeDocument> findByOrganizationIdAndPublicationStatusAndVisibilityOrderByUpdatedAtDesc(
+			UUID organizationId, PublicationStatus publicationStatus, DocumentVisibility visibility);
+
 	/**
 	 * Reads the document and locks its row ({@code SELECT ... FOR UPDATE}) until the transaction
 	 * ends: concurrent changes apply one after the other, so replacing or deleting a file always

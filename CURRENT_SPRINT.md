@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|
 | `VD-S3-01` | P0 | BD, BE | `KnowledgeDocument` y `DocumentChunk` con organización, fuente, estado de indexación y visibilidad | Sprint 2 ✔ (los vectores pasan a VD-S3-05) | Completado |
 | `VD-S3-02` | P0 | BE | CRUD mínimo de artículos y carga de PDF para quien tiene `knowledge:manage` | VD-S3-01 | Completado |
-| `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Pendiente |
+| `VD-S3-03` | P0 | BE | Visibilidad `SHARED_WITH_CUSTOMERS` e `INTERNAL` en lecturas y listados | VD-S3-02 | Completado |
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02 | Pendiente |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2; P-15 | Pendiente |
 | `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; borrar los fragmentos al eliminar o despublicar | VD-S3-05 | Pendiente |
@@ -44,7 +44,7 @@
 
 ## 4. Criterios de aceptación del sprint
 
-- [ ] Un cliente solo consulta artículos y PDF compartidos de su organización.
+- [x] Un cliente solo consulta artículos y PDF compartidos de su organización. *API de lectura (VD-S3-03); la recuperación del asistente se comprobará en el Sprint 4.*
 - [ ] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
 - [ ] Un documento actualizado o retirado no conserva fragmentos consultables obsoletos.
 - [ ] Un PDF inválido o demasiado grande produce un error controlado sin comprometer el proceso.
@@ -120,14 +120,39 @@
 | PDF (unitarias) | `PdfUploadTests` (4) | PASÓ | Firma por contenido, extensión, nombre con RLO, vacío, > 20 MB → `413`; título desde el nombre |
 | Almacenamiento | `FileSystemObjectStorageTests` (7) | PASÓ | `delete` en transacción: nada antes del resultado, conserva el archivo si se deshace y lo borra al confirmar; fuera de transacción borra en el acto e ignora el inexistente; claves inválidas rechazadas |
 
-## 8. Registro
+## 8. Evidencias de VD-S3-03
+
+**Regla de lectura** (ADR-0006 y VD-015, en `KnowledgeDocuments.canRead` y en las consultas del listado):
+
+| Permiso (rol) | Lee |
+|---|---|
+| `knowledge:manage` (propietario, administrador) | Toda la biblioteca, también los borradores, con los datos de gestión |
+| `knowledge:read_internal` (agente) | Documentos publicados, internos y compartidos |
+| `knowledge:read_shared` (todos; el cliente solo tiene este) | Documentos publicados y compartidos con clientes |
+
+- Las tres lecturas (`GET …/knowledge/documents`, `…/{documentId}` y `…/{documentId}/file`) usan la misma regla. Un documento que el miembro no puede leer responde el mismo `404` que uno inexistente, así que su id no revela nada.
+- El listado filtra en la base de datos (publicación y visibilidad en la consulta, que usa el índice parcial `ix_knowledge_documents_readable`), nunca después de cargar.
+- **Criterios aplicados por el agente (reversibles):** los borradores solo los ve quien gestiona, también para los agentes, porque un borrador todavía no es contenido. Sin `knowledge:manage`, la respuesta no incluye el estado ni el error de indexación ni el creador (`null`).
+- Despublicar un documento o hacerlo interno lo oculta en la petición siguiente; no hay copias que invalidar.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 269 pruebas, 0 fallos (7 nuevas) |
+| Regla (unitaria) | `KnowledgeReadRuleTests` | PASÓ | Cuatro roles y un miembro sin permisos frente a borrador o publicado, interno o compartido |
+| Lectura por rol | `KnowledgeVisibilityIntegrationTests` (6) | PASÓ | Administrador: los 6 documentos con datos de gestión. Agente: los 4 publicados, sin datos de gestión, con descarga del PDF interno y borradores → `404`. Cliente: solo los 2 publicados y compartidos, con descarga; internos y borradores → `404`, también la descarga |
+| Cambios de visibilidad | Mismas pruebas | PASÓ | Hacer interno un documento lo oculta al cliente y no al agente; despublicarlo, a los dos |
+| Otra organización | Mismas pruebas | PASÓ | Cliente y propietario de otra organización → `404` por la ruta ajena y `404` de documento por la propia; sus listados no contienen documentos ajenos; sin sesión → `401` |
+| Gestión | `KnowledgeApiIntegrationTests` | PASÓ | Agente y cliente siguen con `403` en las cinco operaciones de cambio; un borrador no les aparece en el listado y su lectura y descarga → `404` |
+
+## 9. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-22 | Sprint 2 cerrado ([SPRINT_2_CIERRE.md](docs/SPRINT_2_CIERRE.md)). Sprint 3 iniciado con el backlog del plan; P-2 y P-15 señalados como bloqueos de la indexación | Solo documentación | VD-S3-01 |
 | 2026-12-22 | VD-S3-01: `V8__knowledge.sql` (esquema `knowledge`, documentos y fragmentos con RLS), entidades y repositorios en `knowledge.internal`; vectores aplazados a VD-S3-05 | `.\mvnw.cmd test`: 243 pruebas, 0 fallos | VD-S3-02 |
 | 2026-12-22 | VD-S3-02: API de gestión de la biblioteca (artículos, PDF, cambios, reemplazo, descarga y borrado) con `knowledge:manage`; `ObjectStorage.delete` y `FileNames` en `storage`; VD-045 y actualización de ADR-0009 | `.\mvnw.cmd test`: 262 pruebas, 0 fallos | VD-S3-03 |
+| 2026-12-22 | VD-S3-03: listado, lectura y descarga por permiso, visibilidad y publicación; datos de gestión solo para `knowledge:manage` | `.\mvnw.cmd test`: 269 pruebas, 0 fallos | VD-S3-04 |
 
-## 9. Siguiente acción única
+## 10. Siguiente acción única
 
-**VD-S3-03:** lectura de la base de conocimientos según visibilidad y publicación: el personal (`knowledge:read_internal`) ve lo publicado interno y compartido; los clientes (`knowledge:read_shared`), solo lo publicado y compartido de su organización. Con pruebas negativas por rol y organización.
+**VD-S3-04:** extraer el texto de los PDF de forma asíncrona (VD-028), tratando el archivo como hostil: análisis con límites de páginas, tiempo y memoria, y fallos registrados en `indexing_error`. Antes de implementarlo hay que decidir la librería de extracción (por ejemplo Apache PDFBox) y el mecanismo de trabajos persistentes, y resolver cómo recorre el proceso las organizaciones sin saltarse RLS.

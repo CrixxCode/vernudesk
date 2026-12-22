@@ -342,9 +342,10 @@ class KnowledgeApiIntegrationTests {
 
 		for (var role : new String[] { "AGENT", "CUSTOMER" }) {
 			var member = createMember(alpha, role);
-			perform(get(DOCUMENTS, alpha), member).andExpect(status().isForbidden());
-			perform(get(DOCUMENT, alpha, id), member).andExpect(status().isForbidden());
-			perform(get(FILE, alpha, id), member).andExpect(status().isForbidden());
+			// They read, but not a draft (VD-S3-03).
+			perform(get(DOCUMENTS, alpha), member).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+			expectNotFound(perform(get(DOCUMENT, alpha, id), member));
+			expectNotFound(perform(get(FILE, alpha, id), member));
 			createArticle(alpha, member, "{\"title\": \"Title\", \"body\": \"Text\"}").andExpect(status().isForbidden());
 			perform(multipart(PDFS, alpha).file(pdf("guide.pdf", PDF)), member).andExpect(status().isForbidden());
 			update(alpha, id, member, "Hijacked", null, "SHARED_WITH_CUSTOMERS", "PUBLISHED")

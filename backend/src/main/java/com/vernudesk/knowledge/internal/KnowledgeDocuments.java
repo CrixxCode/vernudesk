@@ -13,18 +13,28 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.vernudesk.organizations.OrganizationAccess;
+import com.vernudesk.organizations.OrganizationMember;
 import com.vernudesk.organizations.OrganizationMemberships;
 import com.vernudesk.organizations.OrganizationPermission;
 import com.vernudesk.storage.ObjectStorage;
 
 /**
- * Manage the knowledge base of an organization (VD-S3-02): create articles, upload PDF files,
- * list, read, change, replace the file of and delete documents. Every method checks
- * {@code knowledge:manage} (owners and administrators, ADR-0006) with {@link OrganizationAccess}
- * first, which binds the organization's RLS context; queries still filter by the organization.
- * Reading by agents and customers, limited by visibility and publication, is VD-S3-03.
+ * The knowledge base of an organization: managing it (VD-S3-02) and reading it (VD-S3-03). Every
+ * method checks access with {@link OrganizationAccess} first, which binds the organization's RLS
+ * context; queries still filter by the organization.
  *
- * <p>Domain rules:
+ * <p>Who reads what (ADR-0006, VD-015):
+ * <ul>
+ * <li>{@code knowledge:manage} (owners and administrators) reads the whole library, drafts
+ * included, with the management data: indexing status and creator.</li>
+ * <li>{@code knowledge:read_internal} (staff) reads published documents of any visibility.</li>
+ * <li>{@code knowledge:read_shared} (everyone, customers included) reads published documents
+ * shared with customers.</li>
+ * <li>A document the member may not read is answered as not found, like one that does not exist,
+ * so its id reveals nothing. Lists are filtered in the database, never after loading.</li>
+ * </ul>
+ *
+ * <p>Rules for changes, all with {@code knowledge:manage}:
  * <ul>
  * <li>A new document is an internal draft unless the request says otherwise, and waits to be
  * indexed.</li>
@@ -77,10 +87,18 @@ class KnowledgeDocuments {
 		return detailsOf(document);
 	}
 
-	/** The whole library, most recently changed first, without the texts. */
+	/** The documents the member may read, most recently changed first, without the texts. */
 	@Transactional(readOnly = true)
 	public List<DocumentSummary> list(UUID organizationId) {
-		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
+		var member = requireRead(organizationId);
+		if (!member.has(OrganizationPermission.KNOWLEDGE_MANAGE)) {
+			var readable = member.has(OrganizationPermission.KNOWLEDGE_READ_INTERNAL)
+					? documents.findByOrganizationIdAndPublicationStatusOrderByUpdatedAtDesc(organizationId,
+							PublicationStatus.PUBLISHED)
+					: documents.findByOrganizationIdAndPublicationStatusAndVisibilityOrderByUpdatedAtDesc(
+							organizationId, PublicationStatus.PUBLISHED, DocumentVisibility.SHARED_WITH_CUSTOMERS);
+			return readable.stream().map(KnowledgeDocuments::publishedSummaryOf).toList();
+		}
 		var library = documents.findByOrganizationIdOrderByUpdatedAtDesc(organizationId);
 		var names = memberships.displayNames(organizationId,
 				library.stream().map(KnowledgeDocument::getCreatedByMembershipId).toList());
@@ -90,9 +108,9 @@ class KnowledgeDocuments {
 
 	@Transactional(readOnly = true)
 	public DocumentDetails read(UUID organizationId, UUID documentId) {
-		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
-		return detailsOf(documents.findByOrganizationIdAndId(organizationId, documentId)
-			.orElseThrow(KnowledgeProblems::documentNotFound));
+		var member = requireRead(organizationId);
+		var document = readable(member, documentId);
+		return member.has(OrganizationPermission.KNOWLEDGE_MANAGE) ? detailsOf(document) : publishedDetailsOf(document);
 	}
 
 	/**
@@ -153,12 +171,10 @@ class KnowledgeDocuments {
 		return detailsOf(saved);
 	}
 
-	/** The file of a PDF document, ready to be sent; the caller closes the stream. */
+	/** The file of a PDF document the member may read; the caller closes the stream. */
 	@Transactional(readOnly = true)
 	public DocumentFile download(UUID organizationId, UUID documentId) {
-		access.require(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE);
-		var document = documents.findByOrganizationIdAndId(organizationId, documentId)
-			.orElseThrow(KnowledgeProblems::documentNotFound);
+		var document = readable(requireRead(organizationId), documentId);
 		if (document.getType() != DocumentType.PDF) {
 			throw KnowledgeProblems.notAPdf();
 		}
@@ -176,6 +192,29 @@ class KnowledgeDocuments {
 		if (document.getStorageKey() != null) {
 			storage.delete(document.getStorageKey());
 		}
+	}
+
+	private OrganizationMember requireRead(UUID organizationId) {
+		return access.requireAny(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE,
+				OrganizationPermission.KNOWLEDGE_READ_INTERNAL, OrganizationPermission.KNOWLEDGE_READ_SHARED);
+	}
+
+	private KnowledgeDocument readable(OrganizationMember member, UUID documentId) {
+		return documents.findByOrganizationIdAndId(member.organizationId(), documentId)
+			.filter(document -> canRead(member, document))
+			.orElseThrow(KnowledgeProblems::documentNotFound);
+	}
+
+	/** The rule of the class comment, for one document. */
+	static boolean canRead(OrganizationMember member, KnowledgeDocument document) {
+		if (member.has(OrganizationPermission.KNOWLEDGE_MANAGE)) {
+			return true;
+		}
+		if (document.getPublicationStatus() != PublicationStatus.PUBLISHED) {
+			return false;
+		}
+		return member.has(OrganizationPermission.KNOWLEDGE_READ_INTERNAL)
+				|| (member.has(OrganizationPermission.KNOWLEDGE_READ_SHARED) && document.isReadableByCustomers());
 	}
 
 	private KnowledgeDocument locked(UUID organizationId, UUID documentId) {
@@ -236,6 +275,19 @@ class KnowledgeDocuments {
 				document.getCreatedAt(), document.getUpdatedAt());
 	}
 
+	/** For readers without {@code knowledge:manage}: no indexing data and no creator. */
+	private static DocumentDetails publishedDetailsOf(KnowledgeDocument document) {
+		return new DocumentDetails(document.getId(), document.getType(), document.getTitle(), document.getBody(),
+				fileOf(document), document.getVisibility(), document.getPublicationStatus(), null, null, null, null,
+				null, document.getCreatedAt(), document.getUpdatedAt());
+	}
+
+	private static DocumentSummary publishedSummaryOf(KnowledgeDocument document) {
+		return new DocumentSummary(document.getId(), document.getType(), document.getTitle(), fileOf(document),
+				document.getVisibility(), document.getPublicationStatus(), null, null, null, document.getCreatedAt(),
+				document.getUpdatedAt());
+	}
+
 	private static DocumentSummary summaryOf(KnowledgeDocument document, String creatorName) {
 		return new DocumentSummary(document.getId(), document.getType(), document.getTitle(), fileOf(document),
 				document.getVisibility(), document.getPublicationStatus(), document.getIndexingStatus(),
@@ -248,7 +300,10 @@ class KnowledgeDocuments {
 				: null;
 	}
 
-	/** A document as the API returns it: never its storage key or hash. */
+	/**
+	 * A document as the API returns it: never its storage key or hash. The indexing data and the
+	 * creator are only filled in for {@code knowledge:manage}.
+	 */
 	record DocumentDetails(UUID id, DocumentType type, String title, String body, FileDetails file,
 			DocumentVisibility visibility, PublicationStatus publicationStatus, IndexingStatus indexingStatus,
 			String indexingError, Instant indexedAt, UUID createdByMembershipId, String createdByName,
