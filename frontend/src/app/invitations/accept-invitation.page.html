@@ -1,32 +1,32 @@
 @if (invalid()) {
   <span class="vd-status-icon"><vd-icon name="clock" [size]="22" /></span>
   <div class="vd-task__head">
-    <h1 class="vd-page-title">This invitation can't be used</h1>
-    <p class="vd-page-lead">
+    <h1 class="vd-page-title" i18n>This invitation can't be used</h1>
+    <p class="vd-page-lead" i18n>
       The link is incomplete, was already used, was revoked or has expired. Ask the person who invited you to send
       a new invitation.
     </p>
   </div>
-  <a class="vd-button vd-button--secondary no-underline" routerLink="/login">Go to sign in</a>
+  <a class="vd-button vd-button--secondary no-underline" routerLink="/login" i18n>Go to sign in</a>
 } @else if (alreadyMemberOf(); as organizationId) {
   <span class="vd-status-icon vd-status-icon--accent"><vd-icon name="circle-check" [size]="22" /></span>
   <div class="vd-task__head">
-    <h1 class="vd-page-title">You're already a member</h1>
-    <p class="vd-page-lead">Your account already belongs to <span translate="no">{{ preview()?.organizationName }}</span>.</p>
+    <h1 class="vd-page-title" i18n>You're already a member</h1>
+    <p class="vd-page-lead" i18n>Your account already belongs to <span translate="no">{{ preview()?.organizationName }}</span>.</p>
   </div>
-  <a class="vd-button vd-button--primary no-underline" [routerLink]="['/o', organizationId]">Open <span translate="no">{{ preview()?.organizationName }}</span></a>
+  <a class="vd-button vd-button--primary no-underline" [routerLink]="['/o', organizationId]" i18n>Open <span translate="no">{{ preview()?.organizationName }}</span></a>
 } @else if (preview(); as invitation) {
-  <h1 class="vd-page-title">Join <span translate="no">{{ invitation.organizationName }}</span></h1>
+  <h1 class="vd-page-title" i18n>Join <span translate="no">{{ invitation.organizationName }}</span></h1>
   <div class="invitation flex items-center gap-4 rounded-card border border-line bg-surface p-4">
     <span class="vd-org-tile size-11 rounded-[11px] text-[15px]" aria-hidden="true">{{ initialsOf(invitation.organizationName) }}</span>
     <!-- Label above value: long addresses get the full width instead of breaking mid-word. -->
     <dl class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 text-label">
       <div class="grid gap-0.5">
-        <dt class="text-caption text-muted">Invited as</dt>
+        <dt class="text-caption text-muted" i18n>Invited as</dt>
         <dd class="m-0"><vd-role-chip [role]="invitation.role" /></dd>
       </div>
       <div class="grid gap-0.5">
-        <dt class="text-caption text-muted">Email</dt>
+        <dt class="text-caption text-muted" i18n>Email</dt>
         <dd class="email m-0 font-medium wrap-anywhere text-fg" translate="no">{{ invitation.email }}</dd>
       </div>
     </dl>
@@ -55,10 +55,10 @@
             [attr.aria-invalid]="fieldError('register', 'displayName')"
             [attr.aria-describedby]="fieldError('register', 'displayName') ? 'invitation-name-error' : null"
           />
-          <label class="vd-field__label" for="invitation-name">Your name</label>
+          <label class="vd-field__label" for="invitation-name" i18n>Your name</label>
         </div>
         @if (fieldError('register', 'displayName')) {
-          <p class="vd-field-error" id="invitation-name-error">Enter the name other members will see.</p>
+          <p class="vd-field-error" id="invitation-name-error" i18n>Enter the name other members will see.</p>
         }
 
         <div class="vd-field vd-field--with-action" [attr.data-invalid]="fieldError('register', 'password')">
@@ -74,11 +74,11 @@
             [attr.aria-invalid]="fieldError('register', 'password')"
             aria-describedby="invitation-password-hint"
           />
-          <label class="vd-field__label" for="invitation-new-password">Create a password</label>
+          <label class="vd-field__label" for="invitation-new-password" i18n>Create a password</label>
           <button
             class="vd-field__action"
             type="button"
-            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-label]="passwordToggleLabel()"
             [attr.aria-pressed]="showPassword()"
             (click)="showPassword.set(!showPassword())"
           >
@@ -90,14 +90,16 @@
           id="invitation-password-hint"
         >
           @if (registerForm.controls.password.hasError('passwordTooLong')) {
-            That password is too long. Use a shorter one.
+            <ng-container i18n>That password is too long. Use a shorter one.</ng-container>
           } @else if (fieldError('register', 'password')) {
-            Use at least {{ minPasswordLength }} characters.
+            <ng-container i18n>Use at least {{ minPasswordLength }} characters.</ng-container>
           } @else {
             <span class="vd-requirement" [class.is-met]="passwordLongEnough()">
               <vd-icon [name]="passwordLongEnough() ? 'circle-check' : 'lock'" [size]="14" />
-              At least {{ minPasswordLength }} characters
-              <span class="vd-visually-hidden">{{ passwordLongEnough() ? '(met)' : '' }}</span>
+              <ng-container i18n>At least {{ minPasswordLength }} characters</ng-container>
+              @if (passwordLongEnough()) {
+                <span class="vd-visually-hidden" i18n>(met)</span>
+              }
             </span>
           }
         </p>
@@ -105,9 +107,9 @@
         <button class="vd-button vd-button--primary" type="submit" [disabled]="busy()">
           @if (busy()) {
             <span class="vd-spinner" aria-hidden="true"></span>
-            Creating your account…
+            <ng-container i18n>Creating your account…</ng-container>
           } @else {
-            Create account and join
+            <ng-container i18n>Create account and join</ng-container>
           }
         </button>
       </form>
@@ -116,7 +118,7 @@
     @case ('sign-in') {
       <p class="vd-notice">
         <vd-icon name="user" [size]="18" />
-        <span>An account already uses this email. Sign in to accept the invitation.</span>
+        <span i18n>An account already uses this email. Sign in to accept the invitation.</span>
       </p>
       <form class="vd-form" [formGroup]="signInForm" (ngSubmit)="signInAndAccept()" novalidate>
         <input type="email" class="vd-visually-hidden" name="username" autocomplete="username" [value]="invitation.email" readonly tabindex="-1" aria-hidden="true" />
@@ -133,11 +135,11 @@
             [attr.aria-invalid]="fieldError('sign-in', 'password')"
             [attr.aria-describedby]="fieldError('sign-in', 'password') ? 'invitation-password-error' : null"
           />
-          <label class="vd-field__label" for="invitation-password">Password</label>
+          <label class="vd-field__label" for="invitation-password" i18n>Password</label>
           <button
             class="vd-field__action"
             type="button"
-            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-label]="passwordToggleLabel()"
             [attr.aria-pressed]="showPassword()"
             (click)="showPassword.set(!showPassword())"
           >
@@ -145,14 +147,14 @@
           </button>
         </div>
         @if (fieldError('sign-in', 'password')) {
-          <p class="vd-field-error" id="invitation-password-error">Enter your password.</p>
+          <p class="vd-field-error" id="invitation-password-error" i18n>Enter your password.</p>
         }
         <button class="vd-button vd-button--primary" type="submit" [disabled]="busy()">
           @if (busy()) {
             <span class="vd-spinner" aria-hidden="true"></span>
-            Joining…
+            <ng-container i18n>Joining…</ng-container>
           } @else {
-            Sign in and join
+            <ng-container i18n>Sign in and join</ng-container>
           }
         </button>
       </form>
@@ -162,9 +164,9 @@
       <button class="vd-button vd-button--primary" type="button" [disabled]="busy()" (click)="confirm()">
         @if (busy()) {
           <span class="vd-spinner" aria-hidden="true"></span>
-          Joining…
+          <ng-container i18n>Joining…</ng-container>
         } @else {
-          Join <span translate="no">{{ invitation.organizationName }}</span>
+          <ng-container i18n>Join <span translate="no">{{ invitation.organizationName }}</span></ng-container>
         }
       </button>
       <vd-account-bar />
@@ -173,22 +175,22 @@
     @case ('other-account') {
       <div class="vd-notice" role="status">
         <vd-icon name="user" [size]="18" />
-        <span>
+        <span i18n>
           You're signed in as <strong translate="no">{{ auth.account()?.email }}</strong>. This invitation is for another
           email address. Sign out to continue.
         </span>
       </div>
-      <button class="vd-button vd-button--primary" type="button" [disabled]="busy()" (click)="signOut()">
+      <button class="vd-button vd-button--primary" type="button" [disabled]="busy()" (click)="signOut()" i18n>
         Sign out and continue
       </button>
     }
   }
 } @else if (error(); as message) {
-  <h1 class="vd-page-title">Invitation</h1>
+  <h1 class="vd-page-title" i18n>Invitation</h1>
   <div class="vd-alert" role="alert">
     <vd-icon name="alert" [size]="18" />
     <span>{{ message }}</span>
   </div>
 } @else {
-  <p class="flex items-center gap-2 text-muted" role="status"><span class="vd-spinner" aria-hidden="true"></span> Checking your invitation…</p>
+  <p class="flex items-center gap-2 text-muted" role="status"><span class="vd-spinner" aria-hidden="true"></span> <ng-container i18n>Checking your invitation…</ng-container></p>
 }

@@ -8,6 +8,7 @@ import { ActiveOrganization } from '../shell/active-organization';
 import { knowledgeLabel } from '../shell/navigation';
 import { ShellCrumb } from '../shell/shell-crumb';
 import { Icon } from '../shared/icon';
+import { SHORT_DATE_TIME } from '../shared/date-formats';
 import { UNREACHABLE_MESSAGE, detailOf, statusOf } from '../shared/problem';
 import { relativeTime } from '../shared/relative-time';
 import { Select, SelectOption } from '../shared/select';
@@ -17,6 +18,7 @@ import {
   BODY_MAX,
   CreatedDocumentState,
   INDEXING,
+  indexingFailureText,
   INDEXING_POLL_MS,
   LibraryArrivalState,
   TITLE_MAX,
@@ -92,7 +94,7 @@ export class KnowledgeDocumentPage {
   protected readonly readsInternal = computed(() => this.active.capabilities()?.readInternalKnowledge ?? false);
   protected readonly libraryLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? knowledgeLabel(organization.role) : 'Knowledge';
+    return organization ? knowledgeLabel(organization.role) : $localize`Knowledge`;
   });
   protected readonly paragraphs = computed(() => paragraphsOf(this.item()?.body ?? null));
   protected readonly isPdf = computed(() => this.item()?.type === 'PDF');
@@ -104,9 +106,9 @@ export class KnowledgeDocumentPage {
       return '';
     }
     if (item.publicationStatus === 'DRAFT') {
-      return 'Only owners and administrators see drafts. The assistant never uses them.';
+      return $localize`Only owners and administrators see drafts. The assistant never uses them.`;
     }
-    return item.visibility === 'SHARED_WITH_CUSTOMERS' ? 'Visible to staff and customers.' : 'Visible to staff.';
+    return item.visibility === 'SHARED_WITH_CUSTOMERS' ? $localize`Visible to staff and customers.` : $localize`Visible to staff.`;
   });
   protected readonly visibilityOptions: readonly SelectOption[] = VISIBILITIES.map((visibility) => ({
     value: visibility,
@@ -125,6 +127,9 @@ export class KnowledgeDocumentPage {
   protected readonly bodyLength = computed(() => this.values().body.length);
 
   protected readonly indexing = INDEXING;
+  protected readonly indexingFailureText = indexingFailureText;
+  protected readonly shortDateTime = SHORT_DATE_TIME;
+  protected readonly formerMember = $localize`Former member`;
   protected readonly titleMax = TITLE_MAX;
   protected readonly bodyMax = BODY_MAX;
   protected readonly fileSize = fileSize;
@@ -168,14 +173,14 @@ export class KnowledgeDocumentPage {
     await this.change(
       'publication',
       { publicationStatus: publishing ? 'PUBLISHED' : 'DRAFT' },
-      publishing ? 'Published.' : 'Moved to drafts. Only owners and administrators see it now.',
+      publishing ? $localize`Published.` : $localize`Moved to drafts. Only owners and administrators see it now.`,
     );
     this.focus('#doc-publication-toggle');
   }
 
   protected async changeVisibility(value: string): Promise<void> {
     const visibility = value as DocumentVisibility;
-    await this.change('visibility', { visibility }, `Visibility changed to ${VISIBILITY[visibility].long}.`);
+    await this.change('visibility', { visibility }, $localize`Visibility changed to ${VISIBILITY[visibility].long}:visibility:.`);
   }
 
   // ---- Title, text and file: they send it back to be indexed (VD-048) ----
@@ -220,7 +225,7 @@ export class KnowledgeDocumentPage {
       this.cancelEditing();
       return;
     }
-    const saved = await this.change('save', { title, body }, 'Changes saved. The document will be indexed again.');
+    const saved = await this.change('save', { title, body }, $localize`Changes saved. The document will be indexed again.`);
     if (saved) {
       this.editing.set(false);
       this.focus('#doc-title');
@@ -236,7 +241,7 @@ export class KnowledgeDocumentPage {
       return;
     }
     if (file) {
-      await this.run('file', (organizationId, documentId) => this.knowledge.replaceFile(organizationId, documentId, file), 'File replaced. The document will be indexed again.');
+      await this.run('file', (organizationId, documentId) => this.knowledge.replaceFile(organizationId, documentId, file), $localize`File replaced. The document will be indexed again.`);
     }
   }
 
@@ -247,7 +252,7 @@ export class KnowledgeDocumentPage {
         await this.knowledge.reindex(organizationId, documentId);
         return this.knowledge.get(organizationId, documentId);
       },
-      'The document will be indexed again.',
+      $localize`The document will be indexed again.`,
     );
   }
 
@@ -275,7 +280,7 @@ export class KnowledgeDocumentPage {
     this.actionError.set(null);
     try {
       await this.knowledge.delete(organizationId, item.id);
-      const state: LibraryArrivalState = { notice: `“${item.title}” was deleted.` };
+      const state: LibraryArrivalState = { notice: $localize`“${item.title}:title:” was deleted.` };
       await this.router.navigate(['/o', organizationId, 'knowledge'], { state });
     } catch (error) {
       this.handleActionError(error, organizationId, item.id);
@@ -320,7 +325,7 @@ export class KnowledgeDocumentPage {
       const status = statusOf(error);
       if (status === 404 || status === 400) {
         this.state.set('missing');
-        this.titleService.setTitle('Document not found · VernuDesk');
+        this.titleService.setTitle($localize`Document not found · VernuDesk`);
         this.focus('#doc-title');
       } else if (status !== 401) {
         this.state.set('failed');
@@ -411,7 +416,7 @@ export class KnowledgeDocumentPage {
       return;
     }
     if (status === 400 || status === 403 || status === 409 || status === 413) {
-      this.actionError.set(detailOf(error) ?? 'That change is not allowed right now.');
+      this.actionError.set(detailOf(error) ?? $localize`That change is not allowed right now.`);
       // Someone else may have changed the document: show its current state.
       void this.refresh(organizationId, documentId);
     } else {

@@ -30,18 +30,18 @@ const STATUS_FILTERS: readonly TicketStatusFilter[] = [
 const ASSIGNEE_FILTERS: readonly TicketAssigneeFilter[] = ['ANYONE', 'ME', 'UNASSIGNED'];
 
 export const STATUS_FILTER_OPTIONS: readonly SelectOption[] = [
-  { value: 'OPEN', label: 'Open', hint: 'New and in progress' },
-  { value: 'NEW', label: 'New' },
-  { value: 'IN_PROGRESS', label: 'In progress' },
-  { value: 'RESOLVED', label: 'Resolved' },
-  { value: 'CLOSED', label: 'Closed' },
-  { value: 'ALL', label: 'All', hint: 'Any status' },
+  { value: 'OPEN', label: $localize`:Ticket status filter:Open`, hint: $localize`New and in progress` },
+  { value: 'NEW', label: $localize`:Ticket status:New` },
+  { value: 'IN_PROGRESS', label: $localize`:Ticket status:In progress` },
+  { value: 'RESOLVED', label: $localize`:Ticket status:Resolved` },
+  { value: 'CLOSED', label: $localize`:Ticket status:Closed` },
+  { value: 'ALL', label: $localize`:Ticket status filter:All`, hint: $localize`Any status` },
 ];
 
 export const ASSIGNEE_FILTER_OPTIONS: readonly SelectOption[] = [
-  { value: 'ANYONE', label: 'Anyone' },
-  { value: 'ME', label: 'Assigned to me' },
-  { value: 'UNASSIGNED', label: 'Unassigned' },
+  { value: 'ANYONE', label: $localize`Anyone` },
+  { value: 'ME', label: $localize`Assigned to me` },
+  { value: 'UNASSIGNED', label: $localize`Unassigned` },
 ];
 
 /** The staff start on the work still to do; a customer sees all of their requests. */

@@ -283,7 +283,7 @@ describe('TicketsPage', () => {
     const fixture = await render(agentOrg, '/?q=zzz&assignee=ME');
 
     expect(textOf(fixture)).toContain('Nothing matches these filters');
-    expect(textOf(fixture)).toContain('No open tickets assigned to you match “zzz”.');
+    expect(textOf(fixture)).toContain('No tickets match: open, assigned to me, and “zzz”.');
 
     query<HTMLButtonElement>(fixture, '.vd-empty button').click();
     await settle(fixture);

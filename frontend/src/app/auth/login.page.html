@@ -1,6 +1,6 @@
 <div class="vd-task__head">
-  <h1 class="vd-page-title">Sign in</h1>
-  <p class="vd-page-lead">Welcome back. Use the email and password of your VernuDesk account.</p>
+  <h1 class="vd-page-title" i18n>Sign in</h1>
+  <p class="vd-page-lead" i18n>Welcome back. Use the email and password of your VernuDesk account.</p>
 </div>
 
 <form class="vd-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -25,10 +25,10 @@
       [attr.aria-invalid]="showError('email')"
       [attr.aria-describedby]="showError('email') ? 'login-email-error' : null"
     />
-    <label class="vd-field__label" for="login-email">Email address</label>
+    <label class="vd-field__label" for="login-email" i18n>Email address</label>
   </div>
   @if (showError('email')) {
-    <p class="vd-field-error" id="login-email-error">Enter the email address of your account.</p>
+    <p class="vd-field-error" id="login-email-error" i18n>Enter the email address of your account.</p>
   }
 
   <div class="vd-field vd-field--with-action" [attr.data-invalid]="showError('password')">
@@ -47,11 +47,11 @@
       (keyup)="trackCapsLock($event)"
       (blur)="capsLock.set(false)"
     />
-    <label class="vd-field__label" for="login-password">Password</label>
+    <label class="vd-field__label" for="login-password" i18n>Password</label>
     <button
       class="vd-field__action"
       type="button"
-      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+      [attr.aria-label]="passwordToggleLabel()"
       [attr.aria-pressed]="showPassword()"
       (click)="showPassword.set(!showPassword())"
     >
@@ -59,12 +59,12 @@
     </button>
   </div>
   @if (showError('password')) {
-    <p class="vd-field-error" id="login-password-error">Enter your password.</p>
+    <p class="vd-field-error" id="login-password-error" i18n>Enter your password.</p>
   }
   @if (capsLock()) {
     <p class="vd-hint vd-hint--warning" id="login-caps-lock">
       <vd-icon name="alert" [size]="14" />
-      Caps Lock is on.
+      <ng-container i18n>Caps Lock is on.</ng-container>
     </p>
   }
 
@@ -74,24 +74,25 @@
     [attr.aria-expanded]="showResetNote()"
     aria-controls="login-reset-note"
     (click)="showResetNote.set(!showResetNote())"
+    i18n
   >
     Forgot password?
   </button>
-  <p class="vd-hint" id="login-reset-note" role="status" [hidden]="!showResetNote()">
+  <p class="vd-hint" id="login-reset-note" role="status" [hidden]="!showResetNote()" i18n>
     Password reset isn't available yet. Ask an administrator of your organization for help.
   </p>
 
   <button class="vd-button vd-button--primary" type="submit" [disabled]="submitting()">
     @if (submitting()) {
       <span class="vd-spinner" aria-hidden="true"></span>
-      Signing in…
+      <ng-container i18n>Signing in…</ng-container>
     } @else {
-      Sign in
+      <ng-container i18n>Sign in</ng-container>
     }
   </button>
 </form>
 
 <p class="vd-foot-note">
   <vd-icon name="mail-plus" [size]="16" />
-  <span>No account yet? People join VernuDesk through an invitation from their organization.</span>
+  <span i18n>No account yet? People join VernuDesk through an invitation from their organization.</span>
 </p>

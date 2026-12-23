@@ -1,3 +1,4 @@
+import { activeLocale } from '../i18n/language';
 import { TicketPriority, TicketStatus } from './tickets.service';
 
 /**
@@ -7,13 +8,17 @@ import { TicketPriority, TicketStatus } from './tickets.service';
  */
 
 export const STATUS_LABELS: Record<TicketStatus, string> = {
-  NEW: 'New',
-  IN_PROGRESS: 'In progress',
-  RESOLVED: 'Resolved',
-  CLOSED: 'Closed',
+  NEW: $localize`:Ticket status:New`,
+  IN_PROGRESS: $localize`:Ticket status:In progress`,
+  RESOLVED: $localize`:Ticket status:Resolved`,
+  CLOSED: $localize`:Ticket status:Closed`,
 };
 
-export const PRIORITY_LABELS: Record<TicketPriority, string> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' };
+export const PRIORITY_LABELS: Record<TicketPriority, string> = {
+  LOW: $localize`:Ticket priority:Low`,
+  MEDIUM: $localize`:Ticket priority:Medium`,
+  HIGH: $localize`:Ticket priority:High`,
+};
 export const PRIORITIES: readonly TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH'];
 
 /** Guided transitions (VD-041). A closed ticket is final. */
@@ -34,7 +39,14 @@ export interface Transition {
 export function transitionsFrom(status: TicketStatus): Transition[] {
   return (NEXT[status] ?? []).map((to) => ({
     to,
-    label: to === 'IN_PROGRESS' ? (status === 'RESOLVED' ? 'Reopen' : 'Start work') : to === 'RESOLVED' ? 'Resolve' : 'Close ticket',
+    label:
+      to === 'IN_PROGRESS'
+        ? status === 'RESOLVED'
+          ? $localize`Reopen`
+          : $localize`Start work`
+        : to === 'RESOLVED'
+          ? $localize`Resolve`
+          : $localize`Close ticket`,
     final: to === 'CLOSED',
   }));
 }
@@ -48,7 +60,7 @@ export function isOpen(status: TicketStatus): boolean {
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_FILES = 5;
 export const FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.log,.csv';
-export const FILE_RULE = 'PDF, PNG, JPEG, WebP or text (.txt, .log, .csv). Up to 5 files, 10\u00a0MB each.';
+export const FILE_RULE = $localize`PDF, PNG, JPEG, WebP or text (.txt, .log, .csv). Up to 5 files, 10\u00a0MB each.`;
 const EXTENSIONS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'log', 'csv']);
 
 export interface FileCheck {
@@ -67,13 +79,13 @@ export function checkFiles(current: readonly File[], incoming: readonly File[]):
     const dot = file.name.lastIndexOf('.');
     const extension = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
     if (!EXTENSIONS.has(extension)) {
-      errors.push(`${file.name}: this type of file isn't allowed.`);
+      errors.push($localize`${file.name}:file:: this type of file isn't allowed.`);
     } else if (file.size === 0) {
-      errors.push(`${file.name}: the file is empty.`);
+      errors.push($localize`${file.name}:file:: the file is empty.`);
     } else if (file.size > MAX_FILE_BYTES) {
-      errors.push(`${file.name}: the file is larger than 10\u00a0MB.`);
+      errors.push($localize`${file.name}:file:: the file is larger than 10\u00a0MB.`);
     } else if (current.length + accepted.length >= MAX_FILES) {
-      errors.push(`${file.name}: you can attach up to 5 files at a time.`);
+      errors.push($localize`${file.name}:file:: you can attach up to 5 files at a time.`);
     } else {
       accepted.push(file);
     }
@@ -81,14 +93,16 @@ export function checkFiles(current: readonly File[], incoming: readonly File[]):
   return { accepted, errors };
 }
 
-export function fileSize(bytes: number): string {
+/** "1.5 MB" in English, "1,5 MB" in Spanish: the number follows the interface language. */
+export function fileSize(bytes: number, locale: string = activeLocale()): string {
   if (bytes < 1024) {
-    return `${bytes}\u00a0B`;
+    return `${new Intl.NumberFormat(locale).format(bytes)}\u00a0B`;
   }
   if (bytes < 1024 * 1024) {
-    return `${Math.round(bytes / 1024)}\u00a0KB`;
+    return `${new Intl.NumberFormat(locale).format(Math.round(bytes / 1024))}\u00a0KB`;
   }
-  return `${(bytes / 1024 / 1024).toFixed(1)}\u00a0MB`;
+  const megabytes = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${megabytes.format(bytes / 1024 / 1024)}\u00a0MB`;
 }
 
 export function isImage(name: string): boolean {

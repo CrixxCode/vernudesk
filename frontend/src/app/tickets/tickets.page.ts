@@ -16,6 +16,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { activeLocale } from '../i18n/language';
 import { ActiveOrganization } from '../shell/active-organization';
 import { avatarToneOf, initialsOf, newTicketLabel, ticketsLabel } from '../shell/navigation';
 import { Icon } from '../shared/icon';
@@ -47,14 +48,6 @@ import {
 type LoadState = 'loading' | 'ready' | 'failed';
 
 const SEARCH_DELAY_MS = 250;
-const STATUS_WORDS: Record<TicketStatusFilter, string> = {
-  OPEN: 'open',
-  NEW: 'new',
-  IN_PROGRESS: '',
-  RESOLVED: 'resolved',
-  CLOSED: 'closed',
-  ALL: '',
-};
 
 /**
  * The ticket list: the Inbox for the staff, with every ticket of the organization, and
@@ -80,27 +73,27 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
             @if (result(); as page) {
               <span class="vd-count"
                 >{{ page.totalItems
-                }}<span class="vd-visually-hidden">
-                  {{ page.totalItems === 1 ? 'ticket' : 'tickets' }}</span
+                }}<span class="vd-visually-hidden" i18n>
+                  {page.totalItems, plural, =1 {ticket} other {tickets}}</span
                 ></span
               >
             }
           </h1>
           <p>
             @if (staff()) {
-              Requests from {{ active.organization()?.name }}, most recent first.
+              <ng-container i18n>Requests from {{ active.organization()?.name }}, most recent first.</ng-container>
             } @else {
-              Requests you opened with {{ active.organization()?.name }}.
+              <ng-container i18n>Requests you opened with {{ active.organization()?.name }}.</ng-container>
             }
           </p>
         </div>
       </header>
 
-      <div class="mb-3 flex flex-wrap items-center gap-2" role="search" aria-label="Filter tickets">
+      <div class="mb-3 flex flex-wrap items-center gap-2" role="search" aria-label="Filter tickets" i18n-aria-label>
         <label
           class="relative flex max-w-[360px] min-w-0 flex-[1_1_260px] items-center max-md:max-w-none max-md:basis-full"
         >
-          <span class="vd-visually-hidden">Search by subject</span>
+          <span class="vd-visually-hidden" i18n>Search by subject</span>
           <vd-icon
             class="pointer-events-none absolute left-2.5 flex text-muted"
             name="search"
@@ -113,6 +106,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
             class="vd-input h-9 border-line pr-9 pl-[34px] text-label hover:border-line-control [&::-webkit-search-cancel-button]:hidden"
             type="search"
             placeholder="Search by subject…"
+            i18n-placeholder
             autocomplete="off"
             spellcheck="false"
             aria-keyshortcuts="/"
@@ -126,6 +120,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
               class="vd-icon-button absolute right-1 size-7"
               type="button"
               aria-label="Clear search"
+              i18n-aria-label
               (click)="clearSearch()"
             >
               <vd-icon name="x" [size]="14" />
@@ -141,6 +136,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
         <vd-select
           inputId="ticket-status-filter"
           name="Status"
+          i18n-name
           [options]="statusOptions"
           [value]="filters().status"
           [defaultValue]="defaults().status"
@@ -150,6 +146,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
           <vd-select
             inputId="ticket-assignee-filter"
             name="Assignee"
+            i18n-name
             [options]="assigneeOptions"
             [value]="filters().assignee"
             defaultValue="ANYONE"
@@ -161,6 +158,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
             class="vd-action vd-action--ghost text-accent"
             type="button"
             (click)="clearFilters()"
+            i18n
           >
             Clear filters
           </button>
@@ -178,27 +176,21 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                 [attr.aria-busy]="refreshing() || null"
               >
                 <table class="vd-table">
-                  <caption class="vd-visually-hidden">
-                    {{
-                      title()
-                    }}
-                    of
-                    {{
-                      active.organization()?.name
-                    }}
+                  <caption class="vd-visually-hidden" i18n>
+                    {{ title() }} of {{ active.organization()?.name }}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Subject</th>
+                      <th scope="col" i18n>Subject</th>
                       @if (staff()) {
-                        <th scope="col" class="max-md:hidden">Requester</th>
+                        <th scope="col" class="max-md:hidden" i18n>Requester</th>
                       }
-                      <th scope="col">Status</th>
+                      <th scope="col" i18n>Status</th>
                       @if (staff()) {
-                        <th scope="col" class="max-md:hidden">Priority</th>
-                        <th scope="col" class="max-md:hidden">Assignee</th>
+                        <th scope="col" class="max-md:hidden" i18n>Priority</th>
+                        <th scope="col" class="max-md:hidden" i18n>Assignee</th>
                       }
-                      <th scope="col" class="max-md:hidden">Updated</th>
+                      <th scope="col" class="max-md:hidden" i18n>Updated</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -247,7 +239,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                                 <span translate="no">{{ assignee }}</span>
                               </span>
                             } @else {
-                              <span class="vd-unassigned">Unassigned</span>
+                              <span class="vd-unassigned" i18n>Unassigned</span>
                             }
                           </td>
                         }
@@ -267,8 +259,9 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                 <nav
                   class="mt-3 flex items-center justify-end gap-1 text-label text-muted tabular-nums max-md:justify-center"
                   aria-label="Pages"
+                  i18n-aria-label
                 >
-                  <span class="mr-1.5 whitespace-nowrap">
+                  <span class="mr-1.5 whitespace-nowrap" i18n>
                     <strong class="font-medium text-fg"
                       >{{ firstShown() }}–{{ lastShown() }}</strong
                     >
@@ -278,6 +271,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                     class="vd-icon-button size-8 border border-line bg-surface text-fg disabled:cursor-not-allowed disabled:opacity-45"
                     type="button"
                     aria-label="Previous page"
+                    i18n-aria-label
                     [disabled]="filters().page <= 1"
                     (click)="goToPage(filters().page - 1)"
                   >
@@ -287,6 +281,7 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                     class="vd-icon-button size-8 border border-line bg-surface text-fg disabled:cursor-not-allowed disabled:opacity-45"
                     type="button"
                     aria-label="Next page"
+                    i18n-aria-label
                     [disabled]="filters().page >= page.totalPages"
                     (click)="goToPage(filters().page + 1)"
                   >
@@ -297,13 +292,14 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
             } @else if (!unfiltered()) {
               <div class="vd-empty">
                 <span class="vd-empty__icon"><vd-icon name="search" [size]="22" /></span>
-                <h2>Nothing matches these filters</h2>
+                <h2 i18n>Nothing matches these filters</h2>
                 <p>{{ noMatchText() }}</p>
                 <div class="vd-empty__actions">
                   <button
                     class="vd-action vd-action--secondary"
                     type="button"
                     (click)="clearFilters()"
+                    i18n
                   >
                     Clear filters
                   </button>
@@ -312,13 +308,14 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
             } @else if (staff() && filters().status !== 'ALL') {
               <div class="vd-empty">
                 <span class="vd-empty__icon"><vd-icon name="inbox" [size]="22" /></span>
-                <h2>No open tickets</h2>
-                <p>Every request has been resolved or closed. New ones will appear here.</p>
+                <h2 i18n>No open tickets</h2>
+                <p i18n>Every request has been resolved or closed. New ones will appear here.</p>
                 <div class="vd-empty__actions">
                   <button
                     class="vd-action vd-action--secondary"
                     type="button"
                     (click)="changeStatus('ALL')"
+                    i18n
                   >
                     Show all tickets
                   </button>
@@ -330,11 +327,11 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
                   ><vd-icon [name]="staff() ? 'inbox' : 'ticket'" [size]="22"
                 /></span>
                 @if (staff()) {
-                  <h2>No tickets yet</h2>
-                  <p>Requests from customers will appear here, most recent first.</p>
+                  <h2 i18n>No tickets yet</h2>
+                  <p i18n>Requests from customers will appear here, most recent first.</p>
                 } @else {
-                  <h2>No requests yet</h2>
-                  <p>Open a request and the support team will answer you here.</p>
+                  <h2 i18n>No requests yet</h2>
+                  <p i18n>Open a request and the support team will answer you here.</p>
                 }
                 <div class="vd-empty__actions">
                   <a class="vd-action" routerLink="new"
@@ -353,13 +350,13 @@ const STATUS_WORDS: Record<TicketStatusFilter, string> = {
           <div class="retry mt-3">
             <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
               <vd-icon name="refresh" [size]="16" />
-              Try again
+              <ng-container i18n>Try again</ng-container>
             </button>
           </div>
         }
         @default {
           <div class="vd-table-wrap" aria-busy="true">
-            <p class="vd-visually-hidden" role="status">Loading tickets…</p>
+            <p class="vd-visually-hidden" role="status" i18n>Loading tickets…</p>
             <table class="vd-table" aria-hidden="true">
               <tbody>
                 @for (width of placeholders; track $index) {
@@ -417,27 +414,34 @@ export class TicketsPage {
     const page = this.result();
     return page ? page.page * page.size + page.items.length : 0;
   });
-  /** "No open unassigned tickets match “printer”." */
+  /**
+   * "No tickets match: open, unassigned and “printer”." The active filters as a list, so the
+   * sentence reads well in every language (ADR-0012).
+   */
   protected readonly noMatchText = computed(() => {
     const filters = this.filters();
-    const before = [
-      STATUS_WORDS[filters.status],
-      filters.assignee === 'UNASSIGNED' ? 'unassigned' : '',
-    ].filter(Boolean);
-    const after = [
-      filters.status === 'IN_PROGRESS' ? 'in progress' : '',
-      filters.assignee === 'ME' ? 'assigned to you' : '',
-      filters.q.trim() ? `match “${filters.q.trim()}”` : '',
-    ].filter(Boolean);
-    return ['No', ...before, this.staff() ? 'tickets' : 'requests', ...after].join(' ') + '.';
+    const locale = activeLocale();
+    const parts: string[] = [];
+    if (filters.status !== 'ALL') {
+      parts.push(labelOf(STATUS_FILTER_OPTIONS, filters.status).toLocaleLowerCase(locale));
+    }
+    if (filters.assignee !== 'ANYONE') {
+      parts.push(labelOf(ASSIGNEE_FILTER_OPTIONS, filters.assignee).toLocaleLowerCase(locale));
+    }
+    const search = filters.q.trim();
+    if (search) {
+      parts.push($localize`“${search}:search:”`);
+    }
+    const list = new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts);
+    return this.staff() ? $localize`No tickets match: ${list}:filters:.` : $localize`No requests match: ${list}:filters:.`;
   });
   protected readonly title = computed(() => {
     const organization = this.active.organization();
-    return organization ? ticketsLabel(organization.role) : 'Tickets';
+    return organization ? ticketsLabel(organization.role) : $localize`Tickets`;
   });
   protected readonly newLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? newTicketLabel(organization.role) : 'New ticket';
+    return organization ? newTicketLabel(organization.role) : $localize`New ticket`;
   });
 
   protected readonly statusOptions = STATUS_FILTER_OPTIONS;
@@ -589,9 +593,7 @@ export class TicketsPage {
       if (sameOrganization) {
         const first = page.page * page.size + 1;
         this.announcement.set(
-          page.totalItems
-            ? `${page.totalItems} ${page.totalItems === 1 ? 'ticket' : 'tickets'}, showing ${first} to ${first + page.items.length - 1}`
-            : 'No tickets match',
+          announcementOf(page.totalItems, first, first + page.items.length - 1),
         );
       }
       this.loadedOrganization = organizationId;
@@ -607,4 +609,18 @@ export class TicketsPage {
       }
     }
   }
+}
+
+function labelOf(options: readonly { value: string; label: string }[], value: string): string {
+  return options.find((option) => option.value === value)?.label ?? value;
+}
+
+/** What a screen reader hears when a new page or filter loads. */
+function announcementOf(total: number, first: number, last: number): string {
+  if (total === 0) {
+    return $localize`No tickets match`;
+  }
+  return total === 1
+    ? $localize`1 ticket, showing ${first}:first: to ${last}:last:`
+    : $localize`${total}:total: tickets, showing ${first}:first: to ${last}:last:`;
 }

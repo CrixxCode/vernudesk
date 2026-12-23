@@ -22,10 +22,10 @@ export interface OrganizationMember {
 }
 
 const ROLE_LABELS: Record<OrganizationRole, string> = {
-  OWNER: 'Owner',
-  ADMIN: 'Admin',
-  AGENT: 'Agent',
-  CUSTOMER: 'Customer',
+  OWNER: $localize`Owner`,
+  ADMIN: $localize`Admin`,
+  AGENT: $localize`Agent`,
+  CUSTOMER: $localize`Customer`,
 };
 
 export function roleLabel(role: OrganizationRole): string {

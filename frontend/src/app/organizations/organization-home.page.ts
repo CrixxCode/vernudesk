@@ -16,15 +16,23 @@ interface Upcoming {
 }
 
 const STAFF_UPCOMING: Upcoming[] = [
-  { icon: 'inbox', title: 'Requests', text: 'Every request from the portal and email, with status, priority and assignee.' },
-  { icon: 'book', title: 'Knowledge base', text: 'Articles and PDFs, internal or shared with customers.' },
-  { icon: 'sparkles', title: 'Assistant', text: 'Answers from the knowledge base your role can read, with sources.' },
+  {
+    icon: 'inbox',
+    title: $localize`Requests`,
+    text: $localize`Every request from the portal and email, with status, priority and assignee.`,
+  },
+  { icon: 'book', title: $localize`Knowledge base`, text: $localize`Articles and PDFs, internal or shared with customers.` },
+  {
+    icon: 'sparkles',
+    title: $localize`Assistant`,
+    text: $localize`Answers from the knowledge base your role can read, with sources.`,
+  },
 ];
 
 const CUSTOMER_UPCOMING: Upcoming[] = [
-  { icon: 'inbox', title: 'Your requests', text: 'Open a request and follow it until it is solved.' },
-  { icon: 'book', title: 'Help center', text: 'Articles the organization shares with its customers.' },
-  { icon: 'sparkles', title: 'Assistant', text: 'Ask a question and get an answer with its sources.' },
+  { icon: 'inbox', title: $localize`Your requests`, text: $localize`Open a request and follow it until it is solved.` },
+  { icon: 'book', title: $localize`Help center`, text: $localize`Articles the organization shares with its customers.` },
+  { icon: 'sparkles', title: $localize`Assistant`, text: $localize`Ask a question and get an answer with its sources.` },
 ];
 
 /**
@@ -49,9 +57,8 @@ export class OrganizationHomePage {
   protected readonly memberCount = signal<number | null | undefined>(undefined);
   protected readonly pendingCount = signal<number | null | undefined>(undefined);
 
-  protected readonly firstName = computed(
-    () => (this.auth.account()?.displayName ?? '').trim().split(/\s+/)[0] || 'there',
-  );
+  /** Empty without a display name: the greeting then goes alone. */
+  protected readonly firstName = computed(() => (this.auth.account()?.displayName ?? '').trim().split(/\s+/)[0]);
   protected readonly greeting = greetingFor(new Date().getHours());
   protected readonly upcoming = computed(() =>
     this.active.capabilities()?.readMembers ? STAFF_UPCOMING : CUSTOMER_UPCOMING,
@@ -85,7 +92,7 @@ export class OrganizationHomePage {
 
 export function greetingFor(hour: number): string {
   if (hour < 5 || hour >= 19) {
-    return 'Good evening';
+    return $localize`Good evening`;
   }
-  return hour < 12 ? 'Good morning' : 'Good afternoon';
+  return hour < 12 ? $localize`Good morning` : $localize`Good afternoon`;
 }

@@ -59,6 +59,11 @@
     @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 bg-transparent px-3 text-caption font-medium text-muted;
   }
 
+  .vd-segmented > button:hover,
+  .vd-segmented > [role='menuitemradio']:hover {
+    @apply text-fg;
+  }
+
   .vd-segmented > [aria-pressed='true'],
   .vd-segmented > [aria-checked='true'] {
     @apply bg-surface text-fg;
@@ -67,8 +72,14 @@
       0 1px 2px rgb(12 13 18 / 0.06);
   }
 
-  .vd-segmented--theme {
+  .vd-segmented--theme,
+  .vd-segmented--language {
     @apply mx-1 mt-0.5 mb-1 grid grid-cols-[repeat(3,1fr)];
+  }
+
+  /* Interface language in the account menu (VD-049): two options, same row height as the theme. */
+  .vd-segmented--language {
+    @apply grid-cols-[repeat(2,1fr)];
   }
 
   /* ---- Small controls ---- */

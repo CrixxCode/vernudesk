@@ -51,7 +51,9 @@ export class LoginPage {
       await this.auth.signIn(email.trim(), password);
       await this.afterSignIn.navigate(this.route.snapshot.queryParamMap.get('returnUrl'));
     } catch (error) {
-      this.error.set(statusOf(error) === 401 ? 'Incorrect email or password. Check both and try again.' : UNREACHABLE_MESSAGE);
+      this.error.set(
+        statusOf(error) === 401 ? $localize`Incorrect email or password. Check both and try again.` : UNREACHABLE_MESSAGE,
+      );
       this.form.controls.password.reset();
       queueMicrotask(() => this.errorBox()?.nativeElement.focus());
     } finally {
@@ -61,6 +63,10 @@ export class LoginPage {
 
   protected trackCapsLock(event: KeyboardEvent): void {
     this.capsLock.set(event.getModifierState?.('CapsLock') ?? false);
+  }
+
+  protected passwordToggleLabel(): string {
+    return this.showPassword() ? $localize`Hide password` : $localize`Show password`;
   }
 
   protected passwordDescription(): string | null {

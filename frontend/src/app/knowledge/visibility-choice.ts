@@ -15,7 +15,7 @@ import { DocumentVisibility } from './knowledge.service';
   host: { class: 'block' },
   template: `
     <fieldset class="m-0 border-0 p-0" [attr.aria-describedby]="name() + '-help'">
-      <legend class="vd-label p-0">Visibility</legend>
+      <legend class="vd-label p-0" i18n>Visibility</legend>
       <div class="vd-segmented flex-wrap">
         @for (option of options; track option) {
           <label
@@ -35,7 +35,7 @@ import { DocumentVisibility } from './knowledge.service';
           </label>
         }
       </div>
-      <p class="vd-help" [id]="name() + '-help'">{{ help() }} It stays a draft until you publish it.</p>
+      <p class="vd-help" [id]="name() + '-help'" i18n>{{ help() }} It stays a draft until you publish it.</p>
     </fieldset>
   `,
 })

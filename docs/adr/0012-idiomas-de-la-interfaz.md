@@ -131,6 +131,17 @@ El idioma no es un dato de sesión ni un secreto, así que guardarlo en `localSt
 
 Las traducciones las escribe el equipo en el repositorio; no se usa ninguna API ni servicio de traducción.
 
+## Notas de implementación (VD-S4-09, 2026-12-23)
+
+- **Versión:** `@angular/localize` 22.3.0, la del resto de Angular; la 22.3.4 exige el compilador 22.3.4.
+- **Arranque:** `main.ts` solo importa `i18n/language.ts`, que no usa `$localize`; la aplicación se importa después de cargar las traducciones (`bootstrap.ts`). Si `messages.es.json` no se puede cargar, la página arranca en inglés.
+- **Archivos:** `src/locale/messages.json` lo genera `ng extract-i18n` (formato JSON, ids calculados) y se guarda en el repositorio; `messages.es.json` es la traducción, servida como `i18n/messages.es.json`. `npm run i18n:check` compara una extracción nueva con el archivo guardado y exige cada traducción con los mismos marcadores.
+- **Mismo texto, distinto sentido:** un *meaning* (`meaning|descripción`) separa los mensajes que en español se traducen distinto (por ejemplo «Published» como estado y como filtro); una descripción sola no cambia el id.
+- **Mensajes del backend:** `detailOf()` solo devuelve el detalle en inglés; en español la pantalla usa su propio mensaje. Los motivos fijos de fallo de indexación se traducen en el frontend; si aparece uno nuevo, se ve en inglés en la interfaz inglesa y como mensaje general en la española, hasta que se añada.
+- **Fechas:** el patrón corto de `DatePipe` es un mensaje traducible (`MMM d, HH:mm` en inglés, `d MMM, HH:mm` en español); los nombres de mes los pone CLDR según `LOCALE_ID`.
+- **Frases compuestas:** los textos con ternarios dentro de una frase se convirtieron en un mensaje completo por caso, y las listas de filtros usan `Intl.ListFormat`.
+- **Tono:** español neutro con tuteo, como el «you» del inglés.
+
 ## Preguntas que se plantearon
 
 1. **Alcance:** ¿inglés y español, solo la interfaz, sin traducir contenido ni mensajes del backend (recomendado)?

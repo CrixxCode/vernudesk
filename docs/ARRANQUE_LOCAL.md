@@ -86,6 +86,8 @@ npm start
 
 `npm ci` instala las dependencias según `package-lock.json` (incluida la fuente Geist); en arranques posteriores puedes omitirlo si no cambiaron las dependencias. Deja la terminal abierta y visita `http://localhost:4200/`. El servidor de desarrollo reenvía `/api` al backend en `http://localhost:8080` (`frontend/proxy.conf.json`), así que arranca primero el backend. Inicia sesión con una cuenta de demostración, por ejemplo `agent@demo.vernudesk.test`; para probar una invitación, abre en el navegador el `acceptUrl` que devuelve la API.
 
+La interfaz abre en el idioma del navegador (español si es cualquier `es-*`, si no inglés). Se cambia en el menú de la cuenta o, antes de entrar, con «English | Español» bajo el formulario; la elección se guarda en el navegador y la página se recarga (ADR-0012).
+
 ## Detener los servicios
 
 Pulsa `Ctrl+C` en las terminales del backend y del frontend. Para detener PostgreSQL sin borrar sus datos, vuelve a la raíz del repositorio y ejecuta:

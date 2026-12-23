@@ -30,15 +30,15 @@ import { VisibilityChoice } from './visibility-choice';
       @if (manager()) {
         <header class="vd-page-head">
           <div>
-            <h1 id="vd-page-title" tabindex="-1">New article</h1>
-            <p>Write it here and publish it when it is ready.</p>
+            <h1 id="vd-page-title" tabindex="-1" i18n>New article</h1>
+            <p i18n>Write it here and publish it when it is ready.</p>
           </div>
         </header>
 
         <form class="grid max-w-[760px] gap-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (errors().length) {
             <div class="vd-error-summary" id="new-article-errors" role="alert" tabindex="-1" aria-labelledby="new-article-errors-title">
-              <h2 id="new-article-errors-title">Check {{ errors().length === 1 ? 'this field' : 'these fields' }}</h2>
+              <h2 id="new-article-errors-title" i18n>{errors().length, plural, =1 {Check this field} other {Check these fields}}</h2>
               <ul>
                 @for (error of errors(); track error.field) {
                   <li><a [href]="'#' + error.field" (click)="focusField($event, error.field)">{{ error.message }}</a></li>
@@ -54,7 +54,7 @@ import { VisibilityChoice } from './visibility-choice';
           }
 
           <div>
-            <label class="vd-label" for="article-title">Title</label>
+            <label class="vd-label" for="article-title" i18n>Title</label>
             <input
               class="vd-input"
               id="article-title"
@@ -69,13 +69,13 @@ import { VisibilityChoice } from './visibility-choice';
               <p class="vd-error-text" id="article-title-error">{{ messageFor('title') }}</p>
             }
             <div class="vd-help">
-              <span id="article-title-help">What the reader is looking for, like “Reset your password”.</span>
+              <span id="article-title-help" i18n>What the reader is looking for, like “Reset your password”.</span>
               <span class="vd-counter" aria-hidden="true">{{ titleLength() }}/{{ titleMax }}</span>
             </div>
           </div>
 
           <div>
-            <label class="vd-label" for="article-body">Text</label>
+            <label class="vd-label" for="article-body" i18n>Text</label>
             <textarea
               class="vd-textarea min-h-[280px]"
               id="article-body"
@@ -89,7 +89,7 @@ import { VisibilityChoice } from './visibility-choice';
               <p class="vd-error-text" id="article-body-error">{{ messageFor('body') }}</p>
             }
             <div class="vd-help">
-              <span id="article-body-help">Plain text. Leave a blank line between paragraphs.</span>
+              <span id="article-body-help" i18n>Plain text. Leave a blank line between paragraphs.</span>
               <span class="vd-counter" aria-hidden="true">{{ bodyLength() | number }}/{{ bodyMax | number }}</span>
             </div>
           </div>
@@ -101,18 +101,18 @@ import { VisibilityChoice } from './visibility-choice';
               @if (submitting()) {
                 <span class="vd-spinner" aria-hidden="true"></span>
               }
-              Create draft
+              <ng-container i18n>Create draft</ng-container>
             </button>
-            <a class="vd-action vd-action--ghost" routerLink="..">Cancel</a>
+            <a class="vd-action vd-action--ghost" routerLink=".." i18n>Cancel</a>
           </div>
         </form>
       } @else {
         <div class="vd-empty vd-empty--quiet">
           <span class="vd-empty__icon"><vd-icon name="lock" [size]="22" /></span>
-          <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="vd-page-title" tabindex="-1">Only owners and administrators add documents</h1>
-          <p>Your role in {{ active.organization()?.name }} can read the library, but not write in it.</p>
+          <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="vd-page-title" tabindex="-1" i18n>Only owners and administrators add documents</h1>
+          <p i18n>Your role in {{ active.organization()?.name }} can read the library, but not write in it.</p>
           <div class="vd-empty__actions">
-            <a class="vd-action vd-action--secondary" routerLink="..">Back to {{ libraryLabel() }}</a>
+            <a class="vd-action vd-action--secondary" routerLink=".." i18n>Back to {{ libraryLabel() }}</a>
           </div>
         </div>
       }
@@ -143,7 +143,7 @@ export class NewArticlePage {
   protected readonly manager = computed(() => this.active.capabilities()?.manageKnowledge ?? false);
   protected readonly libraryLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? knowledgeLabel(organization.role) : 'Knowledge';
+    return organization ? knowledgeLabel(organization.role) : $localize`Knowledge`;
   });
   protected readonly titleLength = computed(() => this.values().title.length);
   protected readonly bodyLength = computed(() => this.values().body.length);
@@ -159,8 +159,8 @@ export class NewArticlePage {
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
-    this.crumb.set('New article');
-    this.titleService.setTitle('New article · VernuDesk');
+    this.crumb.set($localize`New article`);
+    this.titleService.setTitle($localize`New article · VernuDesk`);
     inject(DestroyRef).onDestroy(() => this.crumb.set(null));
     // The first field, or the heading that explains why there is no form.
     effect(() => {
@@ -176,9 +176,9 @@ export class NewArticlePage {
 
   protected messageFor(field: 'title' | 'body'): string {
     if (field === 'title') {
-      return this.form.controls.title.hasError('maxlength') ? 'Keep the title under 200 characters.' : 'Enter a title.';
+      return this.form.controls.title.hasError('maxlength') ? $localize`Keep the title under 200 characters.` : $localize`Enter a title.`;
     }
-    return this.form.controls.body.hasError('maxlength') ? 'Keep the text under 100,000 characters.' : 'Write the text of the article.';
+    return this.form.controls.body.hasError('maxlength') ? $localize`Keep the text under 100,000 characters.` : $localize`Write the text of the article.`;
   }
 
   /** Asks the browser to confirm leaving the page while the article is half written. */
@@ -210,13 +210,13 @@ export class NewArticlePage {
         body: body.trim(),
         visibility: this.visibility(),
       });
-      const state: CreatedDocumentState = { notice: 'Draft created. Publish it when it is ready.' };
+      const state: CreatedDocumentState = { notice: $localize`Draft created. Publish it when it is ready.` };
       this.form.markAsPristine();
       await this.router.navigate(['/o', organizationId, 'knowledge', created.id], { state });
     } catch (error) {
       const status = statusOf(error);
       if (status === 400 || status === 403) {
-        this.serverError.set(detailOf(error) ?? 'The article could not be created. Check the details and try again.');
+        this.serverError.set(detailOf(error) ?? $localize`The article could not be created. Check the details and try again.`);
       } else if (status !== 401) {
         this.serverError.set(UNREACHABLE_MESSAGE);
       }

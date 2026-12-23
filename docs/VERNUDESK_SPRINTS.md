@@ -261,7 +261,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] **VD-S4-05 (P0):** responder a agentes usando documentos compartidos e internos de su organización.
 - [ ] **VD-S4-06 (P0):** devolver referencias verificables y un mensaje de falta de evidencia cuando el contexto no sustente una respuesta.
 - [ ] **VD-S4-07 (P0):** pruebas de fuga entre empresas, acceso interno y contenido de PDF con intentos de *prompt injection*.
-- [ ] **VD-S4-09 (P1):** interfaz en inglés y español con `@angular/localize`, selector de idioma y formatos por idioma (VD-049, [ADR-0012](./adr/0012-idiomas-de-la-interfaz.md)); se hace antes de `VD-S4-08`.
+- [x] **VD-S4-09 (P1):** interfaz en inglés y español con `@angular/localize`, selector de idioma y formatos por idioma (VD-049, [ADR-0012](./adr/0012-idiomas-de-la-interfaz.md)); se hace antes de `VD-S4-08`. *Completada el 2026-12-23.*
 - [ ] **VD-S4-08 (P1):** interfaz Angular mínima de consulta para clientes y agentes; registrar métricas de coste/latencia sin guardar contenido sensible innecesario.
 
 **Criterios de aceptación**

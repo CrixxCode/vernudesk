@@ -21,54 +21,54 @@ export const routes: Routes = [
       {
         path: '',
         loadComponent: () => import('./organizations/organization-home.page').then((page) => page.OrganizationHomePage),
-        title: 'Home · VernuDesk',
+        title: $localize`Home · VernuDesk`,
       },
       // The pages set a title by role ("Inbox" or "My requests") and the ticket's subject.
       {
         path: 'tickets',
         loadComponent: () => import('./tickets/tickets.page').then((page) => page.TicketsPage),
-        title: 'Tickets · VernuDesk',
+        title: $localize`Tickets · VernuDesk`,
       },
       {
         path: 'tickets/new',
         loadComponent: () => import('./tickets/new-ticket.page').then((page) => page.NewTicketPage),
-        title: 'New ticket · VernuDesk',
+        title: $localize`New ticket · VernuDesk`,
       },
       {
         path: 'tickets/:ticketId',
         loadComponent: () => import('./tickets/ticket.page').then((page) => page.TicketPage),
-        title: 'Ticket · VernuDesk',
+        title: $localize`Ticket · VernuDesk`,
       },
       // Knowledge library (VD-S3-07): "Knowledge" for the staff, "Help articles" for a customer.
       {
         path: 'knowledge',
         loadComponent: () => import('./knowledge/knowledge.page').then((page) => page.KnowledgePage),
-        title: 'Knowledge · VernuDesk',
+        title: $localize`Knowledge · VernuDesk`,
       },
       {
         path: 'knowledge/new',
         loadComponent: () => import('./knowledge/new-article.page').then((page) => page.NewArticlePage),
-        title: 'New article · VernuDesk',
+        title: $localize`New article · VernuDesk`,
       },
       {
         path: 'knowledge/upload',
         loadComponent: () => import('./knowledge/upload-pdf.page').then((page) => page.UploadPdfPage),
-        title: 'Upload PDF · VernuDesk',
+        title: $localize`Upload PDF · VernuDesk`,
       },
       {
         path: 'knowledge/:documentId',
         loadComponent: () => import('./knowledge/knowledge-document.page').then((page) => page.KnowledgeDocumentPage),
-        title: 'Document · VernuDesk',
+        title: $localize`Document · VernuDesk`,
       },
       {
         path: 'members',
         loadComponent: () => import('./organizations/members.page').then((page) => page.MembersPage),
-        title: 'Members · VernuDesk',
+        title: $localize`Members · VernuDesk`,
       },
       {
         path: 'invitations',
         loadComponent: () => import('./invitations/invitations.page').then((page) => page.InvitationsPage),
-        title: 'Invitations · VernuDesk',
+        title: $localize`Invitations · VernuDesk`,
       },
     ],
   },
@@ -77,14 +77,14 @@ export const routes: Routes = [
     component: AuthLayout,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'organizations' },
-      { path: 'login', component: LoginPage, canActivate: [requireSignedOut], title: 'Sign in · VernuDesk' },
+      { path: 'login', component: LoginPage, canActivate: [requireSignedOut], title: $localize`Sign in · VernuDesk` },
       {
         path: 'organizations',
         component: OrganizationPickerPage,
         canActivate: [requireSignedIn],
-        title: 'Organizations · VernuDesk',
+        title: $localize`Organizations · VernuDesk`,
       },
-      { path: 'invitations/accept', component: AcceptInvitationPage, title: 'Invitation · VernuDesk' },
+      { path: 'invitations/accept', component: AcceptInvitationPage, title: $localize`Invitation · VernuDesk` },
     ],
   },
   { path: '**', redirectTo: '' },

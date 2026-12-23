@@ -8,6 +8,7 @@ import { OrganizationMember, OrganizationsService } from '../organizations/organ
 import { ActiveOrganization } from '../shell/active-organization';
 import { avatarToneOf, initialsOf, newTicketLabel, ticketsLabel } from '../shell/navigation';
 import { ShellCrumb } from '../shell/shell-crumb';
+import { SHORT_DATE_TIME } from '../shared/date-formats';
 import { Icon } from '../shared/icon';
 import { Select, SelectOption } from '../shared/select';
 import { UNREACHABLE_MESSAGE, detailOf, statusOf } from '../shared/problem';
@@ -83,16 +84,18 @@ export class TicketPage {
   protected readonly fileSize = fileSize;
   protected readonly isImage = isImage;
   protected readonly unreachable = UNREACHABLE_MESSAGE;
+  protected readonly shortDateTime = SHORT_DATE_TIME;
 
   protected readonly staff = computed(() => this.active.capabilities()?.workTickets ?? false);
   protected readonly listLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? ticketsLabel(organization.role) : 'Tickets';
+    return organization ? ticketsLabel(organization.role) : $localize`Tickets`;
   });
   protected readonly newLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? newTicketLabel(organization.role) : 'New request';
+    return organization ? newTicketLabel(organization.role) : $localize`New request`;
   });
+  protected readonly detailsLabel = computed(() => (this.staff() ? $localize`Ticket properties` : $localize`Request details`));
   protected readonly closed = computed(() => this.ticket()?.status === 'CLOSED');
   protected readonly transitions = computed<Transition[]>(() => {
     const ticket = this.ticket();
@@ -114,13 +117,16 @@ export class TicketPage {
     const ticket = this.ticket();
     const options = this.staffMembers().map((member) => ({ id: member.membershipId, name: member.displayName, me: member.userId === this.auth.account()?.id }));
     if (ticket?.assigneeMembershipId && !options.some((option) => option.id === ticket.assigneeMembershipId)) {
-      options.unshift({ id: ticket.assigneeMembershipId, name: ticket.assigneeName ?? 'Former member', me: false });
+      options.unshift({ id: ticket.assigneeMembershipId, name: ticket.assigneeName ?? $localize`Former member`, me: false });
     }
     return options;
   });
   protected readonly assigneeSelectOptions = computed<SelectOption[]>(() => [
-    { value: '', label: 'Unassigned' },
-    ...this.assigneeOptions().map((option) => ({ value: option.id, label: option.me ? `${option.name} (you)` : option.name })),
+    { value: '', label: $localize`Unassigned` },
+    ...this.assigneeOptions().map((option) => ({
+      value: option.id,
+      label: option.me ? $localize`${option.name}:name: (you)` : option.name,
+    })),
   ]);
   protected readonly myMembershipId = computed(
     () => this.staffMembers().find((member) => member.userId === this.auth.account()?.id)?.membershipId ?? null,
@@ -152,6 +158,10 @@ export class TicketPage {
     return this.filesByComment().get(comment.id) ?? [];
   }
 
+  protected downloadLabel(file: TicketAttachment): string {
+    return $localize`Download ${file.filename}:file:`;
+  }
+
   protected downloadUrl(file: TicketAttachment): string {
     return this.ticketsService.contentUrl(this.active.organization()?.id ?? '', file.ticketId, file.id);
   }
@@ -179,7 +189,11 @@ export class TicketPage {
   }
 
   protected async changeStatus(status: TicketStatus): Promise<void> {
-    await this.act('status', (organizationId, ticketId) => this.ticketsService.changeStatus(organizationId, ticketId, status), `Status changed to ${STATUS_LABELS[status]}.`);
+    await this.act(
+      'status',
+      (organizationId, ticketId) => this.ticketsService.changeStatus(organizationId, ticketId, status),
+      $localize`Status changed to ${STATUS_LABELS[status]}:status:.`,
+    );
     this.confirmingClose.set(false);
     if (this.closed()) {
       this.composeMode.set('INTERNAL');
@@ -193,7 +207,11 @@ export class TicketPage {
       'assignee',
       (organizationId, ticketId) =>
         membershipId ? this.ticketsService.assign(organizationId, ticketId, membershipId) : this.ticketsService.unassign(organizationId, ticketId),
-      membershipId ? `Assigned to ${membershipId === this.myMembershipId() ? 'you' : name}.` : 'The ticket is unassigned.',
+      !membershipId
+        ? $localize`The ticket is unassigned.`
+        : membershipId === this.myMembershipId()
+          ? $localize`Assigned to you.`
+          : $localize`Assigned to ${name}:name:.`,
     );
   }
 
@@ -209,7 +227,7 @@ export class TicketPage {
     await this.act(
       'priority',
       (organizationId, ticketId) => this.ticketsService.changePriority(organizationId, ticketId, priority as TicketPriority),
-      `Priority changed to ${PRIORITY_LABELS[priority as TicketPriority]}.`,
+      $localize`Priority changed to ${PRIORITY_LABELS[priority as TicketPriority]}:priority:.`,
     );
   }
 
@@ -229,15 +247,18 @@ export class TicketPage {
       this.comments.update((comments) => [...comments, comment]);
       this.freshComment.set(comment.id);
       this.composer()?.clear();
-      let message = internal ? 'Internal note added.' : 'Reply sent.';
+      let message = internal ? $localize`Internal note added.` : $localize`Reply sent.`;
       if (draft.files.length) {
         try {
           const uploaded = await this.ticketsService.upload(organizationId, ticket.id, draft.files, comment.id);
           this.attachments.update((attachments) => [...attachments, ...uploaded]);
         } catch (error) {
           message = '';
+          const reason = detailOf(error) ?? $localize`they couldn't be sent.`;
           this.actionError.set(
-            `${internal ? 'The note was added' : 'The reply was sent'}, but the files were not attached: ${detailOf(error) ?? "they couldn't be sent."}`,
+            internal
+              ? $localize`The note was added, but the files were not attached: ${reason}:reason:`
+              : $localize`The reply was sent, but the files were not attached: ${reason}:reason:`,
           );
         }
       }
@@ -297,7 +318,7 @@ export class TicketPage {
       const status = statusOf(error);
       if (status === 404 || status === 400) {
         this.state.set('missing');
-        this.titleService.setTitle('Ticket not found · VernuDesk');
+        this.titleService.setTitle($localize`Ticket not found · VernuDesk`);
       } else if (status !== 401) {
         this.state.set('failed');
       }
@@ -350,7 +371,7 @@ export class TicketPage {
       return;
     }
     if (status === 409 || status === 400 || status === 403) {
-      this.actionError.set(detailOf(error) ?? 'That change is not allowed right now.');
+      this.actionError.set(detailOf(error) ?? $localize`That change is not allowed right now.`);
       // Someone else may have changed the ticket: show its current state.
       void this.refreshTicket(organizationId, ticketId);
     } else if (status === 404) {

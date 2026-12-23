@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
+import { LanguageSwitch } from '../i18n/language-switch';
 import { ProductIllustration } from './product-illustration';
 
 /**
@@ -13,7 +14,7 @@ import { ProductIllustration } from './product-illustration';
 @Component({
   selector: 'vd-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, ProductIllustration],
+  imports: [RouterOutlet, ProductIllustration, LanguageSwitch],
   host: { class: 'block' },
   template: `
     <div class="vd-auth-scene grid min-h-dvh grid-cols-[minmax(0,54fr)_minmax(0,46fr)] bg-[var(--task-bg)] max-lg:grid-cols-[1fr] max-lg:grid-rows-[auto_1fr]">
@@ -40,8 +41,8 @@ import { ProductIllustration } from './product-illustration';
         <img class="hidden h-auto w-[clamp(170px,13vw,220px)] dark:block" src="/brand/logo-dark.svg" alt="VernuDesk" width="190" height="43" />
         <p
           class="mt-[clamp(40px,8vh,88px)] text-[length:clamp(40px,4vw,64px)] leading-[1.02] font-bold tracking-[-0.022em] text-[color:var(--headline)] max-lg:hidden"
-        >Support,<br />made <span class="text-[color:var(--accent-word)]">smarter.</span></p>
-        <p class="mt-[clamp(18px,2.5vh,28px)] text-[length:clamp(16px,1.2vw,19px)] leading-[1.45] text-[color:var(--lead)] max-lg:hidden">Manage support, knowledge and<br />AI-assisted resolution in one workspace.</p>
+         i18n>Support,<br />made <span class="text-[color:var(--accent-word)]">smarter.</span></p>
+        <p class="mt-[clamp(18px,2.5vh,28px)] text-[length:clamp(16px,1.2vw,19px)] leading-[1.45] text-[color:var(--lead)] max-lg:hidden" i18n>Manage support, knowledge and<br />AI-assisted resolution in one workspace.</p>
         <!-- Product window low in the panel, partly covered by the front swoosh. -->
         <vd-product-illustration
           class="absolute top-[56%] left-[11%] z-1 w-[min(66%,620px)] animate-[vd-art-in_calc(var(--vd-duration-enter)_+_240ms)_var(--vd-ease-out)_120ms_both] max-lg:hidden"
@@ -61,6 +62,7 @@ import { ProductIllustration } from './product-illustration';
       <main class="grid place-items-center px-8 py-12 max-lg:place-items-start max-lg:px-6 max-lg:py-8">
         <div class="w-[min(100%,360px)] max-lg:w-[min(100%,400px)]">
           <router-outlet />
+          <vd-language-switch class="mt-10" />
         </div>
       </main>
     </div>

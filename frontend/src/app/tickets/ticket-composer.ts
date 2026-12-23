@@ -32,10 +32,11 @@ export interface CommentDraft {
       (submit)="$event.preventDefault(); submit()"
       novalidate
       aria-label="Reply"
+      i18n-aria-label
     >
       @if (staff()) {
         <!-- A toolbar of two toggle buttons: both write in the same box, so they aren't tabs with panels. -->
-        <div class="composer__tabs flex gap-0.5 px-1.5 pt-1.5" ngToolbar aria-label="Message type">
+        <div class="composer__tabs flex gap-0.5 px-1.5 pt-1.5" ngToolbar aria-label="Message type" i18n-aria-label>
           @for (option of modes; track option.value) {
             <button
               class="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-transparent px-2.5 text-label font-medium text-muted hover:not-aria-disabled:bg-[var(--vd-hover)] hover:not-aria-disabled:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-pressed:bg-[color-mix(in_srgb,var(--vd-text)_7%,transparent)] aria-pressed:text-fg group-[.is-internal]/composer:aria-pressed:bg-[color-mix(in_srgb,var(--vd-warning)_14%,transparent)] group-[.is-internal]/composer:aria-pressed:text-[color-mix(in_srgb,var(--vd-warning)_80%,var(--vd-text))]"
@@ -43,19 +44,27 @@ export interface CommentDraft {
               ngToolbarWidget
               [disabled]="option.value === 'PUBLIC' && closed()"
               [attr.aria-pressed]="internal() === (option.value === 'INTERNAL')"
-              [title]="option.value === 'PUBLIC' && closed() ? 'A closed ticket accepts internal notes only' : ''"
+              [title]="option.value === 'PUBLIC' && closed() ? closedPublicTitle : ''"
               (click)="setMode(option.value)"
             >
               @if (option.value === 'INTERNAL') {
-                <vd-icon name="lock" [size]="15" />Internal note
+                <vd-icon name="lock" [size]="15" /><ng-container i18n>Internal note</ng-container>
+              } @else if (requesterName()) {
+                <vd-icon name="message" [size]="15" /><ng-container i18n>Reply to customer</ng-container>
               } @else {
-                <vd-icon name="message" [size]="15" />{{ requesterName() ? 'Reply to customer' : 'Public reply' }}
+                <vd-icon name="message" [size]="15" /><ng-container i18n>Public reply</ng-container>
               }
             </button>
           }
         </div>
       }
-      <label class="vd-visually-hidden" for="compose-body">{{ internal() ? 'Internal note' : 'Reply' }}</label>
+      <label class="vd-visually-hidden" for="compose-body">
+        @if (internal()) {
+          <ng-container i18n>Internal note</ng-container>
+        } @else {
+          <ng-container i18n>Reply</ng-container>
+        }
+      </label>
       <textarea
         class="block max-h-80 min-h-24 w-full resize-y border-0 bg-transparent px-[14px] py-2.5 text-body leading-[1.55] text-fg outline-none placeholder:text-muted"
         id="compose-body"
@@ -71,7 +80,7 @@ export interface CommentDraft {
       }
       <vd-ticket-files #fileField class="px-3 has-[li]:pb-2.5" variant="inline" [(files)]="files" />
       <div class="flex items-center gap-2 border-t border-line py-2 pr-2 pl-1.5">
-        <button class="vd-icon-button" type="button" aria-label="Attach files" title="Attach files" (click)="fileField.pick()">
+        <button class="vd-icon-button" type="button" aria-label="Attach files" i18n-aria-label title="Attach files" i18n-title (click)="fileField.pick()">
           <vd-icon name="paperclip" [size]="18" />
         </button>
         <span
@@ -84,7 +93,11 @@ export interface CommentDraft {
           @if (busy()) {
             <span class="vd-spinner" aria-hidden="true"></span>
           }
-          {{ internal() ? 'Add note' : 'Send reply' }}
+          @if (internal()) {
+            <ng-container i18n>Add note</ng-container>
+          } @else {
+            <ng-container i18n>Send reply</ng-container>
+          }
         </button>
       </div>
     </form>
@@ -104,28 +117,31 @@ export class TicketComposer {
   protected readonly files = signal<File[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly bodyMax = BODY_MAX;
+  protected readonly closedPublicTitle = $localize`A closed ticket accepts internal notes only`;
   protected readonly modes: readonly { value: CommentVisibility }[] = [{ value: 'PUBLIC' }, { value: 'INTERNAL' }];
 
   /** A closed ticket only takes internal notes, whatever the last choice was. */
   protected readonly internal = computed(() => this.staff() && (this.closed() || this.mode() === 'INTERNAL'));
   protected readonly placeholder = computed(() =>
     this.internal()
-      ? 'Add a note for your team…'
+      ? $localize`Add a note for your team…`
       : this.staff() && this.requesterName()
-        ? `Reply to ${this.requesterName()}…`
-        : 'Write a reply…',
+        ? $localize`Reply to ${this.requesterName()}:name:…`
+        : $localize`Write a reply…`,
   );
   protected readonly hint = computed(() => {
     if (this.staff() && this.closed()) {
-      return 'This ticket is closed. You can still add internal notes.';
+      return $localize`This ticket is closed. You can still add internal notes.`;
     }
     if (this.internal()) {
-      return 'Only staff can see internal notes.';
+      return $localize`Only staff can see internal notes.`;
     }
     if (!this.staff()) {
-      return 'The support team will see your reply.';
+      return $localize`The support team will see your reply.`;
     }
-    return this.requesterName() ? `${this.requesterName()} will see this reply.` : 'Everyone who works on this ticket will see this reply.';
+    return this.requesterName()
+      ? $localize`${this.requesterName()}:name: will see this reply.`
+      : $localize`Everyone who works on this ticket will see this reply.`;
   });
 
   /** Empties the composer after the host saved the draft; the chosen mode stays. */
@@ -169,7 +185,7 @@ export class TicketComposer {
     }
     const text = this.body.value.trim();
     if (!text) {
-      this.error.set(this.internal() ? 'Write the note before adding it.' : 'Write a reply before sending it.');
+      this.error.set(this.internal() ? $localize`Write the note before adding it.` : $localize`Write a reply before sending it.`);
       this.focus();
       return;
     }

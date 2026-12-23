@@ -33,7 +33,7 @@
 | `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 | Pendiente |
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04, VD-S4-05 | Pendiente |
 | `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 | Pendiente |
-| `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | En curso |
+| `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | Completado (evidencias en la sección 8) |
 | `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 | Pendiente |
 
 ## 3. Dependencias y bloqueos
@@ -63,7 +63,7 @@
 - [ ] Si hay persistencia nueva: migraciones Flyway versionadas (desde `V11`), probadas desde BD vacía; RLS probado con el rol de aplicación.
 - [ ] `ApplicationModules.verify()` pasa; ningún módulo usa `*.internal.*` de otro.
 - [ ] Las pruebas nunca llaman a Gemini ni necesitan clave (modelos deterministas, como `FakeEmbeddingModel`).
-- [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real.
+- [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real. *(Última ejecución el 2026-12-23, VD-S4-09; se vuelve a marcar al cerrar el sprint.)*
 - [ ] Contratos HTTP, errores y ADR documentados cuando cambian; sin secretos en el repositorio.
 
 ## 6. Registro
@@ -73,6 +73,7 @@
 | 2026-12-23 | Sprint 3 cerrado ([SPRINT_3_CIERRE.md](docs/SPRINT_3_CIERRE.md)) sin la comprobación real de Gemini, que pasa a este sprint. Sprint 4 iniciado con el backlog del plan; el proveedor de `VD-S4-01` ya está decidido por VD-047 | Solo documentación | Comprobar los embeddings con una clave real |
 | 2026-12-23 | Propuesta de [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md), interfaz en inglés y español (sería VD-049 y la historia `VD-S4-09`), a petición del responsable; sin implementar | Solo documentación; documentación oficial de Angular 22.3.4 consultada | Respuestas del responsable a ADR-0012 |
 | 2026-12-23 | ADR-0012 aceptado con todas las opciones recomendadas (VD-049); historia `VD-S4-09` añadida al Sprint 4 antes de `VD-S4-08` | Solo documentación | VD-S4-09 |
+| 2026-12-23 | VD-S4-09: `@angular/localize` 22.3.0 con traducciones al arrancar; 455 mensajes marcados y traducidos (`src/locale/`); selector de idioma en el menú de cuenta y en las pantallas de acceso; fechas y números `es-CO`; errores del backend e indexación según el idioma; `npm run i18n:extract` e `i18n:check` | `npm run i18n:check`, `npm run build` y `npm test -- --watch=false` (243 pruebas, 0 fallos); `i18n:check` falla al quitar una traducción; recorrido real en español con propietario, agente y cliente (escritorio, 900 px y móvil) sin textos en inglés ni errores de consola | Comprobar los embeddings con una clave real |
 
 ## 7. Siguiente acción única
 
@@ -82,3 +83,21 @@
 2. Se reinicia el backend importando las variables.
 3. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED`, con un vector de 768 por fragmento.
 4. Con eso medido, se propone el modelo Flash gratuito, los límites de consumo y los datos que se registran.
+
+## 8. Evidencias de VD-S4-09
+
+**Mecanismo (ADR-0012):** `@angular/localize` 22.3.0 (la 22.3.4 exige el compilador 22.3.4), traducciones en tiempo de ejecución. `main.ts` elige el idioma y carga `i18n/messages.es.json` antes de importar la aplicación (`bootstrap.ts`); si el archivo falla, arranca en inglés. Cambiar de idioma guarda `vd-language` en el navegador y recarga la página.
+
+**Implementación (`frontend/`):**
+- `src/app/i18n/`: `language.ts` (preferencia guardada, si no el idioma del navegador, si no inglés; `LOCALE_ID` `en-US` o `es-CO`), `LanguageService` y el selector `vd-language-switch` de las pantallas de acceso. En el shell, bloque «Language» del menú de cuenta, que pasa a llamarse «Account, theme and language».
+- Todas las vistas marcadas con `i18n` y `$localize`: 455 mensajes en `src/locale/messages.json` (generado) y su traducción en `messages.es.json`, en español neutro y con tuteo. Los nombres de los idiomas no se traducen.
+- Formatos: `DatePipe` y `DecimalPipe` con el `LOCALE_ID`; `relativeTime` y `fileSize` con `Intl` en el idioma activo; el patrón corto de fecha es un mensaje traducible (`shared/date-formats.ts`).
+- Textos que no se podían traducir por piezas, rehechos: el resumen de filtros sin resultados usa `Intl.ListFormat`; las frases con ternarios pasan a bloques `@if` con un mensaje completo por caso; el saludo sin nombre muestra solo el saludo.
+- Backend en inglés: `detailOf()` devuelve el detalle del servidor solo en inglés; en español cada pantalla muestra su propio mensaje. Los motivos fijos de fallo de indexación (`IndexingFailure`) tienen traducción en el frontend, con los números en formato local; uno desconocido se muestra en inglés en la interfaz inglesa y como «No se pudo indexar el documento» en la española.
+- Comandos: `npm run i18n:extract` regenera `messages.json`; `npm run i18n:check` falla si esa extracción no coincide con el archivo del repositorio, si falta una traducción, si sus marcadores no coinciden o si sobra alguna.
+
+**Verificación (2026-12-23):**
+- `npm run i18n:check`: PASÓ; con una entrada quitada de `messages.es.json`: FALLÓ con salida 1 y el mensaje que falta (comprobación de la ADR).
+- `npm run build`: PASÓ. `npm test -- --watch=false`: 28 archivos, 243 pruebas, 0 fallos. Nuevas: elección del idioma y su valor por defecto, carga de traducciones y caída a inglés, `LanguageService`, selector de acceso, idioma desde el menú de cuenta, formatos `es-CO`, `detailOf` y fallos de indexación en los dos idiomas.
+- Recorrido real (Chrome sin interfaz, backend y `ng serve` locales) en español con propietario (escritorio), cliente (390 px) y agente (900 px): Inicio, bandeja, ticket, nuevo ticket, biblioteca, documento, miembros, invitaciones, nuevo artículo, subida de PDF, menú de cuenta y acceso. Sin textos en inglés ni errores de consola; vuelta a inglés desde el selector de acceso. Para ver un ticket se creó uno local de demostración, con una respuesta y una nota interna.
+- Auditoría `web-design-guidelines`: corregidos el estado *hover* de las opciones de tema e idioma y dos regresiones de espaciado vistas en el recorrido. No se aplica «Title Case» en botones y títulos: la marca usa mayúscula inicial.

@@ -3,17 +3,17 @@
 @if (list && list.length === 0) {
   <span class="vd-status-icon vd-status-icon--accent"><vd-icon name="mail-plus" [size]="22" /></span>
   <div class="vd-task__head">
-    <h1 class="vd-page-title">No organizations yet</h1>
-    <p class="vd-page-lead">Your account isn't part of any organization. You join one by invitation:</p>
+    <h1 class="vd-page-title" i18n>No organizations yet</h1>
+    <p class="vd-page-lead" i18n>Your account isn't part of any organization. You join one by invitation:</p>
   </div>
   <ol class="steps m-0 grid list-none gap-3 p-0 text-body">
-    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">1</span>Ask an admin of your organization to invite this email address.</li>
-    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">2</span>Open the link they share with you. It works once and expires.</li>
+    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">1</span><span i18n>Ask an admin of your organization to invite this email address.</span></li>
+    <li class="flex items-baseline gap-3"><span class="inline-grid size-[22px] flex-none place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-on-accent-subtle" aria-hidden="true">2</span><span i18n>Open the link they share with you. It works once and expires.</span></li>
   </ol>
 } @else {
   <div class="vd-task__head">
-    <h1 class="vd-page-title">Choose an organization</h1>
-    <p class="vd-page-lead">Your role can be different in each one.</p>
+    <h1 class="vd-page-title" i18n>Choose an organization</h1>
+    <p class="vd-page-lead" i18n>Your role can be different in each one.</p>
   </div>
 }
 
@@ -33,7 +33,7 @@
 
 @if (list === null && !error()) {
   <div class="m-0 grid list-none gap-2 p-0" aria-busy="true">
-    <p class="vd-visually-hidden" role="status">Loading your organizations…</p>
+    <p class="vd-visually-hidden" role="status" i18n>Loading your organizations…</p>
     @for (row of [0, 1]; track row) {
       <div class="grid items-center gap-3 min-h-[60px] rounded-card border border-line bg-surface p-3 grid-cols-[auto_1fr]" aria-hidden="true">
         <span class="vd-skeleton size-9 rounded-[9px]"></span>
@@ -44,7 +44,7 @@
 }
 
 @if (list && list.length > 0) {
-  <ul class="vd-stagger m-0 grid list-none gap-2 p-0" aria-label="Your organizations">
+  <ul class="vd-stagger m-0 grid list-none gap-2 p-0" aria-label="Your organizations" i18n-aria-label>
     @for (organization of list; track organization.id) {
       <li [style.--i]="$index">
         <a

@@ -10,12 +10,16 @@ import { AccountOrganization, OrganizationsService, roleLabel } from '../organiz
 import { Icon } from '../shared/icon';
 import { UNREACHABLE_MESSAGE, statusOf } from '../shared/problem';
 import { ThemePreference, ThemeService } from '../shared/theme.service';
+import { Language, isLanguage } from '../i18n/language';
+import { LanguageService } from '../i18n/language.service';
 import { ActiveOrganization } from './active-organization';
 import { initialsOf, knowledgeLabel, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
 import { ShellCrumb } from './shell-crumb';
 
 const COLLAPSED_KEY = 'vd-sidebar-collapsed';
-const SECTION_LABELS: Record<string, string> = { members: 'Members', invitations: 'Invitations' };
+const SECTION_LABELS: Record<string, string> = { members: $localize`Members`, invitations: $localize`Invitations` };
+/** Language items carry a prefix, so their values never clash with the theme's. */
+const LANGUAGE_ITEM = 'language:';
 const TICKETS_SECTION = 'tickets';
 const KNOWLEDGE_SECTION = 'knowledge';
 
@@ -48,6 +52,8 @@ export class OrganizationShell {
   private readonly document = inject(DOCUMENT);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly language = inject(LanguageService);
+  protected readonly languageItem = LANGUAGE_ITEM;
   protected readonly active = inject(ActiveOrganization);
   protected readonly crumb = inject(ShellCrumb);
 
@@ -63,9 +69,9 @@ export class OrganizationShell {
   protected readonly roleLabel = roleLabel;
   protected readonly initialsOf = initialsOf;
   protected readonly themes: { value: ThemePreference; label: string; icon: 'monitor' | 'sun' | 'moon' }[] = [
-    { value: 'system', label: 'System', icon: 'monitor' },
-    { value: 'light', label: 'Light', icon: 'sun' },
-    { value: 'dark', label: 'Dark', icon: 'moon' },
+    { value: 'system', label: $localize`System`, icon: 'monitor' },
+    { value: 'light', label: $localize`Light`, icon: 'sun' },
+    { value: 'dark', label: $localize`Dark`, icon: 'moon' },
   ];
 
   protected readonly navigation = computed(() => {
@@ -90,12 +96,12 @@ export class OrganizationShell {
     const path = this.section();
     const organization = this.active.organization();
     if (path === TICKETS_SECTION) {
-      return organization ? ticketsLabel(organization.role) : 'Tickets';
+      return organization ? ticketsLabel(organization.role) : $localize`Tickets`;
     }
     if (path === KNOWLEDGE_SECTION) {
-      return organization ? knowledgeLabel(organization.role) : 'Knowledge';
+      return organization ? knowledgeLabel(organization.role) : $localize`Knowledge`;
     }
-    return SECTION_LABELS[path] ?? 'Home';
+    return SECTION_LABELS[path] ?? $localize`Home`;
   });
   /** In the library, those who manage it get its actions in place of "New ticket" (VD-S3-07). */
   protected readonly knowledgeActions = computed(
@@ -103,8 +109,17 @@ export class OrganizationShell {
   );
   protected readonly newTicketLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? newTicketLabel(organization.role) : 'New ticket';
+    return organization ? newTicketLabel(organization.role) : $localize`New ticket`;
   });
+
+  protected readonly accountLabel = computed(() => $localize`${this.auth.account()?.displayName ?? ''}:name:, account, theme and language`);
+  protected readonly organizationLabel = computed(() => {
+    const organization = this.active.organization();
+    return organization
+      ? $localize`${organization.name}:organization:, ${roleLabel(organization.role)}:role:. Switch organization`
+      : '';
+  });
+  protected readonly collapseLabel = computed(() => (this.collapsed() ? $localize`Expand sidebar` : $localize`Collapse sidebar`));
 
   constructor() {
     effect(() => {
@@ -144,13 +159,23 @@ export class OrganizationShell {
     setTimeout(() => this.document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
   }
 
-  /** A choice in the account menu: a theme, or signing out. */
+  /** A choice in the account menu: a theme, a language (reloads the page, ADR-0012) or signing out. */
   protected chooseAccountItem(value: unknown): void {
     if (value === 'sign-out') {
       void this.signOut();
     } else if (this.themes.some((option) => option.value === value)) {
       this.theme.set(value as ThemePreference);
+    } else if (typeof value === 'string' && value.startsWith(LANGUAGE_ITEM)) {
+      const language: unknown = value.slice(LANGUAGE_ITEM.length);
+      if (isLanguage(language)) {
+        this.chooseLanguage(language);
+      }
     }
+  }
+
+  protected chooseLanguage(language: Language): void {
+    this.closeMenus();
+    this.language.change(language);
   }
 
   private closeMenus(): void {
@@ -205,7 +230,7 @@ export class OrganizationShell {
       if (status === 404 || status === 400) {
         await this.router.navigate(['/organizations'], {
           replaceUrl: true,
-          state: { notice: "That organization isn't available to your account." },
+          state: { notice: $localize`That organization isn't available to your account.` },
         });
       } else if (status !== 401) {
         this.error.set(UNREACHABLE_MESSAGE);

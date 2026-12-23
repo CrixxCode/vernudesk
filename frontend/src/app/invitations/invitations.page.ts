@@ -16,9 +16,9 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
 
 /** What each invitable role does, shown under the role picker (matrix v1, ADR-0006). */
 const ROLE_HINTS: Partial<Record<OrganizationRole, string>> = {
-  ADMIN: 'Manages members and invitations, and works on requests.',
-  AGENT: 'Works on requests and sees the member list.',
-  CUSTOMER: 'Opens requests and follows only their own.',
+  ADMIN: $localize`Manages members and invitations, and works on requests.`,
+  AGENT: $localize`Works on requests and sees the member list.`,
+  CUSTOMER: $localize`Opens requests and follows only their own.`,
 };
 
 const NOTE_TIMEOUT_MS = 5000;
@@ -143,7 +143,7 @@ export class InvitationsPage {
       this.focus('#issued-copy');
       await this.load(organizationId, false);
     } catch (error) {
-      this.formError.set(this.messageFor(error, "Your role can't invite people with that role."));
+      this.formError.set(this.messageFor(error, $localize`Your role can't invite people with that role.`));
     } finally {
       this.submitting.set(false);
     }
@@ -183,14 +183,22 @@ export class InvitationsPage {
       if (this.issued()?.invitation.id === invitation.id) {
         this.issued.set(null);
       }
-      this.showNote(`Invitation for ${invitation.email} revoked. Its link no longer works.`);
+      this.showNote($localize`Invitation for ${invitation.email}:email: revoked. Its link no longer works.`);
     } catch (error) {
-      this.rowError.set(this.messageFor(error, "Your role can't revoke that invitation."));
+      this.rowError.set(this.messageFor(error, $localize`Your role can't revoke that invitation.`));
     } finally {
       this.revoking.set(null);
       this.confirming.set(null);
       await this.load(organizationId, false);
     }
+  }
+
+  protected confirmRevokeLabel(invitation: InvitationSummary): string {
+    return $localize`Confirm revoking the invitation for ${invitation.email}:email:`;
+  }
+
+  protected revokeLabel(invitation: InvitationSummary): string {
+    return $localize`Revoke invitation for ${invitation.email}:email:`;
   }
 
   private showNote(message: string): void {
@@ -230,7 +238,7 @@ export class InvitationsPage {
       return detailOf(error) ?? forbidden;
     }
     if (status === 400 || status === 404 || status === 409) {
-      return detailOf(error) ?? 'That invitation could not be saved. Check the details and try again.';
+      return detailOf(error) ?? $localize`That invitation could not be saved. Check the details and try again.`;
     }
     return UNREACHABLE_MESSAGE;
   }

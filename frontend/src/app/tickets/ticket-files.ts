@@ -20,20 +20,20 @@ import { FILE_ACCEPT, FILE_RULE, checkFiles, fileSize, isImage } from './ticket-
       <div class="flex items-center gap-3 rounded-card border border-dashed border-line-control p-[14px] text-label text-muted max-md:flex-col max-md:items-start" role="group" [attr.aria-labelledby]="labelledBy() || null">
         <button class="vd-action vd-action--secondary h-8 flex-none" type="button" (click)="pick()">
           <vd-icon name="paperclip" [size]="15" />
-          Add files
+          <ng-container i18n>Add files</ng-container>
         </button>
         <span>{{ rule }}</span>
       </div>
     }
     @if (files().length) {
-      <ul class="vd-files" aria-label="Files to attach">
+      <ul class="vd-files" aria-label="Files to attach" i18n-aria-label>
         @for (file of files(); track $index) {
           <li>
             <span class="vd-file">
               <vd-icon [name]="isImage(file.name) ? 'image' : 'file'" [size]="16" />
               <span class="vd-file__name">{{ file.name }}</span>
               <span class="vd-file__size">{{ fileSize(file.size) }}</span>
-              <button class="vd-file__remove" type="button" [attr.aria-label]="'Remove ' + file.name" (click)="remove($index)">
+              <button class="vd-file__remove" type="button" [attr.aria-label]="removeLabel(file)" (click)="remove($index)">
                 <vd-icon name="x" [size]="14" />
               </button>
             </span>
@@ -61,6 +61,10 @@ export class TicketFiles {
   protected readonly fileSize = fileSize;
   protected readonly isImage = isImage;
   private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
+
+  protected removeLabel(file: File): string {
+    return $localize`Remove ${file.name}:file:`;
+  }
 
   pick(): void {
     this.picker().nativeElement.click();

@@ -149,7 +149,9 @@ export class AcceptInvitationPage implements OnInit {
       await this.auth.signIn(invitation.email, this.signInForm.getRawValue().password);
     } catch (error) {
       this.signInForm.reset();
-      this.error.set(statusOf(error) === 401 ? 'Incorrect password for this account. Check it and try again.' : UNREACHABLE_MESSAGE);
+      this.error.set(
+        statusOf(error) === 401 ? $localize`Incorrect password for this account. Check it and try again.` : UNREACHABLE_MESSAGE,
+      );
       this.busy.set(false);
       return;
     }
@@ -166,6 +168,10 @@ export class AcceptInvitationPage implements OnInit {
     this.busy.set(true);
     await this.auth.signOut().catch(() => undefined);
     this.busy.set(false);
+  }
+
+  protected passwordToggleLabel(): string {
+    return this.showPassword() ? $localize`Hide password` : $localize`Show password`;
   }
 
   protected fieldError(form: 'register' | 'sign-in', control: string): boolean {
@@ -190,7 +196,7 @@ export class AcceptInvitationPage implements OnInit {
       } else if (status === 409) {
         this.alreadyMemberOf.set(this.link.organizationId);
       } else if (status === 400) {
-        this.error.set(detailOf(error) ?? 'Check the details and try again.');
+        this.error.set(detailOf(error) ?? $localize`Check the details and try again.`);
       } else {
         this.error.set(UNREACHABLE_MESSAGE);
       }

@@ -16,14 +16,14 @@ import { Icon } from './icon';
       {{ initialsOf(auth.account()?.displayName) }}
     </span>
     <span class="grid min-w-0 flex-1">
-      <span class="vd-visually-hidden">Signed in as</span>
+      <span class="vd-visually-hidden" i18n>Signed in as</span>
       <strong class="truncate font-medium text-fg" translate="no">{{ auth.account()?.displayName }}</strong>
       <span class="wrap-anywhere text-muted" translate="no">{{ auth.account()?.email }}</span>
     </span>
     <!-- The negative margin keeps the 44px touch target while lining up with the right edge. -->
     <button class="vd-button vd-button--quiet -me-3 flex-none" type="button" [disabled]="signingOut()" (click)="signOut()">
       <vd-icon name="log-out" [size]="16" />
-      Sign out
+      <ng-container i18n>Sign out</ng-container>
     </button>
   `,
 })

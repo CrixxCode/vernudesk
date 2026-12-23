@@ -71,17 +71,17 @@ export interface NavigationGroup {
 
 /** "Inbox" for the staff, who see every ticket; "My requests" for a customer. */
 export function ticketsLabel(role: OrganizationRole): string {
-  return capabilitiesOf(role).workTickets ? 'Inbox' : 'My requests';
+  return capabilitiesOf(role).workTickets ? $localize`Inbox` : $localize`My requests`;
 }
 
 /** The primary action of the top bar. */
 export function newTicketLabel(role: OrganizationRole): string {
-  return capabilitiesOf(role).workTickets ? 'New ticket' : 'New request';
+  return capabilitiesOf(role).workTickets ? $localize`New ticket` : $localize`New request`;
 }
 
 /** "Knowledge" for the staff; "Help articles" for a customer, who only reads what is shared (VD-S3-07). */
 export function knowledgeLabel(role: OrganizationRole): string {
-  return capabilitiesOf(role).workTickets ? 'Knowledge' : 'Help articles';
+  return capabilitiesOf(role).workTickets ? $localize`Knowledge` : $localize`Help articles`;
 }
 
 /**
@@ -92,19 +92,19 @@ export function navigationFor(role: OrganizationRole): NavigationGroup[] {
   const can = capabilitiesOf(role);
   const organization: NavigationEntry[] = [];
   if (can.readMembers) {
-    organization.push({ path: 'members', label: 'Members', icon: 'users' });
+    organization.push({ path: 'members', label: $localize`Members`, icon: 'users' });
   }
   if (can.readInvitations) {
-    organization.push({ path: 'invitations', label: 'Invitations', icon: 'mail-plus' });
+    organization.push({ path: 'invitations', label: $localize`Invitations`, icon: 'mail-plus' });
   }
   const workspace: NavigationEntry[] = [
-    { path: '', label: 'Home', icon: 'home' },
+    { path: '', label: $localize`Home`, icon: 'home' },
     { path: 'tickets', label: ticketsLabel(role), icon: can.workTickets ? 'inbox' : 'ticket' },
     { path: 'knowledge', label: knowledgeLabel(role), icon: 'book' },
   ];
-  const groups: NavigationGroup[] = [{ label: 'Workspace', entries: workspace }];
+  const groups: NavigationGroup[] = [{ label: $localize`Workspace`, entries: workspace }];
   if (organization.length > 0) {
-    groups.push({ label: 'Organization', entries: organization });
+    groups.push({ label: $localize`Organization`, entries: organization });
   }
   return groups;
 }

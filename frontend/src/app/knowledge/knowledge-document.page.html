@@ -8,7 +8,11 @@
           <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-label">
             <span class="inline-flex items-center gap-2 text-muted">
               <vd-doc-icon [type]="doc.type" size="sm" />
-              {{ doc.type === 'PDF' ? 'PDF' : 'Article' }}
+              @if (doc.type === 'PDF') {
+                PDF
+              } @else {
+                <ng-container i18n="Document type">Article</ng-container>
+              }
             </span>
             @if (manager()) {
               <vd-doc-publication [status]="doc.publicationStatus" />
@@ -28,14 +32,18 @@
             @if (manager() && !editing()) {
               <button class="vd-action vd-action--secondary mt-1 h-8 flex-none px-3 text-caption" id="doc-edit" type="button" [disabled]="busy() !== null" (click)="startEditing()">
                 <vd-icon name="pencil" [size]="14" />
-                {{ doc.type === 'PDF' ? 'Rename' : 'Edit' }}
+                @if (doc.type === 'PDF') {
+                  <ng-container i18n>Rename</ng-container>
+                } @else {
+                  <ng-container i18n>Edit</ng-container>
+                }
               </button>
             }
           </div>
           <p class="mt-1.5 text-label text-muted">
-            Updated <time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time>
+            <ng-container i18n>Updated <time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time></ng-container>
             @if (manager() && doc.createdByName) {
-              · created by <span translate="no">{{ doc.createdByName }}</span>
+              &ngsp;<ng-container i18n>· created by <span translate="no">{{ doc.createdByName }}</span></ng-container>
             }
           </p>
         </header>
@@ -61,9 +69,9 @@
         >
           <div class="min-w-0">
             @if (editing()) {
-              <form class="vd-swap-in grid max-w-[760px] gap-5" [formGroup]="form" (ngSubmit)="save()" novalidate aria-label="Edit document">
+              <form class="vd-swap-in grid max-w-[760px] gap-5" [formGroup]="form" (ngSubmit)="save()" novalidate aria-label="Edit document" i18n-aria-label>
                 <div>
-                  <label class="vd-label" for="doc-edit-title">Title</label>
+                  <label class="vd-label" for="doc-edit-title" i18n>Title</label>
                   <input
                     class="vd-input"
                     id="doc-edit-title"
@@ -75,7 +83,7 @@
                     [attr.aria-describedby]="titleInvalid() ? 'doc-edit-title-error' : null"
                   />
                   @if (titleInvalid()) {
-                    <p class="vd-error-text" id="doc-edit-title-error">Enter a title of up to 200 characters.</p>
+                    <p class="vd-error-text" id="doc-edit-title-error" i18n>Enter a title of up to 200 characters.</p>
                   }
                   <div class="vd-help">
                     <span></span>
@@ -84,7 +92,7 @@
                 </div>
                 @if (!isPdf()) {
                   <div>
-                    <label class="vd-label" for="doc-edit-body">Text</label>
+                    <label class="vd-label" for="doc-edit-body" i18n>Text</label>
                     <textarea
                       class="vd-textarea min-h-[320px]"
                       id="doc-edit-body"
@@ -95,30 +103,34 @@
                       [attr.aria-describedby]="bodyInvalid() ? 'doc-edit-body-error doc-edit-body-help' : 'doc-edit-body-help'"
                     ></textarea>
                     @if (bodyInvalid()) {
-                      <p class="vd-error-text" id="doc-edit-body-error">Write a text of up to 100,000 characters.</p>
+                      <p class="vd-error-text" id="doc-edit-body-error" i18n>Write a text of up to 100,000 characters.</p>
                     }
                     <div class="vd-help">
-                      <span id="doc-edit-body-help">Plain text. Leave a blank line between paragraphs.</span>
+                      <span id="doc-edit-body-help" i18n>Plain text. Leave a blank line between paragraphs.</span>
                       <span class="vd-counter" aria-hidden="true">{{ bodyLength() | number }}/{{ bodyMax | number }}</span>
                     </div>
                   </div>
                 }
                 <p class="flex items-start gap-2 text-caption text-muted">
                   <vd-icon class="mt-px flex" name="info" [size]="14" />
-                  <span>Saving a new {{ isPdf() ? 'title' : 'title or text' }} sends the document to be indexed again. Until then, the assistant can’t use it.</span>
+                  @if (isPdf()) {
+                    <span i18n>Saving a new title sends the document to be indexed again. Until then, the assistant can’t use it.</span>
+                  } @else {
+                    <span i18n>Saving a new title or text sends the document to be indexed again. Until then, the assistant can’t use it.</span>
+                  }
                 </p>
                 <div class="flex gap-2">
                   <button class="vd-action" type="submit" [disabled]="busy() !== null">
                     @if (busy() === 'save') {
                       <span class="vd-spinner" aria-hidden="true"></span>
                     }
-                    Save changes
+                    <ng-container i18n>Save changes</ng-container>
                   </button>
-                  <button class="vd-action vd-action--ghost" type="button" (click)="cancelEditing()">Cancel</button>
+                  <button class="vd-action vd-action--ghost" type="button" (click)="cancelEditing()" i18n>Cancel</button>
                 </div>
               </form>
             } @else if (doc.type === 'PDF') {
-              <article class="vd-pdf-card" aria-label="File">
+              <article class="vd-pdf-card" aria-label="File" i18n-aria-label>
                 <vd-doc-icon type="PDF" size="lg" />
                 <span class="vd-pdf-card__name">
                   <strong translate="no" [title]="doc.file?.filename ?? ''">{{ doc.file?.filename }}</strong>
@@ -126,7 +138,7 @@
                 </span>
                 <a class="vd-action vd-action--secondary h-8 px-3 text-caption" [href]="fileUrl()" [attr.download]="doc.file?.filename ?? ''">
                   <vd-icon name="download" [size]="14" />
-                  Download
+                  <ng-container i18n>Download</ng-container>
                 </a>
                 @if (manager()) {
                   <input #picker class="vd-visually-hidden" type="file" accept=".pdf,application/pdf" tabindex="-1" aria-hidden="true" (change)="replaceFile(picker)" />
@@ -136,12 +148,12 @@
                     } @else {
                       <vd-icon name="upload" [size]="14" />
                     }
-                    Replace file
+                    <ng-container i18n>Replace file</ng-container>
                   </button>
                 }
               </article>
               @if (manager()) {
-                <p class="vd-prop-help max-w-[640px]">A new file replaces the old one and is indexed again. PDF up to 20&nbsp;MB.</p>
+                <p class="vd-prop-help max-w-[640px]" i18n>A new file replaces the old one and is indexed again. PDF up to 20&nbsp;MB.</p>
               }
             } @else {
               <article class="vd-doc-body" [attr.aria-labelledby]="'doc-title'">
@@ -156,9 +168,10 @@
             <aside
               class="sticky top-5 grid gap-[18px] pt-1 max-xl:static max-xl:-order-1 max-xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] max-xl:rounded-card max-xl:border max-xl:border-line max-xl:p-[14px]"
               aria-label="Document settings"
+              i18n-aria-label
             >
               <div>
-                <span class="vd-prop-label">Publication</span>
+                <span class="vd-prop-label" i18n>Publication</span>
                 <div class="vd-prop-value"><vd-doc-publication [status]="doc.publicationStatus" /></div>
                 <p class="vd-prop-help">{{ publicationHelp() }}</p>
                 <button
@@ -174,12 +187,16 @@
                   } @else {
                     <vd-icon [name]="published() ? 'eye-off' : 'eye'" [size]="14" />
                   }
-                  {{ published() ? 'Move to drafts' : 'Publish' }}
+                  @if (published()) {
+                    <ng-container i18n>Move to drafts</ng-container>
+                  } @else {
+                    <ng-container i18n>Publish</ng-container>
+                  }
                 </button>
               </div>
 
               <div>
-                <span class="vd-prop-label" id="doc-visibility-label">Visibility</span>
+                <span class="vd-prop-label" id="doc-visibility-label" i18n>Visibility</span>
                 <vd-select
                   inputId="doc-visibility"
                   labelledBy="doc-visibility-label"
@@ -194,21 +211,21 @@
               <div class="h-px bg-line max-xl:hidden"></div>
 
               <div>
-                <span class="vd-prop-label">Indexing</span>
+                <span class="vd-prop-label" i18n="indexing setting|Label of the indexing status of a document">Indexing</span>
                 @if (doc.indexingStatus; as status) {
                   <div class="vd-prop-value" aria-live="polite">
                     <vd-doc-indexing [status]="status" [long]="true" />
                     @if (status === 'INDEXED' && doc.indexedAt) {
                       <span class="text-caption text-muted">
-                        · <time [attr.datetime]="doc.indexedAt" [title]="doc.indexedAt | date: 'medium'">{{ doc.indexedAt | date: 'MMM d, HH:mm' }}</time></span
+                        · <time [attr.datetime]="doc.indexedAt" [title]="doc.indexedAt | date: 'medium'">{{ doc.indexedAt | date: shortDateTime }}</time></span
                       >
                     }
                   </div>
                   @if (status === 'FAILED') {
-                    <p class="mt-1.5 text-caption text-danger">{{ doc.indexingError || 'The document could not be indexed.' }}</p>
+                    <p class="mt-1.5 text-caption text-danger">{{ indexingFailureText(doc.indexingError) }}</p>
                     <button class="vd-action vd-action--secondary mt-2 h-[30px] px-2.5 text-caption" id="doc-reindex" type="button" [disabled]="busy() !== null" (click)="reindex()">
                       <vd-icon name="refresh" [size]="14" />
-                      Try again
+                      <ng-container i18n>Try again</ng-container>
                     </button>
                   } @else {
                     <p class="vd-prop-help">{{ indexing[status].help }}</p>
@@ -219,6 +236,7 @@
                         type="button"
                         [disabled]="busy() !== null"
                         (click)="reindex()"
+                        i18n
                       >
                         Index again
                       </button>
@@ -230,9 +248,9 @@
               <div class="h-px bg-line max-xl:hidden"></div>
 
               <dl class="vd-facts">
-                <div><dt>Created by</dt><dd translate="no">{{ doc.createdByName ?? 'Former member' }}</dd></div>
-                <div><dt>Created</dt><dd><time [attr.datetime]="doc.createdAt">{{ doc.createdAt | date: 'MMM d, HH:mm' }}</time></dd></div>
-                <div><dt>Updated</dt><dd><time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time></dd></div>
+                <div><dt i18n>Created by</dt><dd translate="no">{{ doc.createdByName ?? formerMember }}</dd></div>
+                <div><dt i18n>Created</dt><dd><time [attr.datetime]="doc.createdAt">{{ doc.createdAt | date: shortDateTime }}</time></dd></div>
+                <div><dt i18n>Updated</dt><dd><time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time></dd></div>
               </dl>
 
               <div class="h-px bg-line max-xl:hidden"></div>
@@ -246,7 +264,11 @@
                     aria-labelledby="doc-delete-text"
                   >
                     <p id="doc-delete-text">
-                      Delete “{{ doc.title }}” for good? {{ doc.type === 'PDF' ? 'Its file and its' : 'Its' }} indexed text go with it. This can’t be undone.
+                      @if (doc.type === 'PDF') {
+                        <ng-container i18n>Delete “{{ doc.title }}” for good? Its file and its indexed text go with it. This can’t be undone.</ng-container>
+                      } @else {
+                        <ng-container i18n>Delete “{{ doc.title }}” for good? Its indexed text goes with it. This can’t be undone.</ng-container>
+                      }
                     </p>
                     <div class="mt-2 flex flex-wrap gap-1.5">
                       <button
@@ -259,9 +281,9 @@
                         @if (busy() === 'delete') {
                           <span class="vd-spinner" aria-hidden="true"></span>
                         }
-                        Delete
+                        <ng-container i18n>Delete</ng-container>
                       </button>
-                      <button class="vd-action vd-action--ghost h-[30px] px-2.5 text-caption" type="button" (click)="cancelDelete()">Cancel</button>
+                      <button class="vd-action vd-action--ghost h-[30px] px-2.5 text-caption" type="button" (click)="cancelDelete()" i18n>Cancel</button>
                     </div>
                   </div>
                 } @else {
@@ -275,7 +297,7 @@
                     (click)="askDelete()"
                   >
                     <vd-icon name="trash" [size]="14" />
-                    Delete document
+                    <ng-container i18n>Delete document</ng-container>
                   </button>
                 }
               </div>
@@ -287,10 +309,10 @@
     @case ('missing') {
       <div class="vd-empty vd-empty--quiet">
         <span class="vd-empty__icon"><vd-icon name="book" [size]="22" /></span>
-        <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="doc-title" tabindex="-1">This document isn’t available</h1>
-        <p>It doesn’t exist, it was deleted or your account can’t open it in {{ active.organization()?.name }}.</p>
+        <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="doc-title" tabindex="-1" i18n>This document isn’t available</h1>
+        <p i18n>It doesn’t exist, it was deleted or your account can’t open it in {{ active.organization()?.name }}.</p>
         <div class="vd-empty__actions">
-          <a class="vd-action vd-action--secondary" routerLink="..">Back to {{ libraryLabel() }}</a>
+          <a class="vd-action vd-action--secondary" routerLink=".." i18n>Back to {{ libraryLabel() }}</a>
         </div>
       </div>
     }
@@ -302,13 +324,13 @@
       <div class="retry mt-3">
         <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
           <vd-icon name="refresh" [size]="16" />
-          Try again
+          <ng-container i18n>Try again</ng-container>
         </button>
       </div>
     }
     @default {
       <div class="grid gap-[14px]" aria-busy="true">
-        <p class="vd-visually-hidden" role="status">Loading the document…</p>
+        <p class="vd-visually-hidden" role="status" i18n>Loading the document…</p>
         <span class="vd-skeleton w-[140px]"></span>
         <span class="vd-skeleton h-6 w-[min(520px,80%)]"></span>
         <span class="vd-skeleton w-[220px]"></span>

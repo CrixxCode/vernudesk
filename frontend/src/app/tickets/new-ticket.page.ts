@@ -41,9 +41,9 @@ export interface CreatedTicketState {
           <h1 id="vd-page-title" tabindex="-1">{{ title() }}</h1>
           <p>
             @if (staff()) {
-              Log a request for the team. You will be its requester.
+              <ng-container i18n>Log a request for the team. You will be its requester.</ng-container>
             } @else {
-              Describe what happened. The support team will answer you on this request.
+              <ng-container i18n>Describe what happened. The support team will answer you on this request.</ng-container>
             }
           </p>
         </div>
@@ -52,7 +52,7 @@ export interface CreatedTicketState {
       <form class="grid max-w-[680px] gap-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (errors().length) {
           <div class="vd-error-summary" id="new-ticket-errors" role="alert" tabindex="-1" aria-labelledby="new-ticket-errors-title">
-            <h2 id="new-ticket-errors-title">Check {{ errors().length === 1 ? 'this field' : 'these fields' }}</h2>
+            <h2 id="new-ticket-errors-title" i18n>{errors().length, plural, =1 {Check this field} other {Check these fields}}</h2>
             <ul>
               @for (error of errors(); track error.field) {
                 <li><a [href]="'#' + error.field" (click)="focusField($event, error.field)">{{ error.message }}</a></li>
@@ -68,7 +68,7 @@ export interface CreatedTicketState {
         }
 
         <div>
-          <label class="vd-label" for="ticket-subject">Subject</label>
+          <label class="vd-label" for="ticket-subject" i18n>Subject</label>
           <input
             class="vd-input"
             id="ticket-subject"
@@ -82,13 +82,13 @@ export interface CreatedTicketState {
             <p class="vd-error-text" id="ticket-subject-error">{{ messageFor('subject') }}</p>
           }
           <div class="vd-help">
-            <span id="ticket-subject-help">A short summary, like “Invoice PDF won't download”.</span>
+            <span id="ticket-subject-help" i18n>A short summary, like “Invoice PDF won't download”.</span>
             <span class="vd-counter" aria-hidden="true">{{ subjectLength() }}/{{ subjectMax }}</span>
           </div>
         </div>
 
         <div>
-          <label class="vd-label" for="ticket-description">Description</label>
+          <label class="vd-label" for="ticket-description" i18n>Description</label>
           <textarea
             class="vd-textarea"
             id="ticket-description"
@@ -101,14 +101,14 @@ export interface CreatedTicketState {
             <p class="vd-error-text" id="ticket-description-error">{{ messageFor('description') }}</p>
           }
           <div class="vd-help">
-            <span id="ticket-description-help">What you expected, what happened instead, and since when.</span>
+            <span id="ticket-description-help" i18n>What you expected, what happened instead, and since when.</span>
             <span class="vd-counter" aria-hidden="true">{{ descriptionLength() }}/{{ descriptionMax }}</span>
           </div>
         </div>
 
         @if (staff()) {
           <fieldset class="m-0 border-0 p-0">
-            <legend class="vd-label p-0">Priority</legend>
+            <legend class="vd-label p-0" i18n>Priority</legend>
             <div class="vd-segmented">
               @for (priority of priorities; track priority) {
                 <label
@@ -119,12 +119,12 @@ export interface CreatedTicketState {
                 </label>
               }
             </div>
-            <p class="vd-help">Requests from customers start as Medium. Only staff choose it.</p>
+            <p class="vd-help" i18n>Requests from customers start as Medium. Only staff choose it.</p>
           </fieldset>
         }
 
         <div>
-          <span class="vd-label" id="ticket-files-label">Files <small>(optional)</small></span>
+          <span class="vd-label" id="ticket-files-label" i18n>Files <small>(optional)</small></span>
           <vd-ticket-files [(files)]="files" labelledBy="ticket-files-label" />
         </div>
 
@@ -133,9 +133,13 @@ export interface CreatedTicketState {
             @if (submitting()) {
               <span class="vd-spinner" aria-hidden="true"></span>
             }
-            {{ staff() ? 'Create ticket' : 'Send request' }}
+            @if (staff()) {
+              <ng-container i18n>Create ticket</ng-container>
+            } @else {
+              <ng-container i18n>Send request</ng-container>
+            }
           </button>
-          <a class="vd-action vd-action--ghost" routerLink="..">Cancel</a>
+          <a class="vd-action vd-action--ghost" routerLink=".." i18n>Cancel</a>
         </div>
       </form>
     </div>
@@ -168,11 +172,11 @@ export class NewTicketPage {
   protected readonly staff = computed(() => this.active.capabilities()?.workTickets ?? false);
   protected readonly title = computed(() => {
     const organization = this.active.organization();
-    return organization ? newTicketLabel(organization.role) : 'New ticket';
+    return organization ? newTicketLabel(organization.role) : $localize`New ticket`;
   });
   protected readonly listLabel = computed(() => {
     const organization = this.active.organization();
-    return organization ? ticketsLabel(organization.role) : 'Tickets';
+    return organization ? ticketsLabel(organization.role) : $localize`Tickets`;
   });
   protected readonly subjectLength = computed(() => this.values().subject.length);
   protected readonly descriptionLength = computed(() => this.values().description.length);
@@ -206,11 +210,25 @@ export class NewTicketPage {
 
   protected messageFor(field: 'subject' | 'description'): string {
     if (field === 'subject') {
-      return this.form.controls.subject.hasError('maxlength') ? 'Keep the subject under 200 characters.' : 'Enter a subject.';
+      return this.form.controls.subject.hasError('maxlength')
+        ? $localize`Keep the subject under 200 characters.`
+        : $localize`Enter a subject.`;
     }
     return this.form.controls.description.hasError('maxlength')
-      ? 'Keep the description under 20,000 characters.'
-      : 'Describe the problem.';
+      ? $localize`Keep the description under 20,000 characters.`
+      : $localize`Describe the problem.`;
+  }
+
+  private uploadErrorFor(error: unknown): string {
+    if (statusOf(error) === 0) {
+      return this.staff()
+        ? $localize`The ticket was created, but the files couldn't be sent. Attach them to a reply.`
+        : $localize`The request was created, but the files couldn't be sent. Attach them to a reply.`;
+    }
+    const reason = detailOf(error) ?? $localize`the server refused them.`;
+    return this.staff()
+      ? $localize`The ticket was created, but the files were not attached: ${reason}:reason: Attach them to a reply.`
+      : $localize`The request was created, but the files were not attached: ${reason}:reason: Attach them to a reply.`;
   }
 
   /** Asks the browser to confirm leaving the page while the request is half written. */
@@ -242,22 +260,19 @@ export class NewTicketPage {
         description: description.trim(),
         ...(this.staff() ? { priority } : {}),
       });
-      const state: CreatedTicketState = { notice: `${this.staff() ? 'Ticket' : 'Request'} created.` };
+      const state: CreatedTicketState = { notice: this.staff() ? $localize`Ticket created.` : $localize`Request created.` };
       if (this.files().length) {
         try {
           await this.ticketsService.upload(organizationId, ticket.id, this.files());
         } catch (error) {
-          state.uploadError =
-            statusOf(error) === 0
-              ? `The ${this.staff() ? 'ticket' : 'request'} was created, but the files couldn't be sent. Attach them to a reply.`
-              : `The ${this.staff() ? 'ticket' : 'request'} was created, but the files were not attached: ${detailOf(error) ?? 'the server refused them.'} Attach them to a reply.`;
+          state.uploadError = this.uploadErrorFor(error);
         }
       }
       await this.router.navigate(['/o', organizationId, 'tickets', ticket.id], { state });
     } catch (error) {
       const status = statusOf(error);
       if (status === 400 || status === 403) {
-        this.serverError.set(detailOf(error) ?? 'The ticket could not be created. Check the details and try again.');
+        this.serverError.set(detailOf(error) ?? $localize`The ticket could not be created. Check the details and try again.`);
       } else if (status !== 401) {
         this.serverError.set(UNREACHABLE_MESSAGE);
       }

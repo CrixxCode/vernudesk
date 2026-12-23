@@ -6,6 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { httpError, query, settle, textOf } from '../../testing/dom';
 import { AuthService } from '../auth/auth.service';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
+import { LanguageService } from '../i18n/language.service';
 import { AccountOrganization, OrganizationsService } from '../organizations/organizations.service';
 import { ActiveOrganization } from './active-organization';
 import { OrganizationShell } from './organization-shell';
@@ -251,6 +253,24 @@ describe('OrganizationShell', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(dark.getAttribute('aria-checked')).toBe('true');
     expect(query(harness.fixture, '#vd-account-menu').getAttribute('data-visible')).toBe('false');
+  });
+
+  it('changes the language from the account menu, which stores it and reloads the page', async () => {
+    const reload = vi
+      .spyOn(LanguageService.prototype as unknown as { reload(): void }, 'reload')
+      .mockImplementation(() => undefined);
+    const harness = await open('/o/org-1');
+    query<HTMLButtonElement>(harness.fixture, '#vd-account-button').click();
+    await settle(harness.fixture);
+
+    expect(query(harness.fixture, '#vd-account-menu [role=menuitemradio][lang=en]').getAttribute('aria-checked')).toBe('true');
+    query(harness.fixture, '#vd-account-menu [role=menuitemradio][lang=es]').click();
+    await settle(harness.fixture);
+
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es');
+    expect(reload).toHaveBeenCalledOnce();
+    expect(query(harness.fixture, '#vd-account-menu').getAttribute('data-visible')).toBe('false');
+    reload.mockRestore();
   });
 
   it('opens the account menu from the keyboard, moves with the arrows and gives focus back on Escape', async () => {

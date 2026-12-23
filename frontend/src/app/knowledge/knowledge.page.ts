@@ -36,9 +36,12 @@ type LoadState = 'loading' | 'ready' | 'failed';
 
 const NOTE_TIMEOUT_MS = 5000;
 const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]> = {
-  published: ['Nothing published yet', 'Publish a draft to let your team, and customers if it is shared, read it.'],
-  drafts: ['No drafts', 'New articles and PDF files start here.'],
-  attention: ['Nothing needs attention', 'Documents that could not be indexed appear here.'],
+  published: [
+    $localize`Nothing published yet`,
+    $localize`Publish a draft to let your team, and customers if it is shared, read it.`,
+  ],
+  drafts: [$localize`No drafts`, $localize`New articles and PDF files start here.`],
+  attention: [$localize`Nothing needs attention`, $localize`Documents that could not be indexed appear here.`],
 };
 
 /**
@@ -62,7 +65,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
             {{ title() }}
             @if (documents(); as all) {
               <span class="vd-count"
-                >{{ all.length }}<span class="vd-visually-hidden"> {{ all.length === 1 ? 'document' : 'documents' }}</span></span
+                >{{ all.length }}<span class="vd-visually-hidden" i18n> {all.length, plural, =1 {document} other {documents}}</span></span
               >
             }
           </h1>
@@ -80,9 +83,9 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
       </div>
 
       @if (state() !== 'failed' && (documents()?.length ?? 1) > 0) {
-        <div class="mb-3 flex flex-wrap items-center gap-2" role="search" aria-label="Filter documents">
+        <div class="mb-3 flex flex-wrap items-center gap-2" role="search" aria-label="Filter documents" i18n-aria-label>
           @if (manager()) {
-            <div class="vd-segmented vd-segmented--scroll max-w-full" role="group" aria-label="Show">
+            <div class="vd-segmented vd-segmented--scroll max-w-full" role="group" aria-label="Show" i18n-aria-label="Group of filters that choose which documents to show">
               @for (option of filters; track option.value) {
                 <button type="button" [attr.aria-pressed]="filter() === option.value" (click)="changeFilter(option.value)">
                   {{ option.label }}
@@ -94,7 +97,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
             </div>
           }
           <label class="relative flex max-w-[320px] min-w-0 flex-[1_1_240px] items-center max-md:max-w-none max-md:basis-full">
-            <span class="vd-visually-hidden">Search by title</span>
+            <span class="vd-visually-hidden" i18n>Search by title</span>
             <vd-icon class="pointer-events-none absolute left-2.5 flex text-muted" name="search" [size]="16" />
             <input
               #search
@@ -103,6 +106,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
               class="vd-input h-9 border-line pr-9 pl-[34px] text-label hover:border-line-control [&::-webkit-search-cancel-button]:hidden"
               type="search"
               placeholder="Search by title…"
+              i18n-placeholder
               autocomplete="off"
               spellcheck="false"
               aria-keyshortcuts="/"
@@ -112,7 +116,7 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
               (keydown.escape)="clearSearch($event)"
             />
             @if (searchText()) {
-              <button class="vd-icon-button absolute right-1 size-7" type="button" aria-label="Clear search" (click)="clearSearch()">
+              <button class="vd-icon-button absolute right-1 size-7" type="button" aria-label="Clear search" i18n-aria-label (click)="clearSearch()">
                 <vd-icon name="x" [size]="14" />
               </button>
             } @else {
@@ -129,20 +133,20 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
           @if (shown().length) {
             <div class="vd-table-wrap">
               <table class="vd-table">
-                <caption class="vd-visually-hidden">
+                <caption class="vd-visually-hidden" i18n>
                   {{ title() }} of {{ active.organization()?.name }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Title</th>
+                    <th scope="col" i18n>Title</th>
                     @if (readsInternal()) {
-                      <th scope="col" [class]="wideColumn()">Visibility</th>
+                      <th scope="col" [class]="wideColumn()" i18n>Visibility</th>
                     }
                     @if (manager()) {
-                      <th scope="col">Status</th>
-                      <th scope="col" class="max-md:hidden">Indexing</th>
+                      <th scope="col" i18n>Status</th>
+                      <th scope="col" class="max-md:hidden" i18n="Column of the indexing status">Indexing</th>
                     }
-                    <th scope="col" [class]="wideColumn()">Updated</th>
+                    <th scope="col" [class]="wideColumn()" i18n>Updated</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -181,10 +185,16 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
           } @else if (searchText().trim()) {
             <div class="vd-empty">
               <span class="vd-empty__icon"><vd-icon name="search" [size]="22" /></span>
-              <h2>No documents match</h2>
-              <p>Nothing with “{{ searchText().trim() }}” in its title{{ filter() === 'all' ? '' : ' among these documents' }}.</p>
+              <h2 i18n>No documents match</h2>
+              <p>
+                @if (filter() === 'all') {
+                  <ng-container i18n>Nothing with “{{ searchText().trim() }}” in its title.</ng-container>
+                } @else {
+                  <ng-container i18n>Nothing with “{{ searchText().trim() }}” in its title among these documents.</ng-container>
+                }
+              </p>
               <div class="vd-empty__actions">
-                <button class="vd-action vd-action--secondary" type="button" (click)="clearSearch()">Clear search</button>
+                <button class="vd-action vd-action--secondary" type="button" (click)="clearSearch()" i18n>Clear search</button>
               </div>
             </div>
           } @else if (manager() && filter() !== 'all' && (documents()?.length ?? 0) > 0) {
@@ -193,25 +203,27 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
               <h2>{{ emptyFilterText()[0] }}</h2>
               <p>{{ emptyFilterText()[1] }}</p>
               <div class="vd-empty__actions">
-                <button class="vd-action vd-action--secondary" type="button" (click)="changeFilter('all')">Show all documents</button>
+                <button class="vd-action vd-action--secondary" type="button" (click)="changeFilter('all')" i18n>Show all documents</button>
               </div>
             </div>
           } @else {
             <div class="vd-empty">
               <span class="vd-empty__icon"><vd-icon name="book" [size]="22" /></span>
               @if (manager()) {
-                <h2>Your library is empty</h2>
-                <p>Write an article or upload a PDF. Both start as drafts, visible only to owners and administrators.</p>
+                <h2 i18n>Your library is empty</h2>
+                <p i18n>Write an article or upload a PDF. Both start as drafts, visible only to owners and administrators.</p>
                 <div class="vd-empty__actions">
-                  <a class="vd-action" routerLink="new"><vd-icon name="plus" [size]="16" />New article</a>
-                  <a class="vd-action vd-action--secondary" routerLink="upload"><vd-icon name="upload" [size]="16" />Upload PDF</a>
+                  <a class="vd-action" routerLink="new"><vd-icon name="plus" [size]="16" /><ng-container i18n>New article</ng-container></a>
+                  <a class="vd-action vd-action--secondary" routerLink="upload"
+                    ><vd-icon name="upload" [size]="16" /><ng-container i18n>Upload PDF</ng-container></a
+                  >
                 </div>
               } @else if (readsInternal()) {
-                <h2>Nothing published yet</h2>
-                <p>Articles and PDF files appear here once an owner or administrator publishes them.</p>
+                <h2 i18n>Nothing published yet</h2>
+                <p i18n>Articles and PDF files appear here once an owner or administrator publishes them.</p>
               } @else {
-                <h2>No help articles yet</h2>
-                <p>Articles your support team shares with you will appear here.</p>
+                <h2 i18n>No help articles yet</h2>
+                <p i18n>Articles your support team shares with you will appear here.</p>
               }
             </div>
           }
@@ -224,13 +236,13 @@ const EMPTY_FILTER_TEXT: Record<Exclude<LibraryFilter, 'all'>, [string, string]>
           <div class="retry mt-3">
             <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
               <vd-icon name="refresh" [size]="16" />
-              Try again
+              <ng-container i18n>Try again</ng-container>
             </button>
           </div>
         }
         @default {
           <div class="vd-table-wrap" aria-busy="true">
-            <p class="vd-visually-hidden" role="status">Loading the library…</p>
+            <p class="vd-visually-hidden" role="status" i18n>Loading the library…</p>
             <table class="vd-table" aria-hidden="true">
               <tbody>
                 @for (width of placeholders; track $index) {
@@ -266,7 +278,7 @@ export class KnowledgePage {
   protected readonly readsInternal = computed(() => this.active.capabilities()?.readInternalKnowledge ?? false);
   protected readonly title = computed(() => {
     const organization = this.active.organization();
-    return organization ? knowledgeLabel(organization.role) : 'Knowledge';
+    return organization ? knowledgeLabel(organization.role) : $localize`Knowledge`;
   });
   /**
    * Columns that leave the table first when it narrows: on phones for everyone, and on tablets and small laptops too
@@ -276,9 +288,11 @@ export class KnowledgePage {
   protected readonly intro = computed(() => {
     const name = this.active.organization()?.name ?? '';
     if (this.manager()) {
-      return `Articles and PDF files of ${name}. Drafts are only visible to owners and administrators.`;
+      return $localize`Articles and PDF files of ${name}:organization:. Drafts are only visible to owners and administrators.`;
     }
-    return this.readsInternal() ? `What ${name} has published for its team and customers.` : `Answers ${name} shares with you.`;
+    return this.readsInternal()
+      ? $localize`What ${name}:organization: has published for its team and customers.`
+      : $localize`Answers ${name}:organization: shares with you.`;
   });
 
   protected readonly documents = signal<DocumentSummary[] | null>(null);
@@ -339,7 +353,9 @@ export class KnowledgePage {
       const narrowed = !!this.searchText().trim() || (this.manager() && this.filter() !== 'all');
       untracked(() => {
         if (this.state() === 'ready' && narrowed) {
-          this.announcement.set(count ? `${count} ${count === 1 ? 'document' : 'documents'}` : 'No documents match');
+          this.announcement.set(
+            count === 0 ? $localize`No documents match` : count === 1 ? $localize`1 document` : $localize`${count}:count: documents`,
+          );
         }
       });
     });

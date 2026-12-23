@@ -142,7 +142,10 @@ Abrir `http://localhost:4200/`. Para comprobar la aplicación:
 ```powershell
 npm run build
 npm test -- --watch=false
+npm run i18n:check
 ```
+
+La interfaz está en inglés y español (VD-049, ADR-0012). Tras marcar textos nuevos con `i18n` o `$localize`, `npm run i18n:extract` regenera `src/locale/messages.json`; la traducción se escribe a mano en `src/locale/messages.es.json`, con el mismo identificador. `npm run i18n:check` falla si falta alguna.
 
 `npm start` sirve la aplicación con un proxy de desarrollo (`frontend/proxy.conf.json`) que envía `/api` a `http://localhost:8080`, así que el backend debe estar en marcha en ese puerto. Las llamadas son del mismo origen y `HttpClient` copia la cookie `XSRF-TOKEN` en la cabecera `X-XSRF-TOKEN` (ADR-0005); la sesión no se guarda en el navegador. Pantallas disponibles (VD-S1-09): `/login`, `/organizations`, `/o/{organizationId}` (provisional hasta el shell) e `/invitations/accept`, que abre el enlace de una invitación. Para entrar, usa las cuentas de demostración del arranque local.
 

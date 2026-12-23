@@ -27,12 +27,12 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
       <header class="vd-page-head">
         <div>
           <h1>
-            Members
+            <ng-container i18n>Members</ng-container>
             @if (sorted(); as list) {
-              <span class="vd-count">{{ list.length }}<span class="vd-visually-hidden"> members</span></span>
+              <span class="vd-count">{{ list.length }}<span class="vd-visually-hidden" i18n> members</span></span>
             }
           </h1>
-          <p>People with access to {{ active.organization()?.name }} and their role here.</p>
+          <p i18n>People with access to {{ active.organization()?.name }} and their role here.</p>
         </div>
       </header>
 
@@ -40,11 +40,11 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
         @case ('ready') {
           <div class="vd-table-wrap">
             <table class="vd-table">
-              <caption class="vd-visually-hidden">Members of {{ active.organization()?.name }}</caption>
+              <caption class="vd-visually-hidden" i18n>Members of {{ active.organization()?.name }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Role</th>
+                  <th scope="col" i18n>Name</th>
+                  <th scope="col" i18n>Role</th>
                 </tr>
               </thead>
               <tbody>
@@ -57,7 +57,7 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
                         </span>
                         <strong class="font-medium" translate="no">{{ member.displayName }}</strong>
                         @if (member.userId === auth.account()?.id) {
-                          <span class="vd-tag">You</span>
+                          <span class="vd-tag" i18n>You</span>
                         }
                       </span>
                     </td>
@@ -71,10 +71,10 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
         @case ('forbidden') {
           <div class="vd-empty vd-empty--quiet">
             <span class="vd-empty__icon"><vd-icon name="lock" [size]="22" /></span>
-            <h2>Members are visible to the team only</h2>
-            <p>Your role in {{ active.organization()?.name }} doesn't include the member list.</p>
+            <h2 i18n>Members are visible to the team only</h2>
+            <p i18n>Your role in {{ active.organization()?.name }} doesn't include the member list.</p>
             <div class="vd-empty__actions">
-              <a class="vd-action vd-action--secondary" routerLink="..">Back to Home</a>
+              <a class="vd-action vd-action--secondary" routerLink=".." i18n>Back to Home</a>
             </div>
           </div>
         }
@@ -86,13 +86,13 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
           <div class="retry mt-3">
             <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
               <vd-icon name="refresh" [size]="16" />
-              Try again
+              <ng-container i18n>Try again</ng-container>
             </button>
           </div>
         }
         @default {
           <div class="vd-table-wrap" aria-busy="true">
-            <p class="vd-visually-hidden" role="status">Loading members…</p>
+            <p class="vd-visually-hidden" role="status" i18n>Loading members…</p>
             <table class="vd-table" aria-hidden="true">
               <tbody>
                 @for (width of placeholders; track $index) {
