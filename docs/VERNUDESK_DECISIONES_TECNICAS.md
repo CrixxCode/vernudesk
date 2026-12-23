@@ -79,6 +79,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-046 | Indexación asíncrona con una cola propia sin RLS de solo identificadores, contexto RLS para trabajos en segundo plano, extracción con PDFBox y límites (ADR-0010) | CONFIRMADA |
 | VD-047 | IA solo con niveles gratuitos (Gemini: embeddings `gemini-embedding-001` de 768 dimensiones y chat Flash), PostgreSQL 17 con pgvector 0.8.7 y vectores en tabla propia con RLS (ADR-0011) | CONFIRMADA |
 | VD-048 | Fragmentos de la base de conocimientos: un cambio de título, texto o archivo los borra en la misma transacción; despublicar o hacer interno los conserva y la búsqueda solo devuelve publicados y visibles | CONFIRMADA |
+| VD-049 | Interfaz en inglés y español con `@angular/localize` y traducciones al arrancar; preferencia en el navegador; por defecto, el idioma del navegador con formatos `es-CO` (ADR-0012) | CONFIRMADA |
 
 ---
 
@@ -792,6 +793,28 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - El texto de `VD-S3-06` en el plan se lee con esta decisión: «retirar» un documento borrado elimina sus fragmentos; uno despublicado los conserva, pero no se pueden consultar.
 - El estado de indexación no es un filtro de la búsqueda: los fragmentos que existen siempre son del contenido actual.
 - `ChunkSearch` es interno de `knowledge`, sin API HTTP, y ningún controlador puede depender de él (`ApplicationModulesTests`). En el Sprint 4, `assistant` lo usará mediante un contrato público (`VD-S4-02`), que también calculará el vector de la pregunta.
+
+### VD-049 — Interfaz en inglés y español (ADR-0012)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 23-12-2026 todas las opciones recomendadas de [ADR-0012](./adr/0012-idiomas-de-la-interfaz.md)).
+
+**Contexto:** la interfaz solo está en inglés, con unos 400 textos en las plantillas. El idioma no estaba en el MVP (VD-039). Cada sprint añade vistas, y los correos del Sprint 5 necesitarán un idioma.
+
+**Decisión:**
+- **Idiomas:** inglés (idioma de origen, el del código) y español, solo en la interfaz. No se traducen el contenido de las personas ni los mensajes del backend.
+- **Mecanismo:** `@angular/localize`, el paquete oficial de Angular. Las traducciones se cargan antes de arrancar la aplicación y cambiar de idioma recarga la página. Las escribe el equipo en `src/locale/messages.es.json`, sin API ni servicio de traducción.
+- **Preferencia:** en el navegador (`localStorage`, como el tema). Por defecto, el idioma del navegador; el español usa los formatos de `es-CO`.
+- **Planificación:** historia `VD-S4-09` (P1, FE), antes de `VD-S4-08`.
+
+**Justificación:**
+- Es oficial y estable, y no añade librerías de terceros (VD-044).
+- Las pruebas existentes siguen en inglés.
+- El idioma tiene que conocerse antes de arrancar, así que la copia en el navegador hace falta igualmente. Llevarlo a la cuenta se decide cuando el backend escriba textos (Sprint 5, P-3).
+
+**Consecuencias:**
+- Todo texto nuevo de la interfaz se marca y se traduce en la misma historia (AGENTS.md §5).
+- Un mensaje del servidor sin equivalente en el frontend puede verse en inglés.
+- Cambiar de idioma recarga la página.
 
 ## 7. Entidades principales acordadas conceptualmente
 

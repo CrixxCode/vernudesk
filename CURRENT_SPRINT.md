@@ -19,6 +19,7 @@
 - **Conversaciones (VD-039):** el MVP no exige guardar conversaciones completas. Persistirlas, versionar los *prompts* o guardar trazas del diseño de datos v1.0 necesita una aprobación expresa.
 - **Sin acciones:** la IA no cierra, asigna ni cambia tickets, ni ejecuta operaciones de negocio. Solo responde.
 - **Entrada no confiable:** el texto de los PDF y artículos recuperados puede intentar inyectar instrucciones o pedir datos. Va delimitado como contexto, nunca como instrucciones, y las citas solo pueden apuntar a fragmentos realmente recuperados.
+- **Idiomas (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)):** interfaz en inglés y español con `@angular/localize`; todo texto nuevo, incluido el panel del asistente, se marca y se traduce en la misma historia.
 - **Interfaz (VD-031, VD-044):** el asistente es el panel lateral bajo demanda del shell. Cada vista nueva pasa por `ui-ux-pro-max`, las animaciones de Emil Kowalski y la auditoría `web-design-guidelines`, enseñando opciones clicables antes de construir.
 
 ## 2. Backlog del Sprint 4
@@ -32,6 +33,7 @@
 | `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 | Pendiente |
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04, VD-S4-05 | Pendiente |
 | `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 | Pendiente |
+| `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | En curso |
 | `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 | Pendiente |
 
 ## 3. Dependencias y bloqueos
@@ -69,6 +71,8 @@
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
 | 2026-12-23 | Sprint 3 cerrado ([SPRINT_3_CIERRE.md](docs/SPRINT_3_CIERRE.md)) sin la comprobación real de Gemini, que pasa a este sprint. Sprint 4 iniciado con el backlog del plan; el proveedor de `VD-S4-01` ya está decidido por VD-047 | Solo documentación | Comprobar los embeddings con una clave real |
+| 2026-12-23 | Propuesta de [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md), interfaz en inglés y español (sería VD-049 y la historia `VD-S4-09`), a petición del responsable; sin implementar | Solo documentación; documentación oficial de Angular 22.3.4 consultada | Respuestas del responsable a ADR-0012 |
+| 2026-12-23 | ADR-0012 aceptado con todas las opciones recomendadas (VD-049); historia `VD-S4-09` añadida al Sprint 4 antes de `VD-S4-08` | Solo documentación | VD-S4-09 |
 
 ## 7. Siguiente acción única
 
