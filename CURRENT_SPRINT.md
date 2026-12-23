@@ -74,15 +74,13 @@
 | 2026-12-23 | Propuesta de [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md), interfaz en inglés y español (sería VD-049 y la historia `VD-S4-09`), a petición del responsable; sin implementar | Solo documentación; documentación oficial de Angular 22.3.4 consultada | Respuestas del responsable a ADR-0012 |
 | 2026-12-23 | ADR-0012 aceptado con todas las opciones recomendadas (VD-049); historia `VD-S4-09` añadida al Sprint 4 antes de `VD-S4-08` | Solo documentación | VD-S4-09 |
 | 2026-12-23 | VD-S4-09: `@angular/localize` 22.3.0 con traducciones al arrancar; 455 mensajes marcados y traducidos (`src/locale/`); selector de idioma en el menú de cuenta y en las pantallas de acceso; fechas y números `es-CO`; errores del backend e indexación según el idioma; `npm run i18n:extract` e `i18n:check` | `npm run i18n:check`, `npm run build` y `npm test -- --watch=false` (243 pruebas, 0 fallos); `i18n:check` falla al quitar una traducción; recorrido real en español con propietario, agente y cliente (escritorio, 900 px y móvil) sin textos en inglés ni errores de consola | Comprobar los embeddings con una clave real |
+| 2026-12-23 | Comprobación real de Gemini: `GEMINI_API_KEY` en `.env` (proyecto sin facturación) y backend reiniciado; el artículo de la demo pasó a `INDEXED` dos segundos después del arranque, con 1 fragmento y 1 vector | Consulta de solo lectura en PostgreSQL: modelo `gemini-embedding-001`, 768 dimensiones, 768 valores distintos de cero, norma 0,584 (a 768 dimensiones Gemini no normaliza; la distancia coseno no se ve afectada), cola vacía y sin errores | Proponer `VD-S4-01` |
 
 ## 7. Siguiente acción única
 
-**Comprobar los embeddings con una clave real y después proponer `VD-S4-01`:**
+**Proponer `VD-S4-01`** (recuperación filtrada y contexto del modelo): el modelo Flash gratuito, los límites de consumo y los datos que se registran, para que el responsable decida antes de implementar.
 
-1. El responsable crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, y la escribe en `.env`.
-2. Se reinicia el backend importando las variables.
-3. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED`, con un vector de 768 por fragmento.
-4. Con eso medido, se propone el modelo Flash gratuito, los límites de consumo y los datos que se registran.
+Los embeddings reales ya están comprobados (registro del 2026-12-23).
 
 ## 8. Evidencias de VD-S4-09
 
