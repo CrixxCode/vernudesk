@@ -44,10 +44,12 @@ class AssistantController {
 	@Operation(summary = "Ask the assistant",
 			description = "Requires assistant:use. Searches the published documents the member may read (shared "
 					+ "with customers for a customer; shared and internal for the staff) and answers only from them, "
-					+ "in the language given (en, the default, or es). Without any such excerpt the outcome is "
-					+ "NO_EVIDENCE and there is no answer. One question at a time; nothing is stored, and the "
+					+ "in the language given (en, the default, or es). The outcome is NO_EVIDENCE, without answer or "
+					+ "sources, when no excerpt is close enough to the question, the model finds no answer in them, or "
+					+ "its answer cites none. Citations of excerpts that were not sent are removed, and the sources are "
+					+ "exactly the cited excerpts. One question at a time; nothing is stored, and the "
 					+ "question and the excerpts go to Google's free Gemini tier, so use demo data only.")
-	@ApiResponse(responseCode = "200", description = "The answer and its sources, numbered as its citations.")
+	@ApiResponse(responseCode = "200", description = "The answer and the excerpts it cites, numbered as its citations.")
 	@ApiResponse(responseCode = "400",
 			description = "A question outside 1 to 1000 characters, a language other than en or es, or no body.",
 			content = @Content(mediaType = "application/problem+json"))

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -27,7 +28,9 @@ import com.vernudesk.organizations.OrganizationPermission;
  * <li>a chat model and an embedding model are configured;</li>
  * <li>the question fits the assistant's limits ({@link AssistantLimits}), and is counted;</li>
  * <li>{@link KnowledgeSearch} returns at most {@value #MAX_EXCERPTS} excerpts the member may
- * read, filtered in the database by organization, publication and visibility.</li>
+ * read, filtered in the database by organization, publication and visibility; those farther from
+ * the question than the maximum distance are dropped (VD-S4-06), so that the model never gets
+ * passages unrelated to it.</li>
  * </ol>
  * No transaction stays open while the embedding provider answers. Once the member is authorized,
  * a question refused by the limits or by an unavailable model or search is recorded in
@@ -48,10 +51,21 @@ class AssistantContexts {
 	private final KnowledgeSearch knowledge;
 	private final AssistantLimits limits;
 	private final AssistantUsage usage;
+	private final double maxDistance;
 	private final TransactionTemplate readOnly;
 
+	/**
+	 * @param maxDistance the largest cosine distance between the question and an excerpt sent to the
+	 *        model, above 0 and at most 2 (VD-S4-06)
+	 */
 	AssistantContexts(OrganizationAccess access, AssistantModel model, KnowledgeSearch knowledge,
-			AssistantLimits limits, AssistantUsage usage, PlatformTransactionManager transactions) {
+			AssistantLimits limits, AssistantUsage usage,
+			@Value("${vernudesk.assistant.retrieval.max-distance}") double maxDistance,
+			PlatformTransactionManager transactions) {
+		if (!(maxDistance > 0 && maxDistance <= 2)) {
+			throw new IllegalArgumentException("The assistant's maximum distance must be above 0 and at most 2");
+		}
+		this.maxDistance = maxDistance;
 		this.access = access;
 		this.model = model;
 		this.knowledge = knowledge;
@@ -90,7 +104,7 @@ class AssistantContexts {
 				|| member.has(OrganizationPermission.KNOWLEDGE_READ_SHARED);
 		if (!readsKnowledge) {
 			return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text,
-					List.of(), Duration.ZERO);
+					List.of(), 0, Duration.ZERO);
 		}
 		long start = System.nanoTime();
 		List<KnowledgeExcerpt> excerpts;
@@ -102,8 +116,10 @@ class AssistantContexts {
 			usage.unavailable(organizationId, member.role(), Duration.ofNanos(System.nanoTime() - start), unavailable);
 			throw unavailable;
 		}
-		return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text,
-				excerpts, Duration.ofNanos(System.nanoTime() - start));
+		var latency = Duration.ofNanos(System.nanoTime() - start);
+		var close = excerpts.stream().filter(excerpt -> excerpt.distance() <= maxDistance).toList();
+		return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text, close,
+				excerpts.size(), latency);
 	}
 
 	private static String validated(String question) {

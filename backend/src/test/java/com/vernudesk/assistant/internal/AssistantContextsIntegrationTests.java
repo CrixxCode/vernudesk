@@ -116,6 +116,23 @@ class AssistantContextsIntegrationTests {
 	}
 
 	@Test
+	void excerptsFartherThanTheMaximumDistanceAreDropped() throws Exception {
+		var alpha = createOrganization();
+		var agent = createMember(alpha, "AGENT");
+		var near = excerpt("Open Settings.", 0.05);
+		var atTheLimit = excerpt("Choose Security.", 0.40);
+		var far = excerpt("Invoices are sent monthly.", 0.41);
+		var unrelated = excerpt("The office is closed on Sundays.", 0.9);
+		when(knowledge.search(alpha, "Reset?", AssistantContexts.MAX_EXCERPTS))
+			.thenReturn(List.of(near, atTheLimit, far, unrelated));
+
+		var context = as(agent, () -> contexts.resolve(alpha, "Reset?"));
+
+		assertEquals(List.of(near, atTheLimit), context.excerpts());
+		assertEquals(4, context.retrieved());
+	}
+
+	@Test
 	void theStaffAskAsStaff() throws Exception {
 		var alpha = createOrganization();
 		for (var role : List.of("AGENT", "ADMIN", "OWNER")) {
@@ -230,8 +247,12 @@ class AssistantContextsIntegrationTests {
 	}
 
 	private static KnowledgeExcerpt excerpt(String content) {
+		return excerpt(content, 0.1);
+	}
+
+	private static KnowledgeExcerpt excerpt(String content, double distance) {
 		return new KnowledgeExcerpt(UUID.randomUUID(), "Passwords", KnowledgeSourceType.ARTICLE, UUID.randomUUID(), 0,
-				null, content, 0.1);
+				null, content, distance);
 	}
 
 	/** Runs as the member whose session this is, like a request of theirs would. */

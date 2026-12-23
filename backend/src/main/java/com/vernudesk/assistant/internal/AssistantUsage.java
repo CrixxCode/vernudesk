@@ -19,10 +19,10 @@ import io.micrometer.core.instrument.Timer;
 /**
  * What the backend keeps of each question to the assistant (ADR-0013 section 5, VD-050): one log
  * line and a few Micrometer metrics, never its content. The line carries the organization, the
- * role, the outcome, the model, how many excerpts were sent and cited, the tokens and the
- * latencies; never the question, the excerpts, the answer, the prompt, the account or the key. A
- * failure of the provider is recorded by its HTTP code or the kind of error, never by its message,
- * which could echo the request.
+ * role, the outcome, the model, how many excerpts were retrieved, sent and cited, how many
+ * citations were removed, the tokens, the latencies and a reason; never the question, the excerpts,
+ * the answer, the prompt, the account or the key. The reason of a failure of the provider is its
+ * HTTP code or the kind of error, never its message, which could echo the request.
  *
  * <p>The metrics have no organization tag, which would make one series per organization: questions
  * by outcome and role, latency of the search and of the model, and tokens by kind. With a free
@@ -42,54 +42,64 @@ class AssistantUsage {
 	}
 
 	/** The model answered with the excerpts it was given. */
-	void answered(AssistantContext context, AssistantModel.ModelReply reply, int cited) {
-		record(new Entry(context.organizationId(), context.role(), Outcome.ANSWERED, context.excerpts().size(), cited,
-				reply.tokens(), context.retrievalLatency(), reply.latency(), reply.finishReason(), null));
+	void answered(AssistantContext context, AssistantModel.ModelReply reply, Citations.Verified citations) {
+		record(new Entry(context.organizationId(), context.role(), Outcome.ANSWERED, context.retrieved(),
+				context.excerpts().size(), citations.cited().size(), citations.removed(), reply.tokens(),
+				context.retrievalLatency(), reply.latency(), reply.finishReason(), null));
 	}
 
-	/** No authorized excerpt was found, so the model was not asked. */
-	void noEvidence(AssistantContext context) {
-		record(new Entry(context.organizationId(), context.role(), Outcome.NO_EVIDENCE, 0, 0, null,
-				context.retrievalLatency(), null, null, null));
+	/**
+	 * The knowledge does not answer the question.
+	 *
+	 * @param reply what the model answered, or {@code null} if it was not asked
+	 */
+	void noEvidence(AssistantContext context, NoEvidence reason, AssistantModel.ModelReply reply) {
+		record(new Entry(context.organizationId(), context.role(), Outcome.NO_EVIDENCE, context.retrieved(),
+				context.excerpts().size(), 0, 0, reply == null ? null : reply.tokens(), context.retrievalLatency(),
+				reply == null ? null : reply.latency(), reply == null ? null : reply.finishReason(), reason.name()));
 	}
 
 	/** One of the assistant's own limits refused the question. */
 	void limited(UUID organizationId, String role, AssistantLimits.Limit limit) {
-		record(new Entry(organizationId, role, Outcome.LIMITED, 0, 0, null, null, null, null, limit.name()));
+		record(new Entry(organizationId, role, Outcome.LIMITED, 0, 0, 0, 0, null, null, null, null, limit.name()));
 	}
 
 	/** No chat or embedding model is configured: there is no key. */
 	void notConfigured(UUID organizationId, String role) {
-		record(new Entry(organizationId, role, Outcome.UNAVAILABLE, 0, 0, null, null, null, null, "NOT_CONFIGURED"));
+		record(new Entry(organizationId, role, Outcome.UNAVAILABLE, 0, 0, 0, 0, null, null, null, null,
+				"NOT_CONFIGURED"));
 	}
 
 	/** The search of the excerpts failed, before the chat model was asked. */
 	void unavailable(UUID organizationId, String role, Duration retrievalLatency, AssistantUnavailableException ex) {
-		record(new Entry(organizationId, role, Outcome.UNAVAILABLE, 0, 0, null, retrievalLatency, null, null,
+		record(new Entry(organizationId, role, Outcome.UNAVAILABLE, 0, 0, 0, 0, null, retrievalLatency, null, null,
 				failureOf(ex)));
 	}
 
 	/** The chat model did not answer. */
 	void unavailable(AssistantContext context, AssistantUnavailableException ex) {
-		record(new Entry(context.organizationId(), context.role(), Outcome.UNAVAILABLE, context.excerpts().size(), 0,
-				null, context.retrievalLatency(), null, null, failureOf(ex)));
+		record(new Entry(context.organizationId(), context.role(), Outcome.UNAVAILABLE, context.retrieved(),
+				context.excerpts().size(), 0, 0, null, context.retrievalLatency(), null, null, failureOf(ex)));
 	}
 
 	/** The chat model answered without text, for example when its safety filters stopped it. */
 	void emptyAnswer(AssistantContext context, AssistantModel.ModelReply reply) {
-		record(new Entry(context.organizationId(), context.role(), Outcome.ERROR, context.excerpts().size(), 0,
-				reply.tokens(), context.retrievalLatency(), reply.latency(), reply.finishReason(), "EMPTY_ANSWER"));
+		record(new Entry(context.organizationId(), context.role(), Outcome.ERROR, context.retrieved(),
+				context.excerpts().size(), 0, 0, reply.tokens(), context.retrievalLatency(), reply.latency(),
+				reply.finishReason(), "EMPTY_ANSWER"));
 	}
 
 	private void record(Entry entry) {
 		log.info(
-				"Assistant question: outcome={} organization={} role={} model={} excerpts={} cited={} inputTokens={} "
-						+ "outputTokens={} thinkingTokens={} retrievalMs={} modelMs={} finishReason={} failure={}",
-				entry.outcome(), entry.organizationId(), entry.role(), model, entry.excerpts(), entry.cited(),
+				"Assistant question: outcome={} organization={} role={} model={} retrieved={} excerpts={} cited={} "
+						+ "removedCitations={} inputTokens={} outputTokens={} thinkingTokens={} retrievalMs={} modelMs={} "
+						+ "finishReason={} reason={}",
+				entry.outcome(), entry.organizationId(), entry.role(), model, entry.retrieved(), entry.excerpts(),
+				entry.cited(), entry.removedCitations(),
 				dash(entry.tokens() == null ? null : entry.tokens().input()),
 				dash(entry.tokens() == null ? null : entry.tokens().output()),
 				dash(entry.tokens() == null ? null : entry.tokens().thinking()), millis(entry.retrievalLatency()),
-				millis(entry.modelLatency()), dash(entry.finishReason()), dash(entry.failure()));
+				millis(entry.modelLatency()), dash(entry.finishReason()), dash(entry.reason()));
 
 		Counter.builder("vernudesk.assistant.questions")
 			.description("Questions to the assistant, by outcome and role")
@@ -154,8 +164,22 @@ class AssistantUsage {
 		ANSWERED, NO_EVIDENCE, LIMITED, UNAVAILABLE, ERROR
 	}
 
-	private record Entry(UUID organizationId, String role, Outcome outcome, int excerpts, int cited,
-			AssistantModel.TokenCount tokens, Duration retrievalLatency, Duration modelLatency, String finishReason,
-			String failure) {
+	/** Why the knowledge did not answer a question (VD-S4-06). */
+	enum NoEvidence {
+
+		/** No excerpt the member may read was close enough to the question; the model was not asked. */
+		NO_EXCERPTS,
+
+		/** The model said that the excerpts do not answer. */
+		MODEL_FOUND_NONE,
+
+		/** The model answered without citing any excerpt it was given. */
+		UNCITED
+	}
+
+	/** @param reason why there was no answer or no evidence, or {@code null} when it was answered */
+	private record Entry(UUID organizationId, String role, Outcome outcome, int retrieved, int excerpts, int cited,
+			int removedCitations, AssistantModel.TokenCount tokens, Duration retrievalLatency, Duration modelLatency,
+			String finishReason, String reason) {
 	}
 }

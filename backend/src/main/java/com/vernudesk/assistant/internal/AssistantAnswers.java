@@ -16,9 +16,17 @@ import com.vernudesk.knowledge.KnowledgeSourceType;
  * and internal ones for the staff. Only those excerpts go to the model, and only they come back as
  * sources. One question, one answer, no history (ADR-0013 section 2), and nothing is stored.
  *
- * <p>Without any excerpt the model is not asked: it would have nothing to answer with. No
- * transaction is open here; the model is called outside of one. Each question that got past the
- * authorization ends in exactly one record of {@link AssistantUsage}.
+ * <p>An answer is only presented as backed by the knowledge base when it is (VD-S4-06):
+ * <ul>
+ * <li>without any excerpt close enough to the question, the model is not asked;</li>
+ * <li>if the model says the excerpts do not answer ({@value Citations#NO_EVIDENCE}), or answers
+ * without citing any excerpt it was given, the outcome is {@link Outcome#NO_EVIDENCE} and its text
+ * is not shown: an uncited answer may be invented;</li>
+ * <li>citations of numbers no excerpt has are removed, and the sources are exactly the excerpts
+ * the answer cites, which the member may open and check.</li>
+ * </ul>
+ * No transaction is open here; the model is called outside of one. Each question that got past
+ * the authorization ends in exactly one record of {@link AssistantUsage}.
  */
 @Service
 class AssistantAnswers {
@@ -46,8 +54,8 @@ class AssistantAnswers {
 	Answer ask(UUID organizationId, String question, AnswerLanguage language) {
 		var context = contexts.resolve(organizationId, question);
 		if (context.excerpts().isEmpty()) {
-			usage.noEvidence(context);
-			return new Answer(Outcome.NO_EVIDENCE, null, List.of());
+			usage.noEvidence(context, AssistantUsage.NoEvidence.NO_EXCERPTS, null);
+			return Answer.noEvidence();
 		}
 		AssistantModel.ModelReply reply;
 		try {
@@ -62,13 +70,22 @@ class AssistantAnswers {
 			usage.emptyAnswer(context, reply);
 			throw new AssistantUnavailableException("The chat model answered without text");
 		}
-		var cited = AssistantPrompts.citedNumbers(reply.text(), context.excerpts().size());
-		usage.answered(context, reply, cited.size());
+		if (Citations.saysNoEvidence(reply.text())) {
+			usage.noEvidence(context, AssistantUsage.NoEvidence.MODEL_FOUND_NONE, reply);
+			return Answer.noEvidence();
+		}
+		var verified = Citations.verify(reply.text(), context.excerpts().size());
+		if (verified.cited().isEmpty()) {
+			usage.noEvidence(context, AssistantUsage.NoEvidence.UNCITED, reply);
+			return Answer.noEvidence();
+		}
+		usage.answered(context, reply, verified);
 		var excerpts = context.excerpts();
-		var sources = IntStream.range(0, excerpts.size())
-			.mapToObj(i -> Source.of(i + 1, excerpts.get(i), cited.contains(i + 1)))
+		var sources = IntStream.rangeClosed(1, excerpts.size())
+			.filter(number -> verified.cited().contains(number))
+			.mapToObj(number -> Source.of(number, excerpts.get(number - 1)))
 			.toList();
-		return new Answer(Outcome.ANSWERED, reply.text(), sources);
+		return new Answer(Outcome.ANSWERED, verified.text(), sources);
 	}
 
 	/** How a question ended, when it got an answer. */
@@ -77,32 +94,40 @@ class AssistantAnswers {
 		/** The model answered with the sources it was given. */
 		ANSWERED,
 
-		/** No authorized excerpt was found: the interface says so in its own words. */
+		/**
+		 * The knowledge the member may read does not answer the question: no excerpt was close
+		 * enough, the model said so, or its answer cited none. The interface says so in its own
+		 * words.
+		 */
 		NO_EVIDENCE
 	}
 
 	/**
 	 * The answer to a question.
 	 *
-	 * @param answer the model's text, with citations such as {@code [1]}; {@code null} without
-	 *        evidence
-	 * @param sources the excerpts sent to the model, numbered as the citations
+	 * @param answer the model's text, with citations such as {@code [1]} of its sources only;
+	 *        {@code null} without evidence
+	 * @param sources the excerpts the answer cites, by number; empty without evidence
 	 */
 	record Answer(Outcome outcome, String answer, List<Source> sources) {
+
+		static Answer noEvidence() {
+			return new Answer(Outcome.NO_EVIDENCE, null, List.of());
+		}
 	}
 
 	/**
-	 * An excerpt the answer was given, which the member may read: its number in the citations, its
-	 * document and where it is, and whether the answer cites it.
+	 * An excerpt the answer cites, which the member may read: its number in the citations (the
+	 * numbers of excerpts not cited are skipped), its document and where it is, and its text.
 	 *
 	 * @param pageNumber the page of a PDF, or {@code null} for an article
 	 */
 	record Source(int number, UUID documentId, String documentTitle, KnowledgeSourceType sourceType,
-			Integer pageNumber, String excerpt, boolean cited) {
+			Integer pageNumber, String excerpt) {
 
-		static Source of(int number, KnowledgeExcerpt excerpt, boolean cited) {
+		static Source of(int number, KnowledgeExcerpt excerpt) {
 			return new Source(number, excerpt.documentId(), excerpt.documentTitle(), excerpt.sourceType(),
-					excerpt.pageNumber(), excerpt.content(), cited);
+					excerpt.pageNumber(), excerpt.content());
 		}
 	}
 }

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
@@ -120,8 +121,9 @@ class AssistantAnswersIntegrationTests {
 		var alpha = createOrganization();
 		var admin = createMember(alpha, "ADMIN");
 		var customer = createMember(alpha, "CUSTOMER");
+		// The same text in the three documents: only visibility and publication tell them apart.
 		var shared = article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
-		article(alpha, admin, "Passwords for staff", INTERNAL_TEXT, "INTERNAL", "PUBLISHED");
+		article(alpha, admin, "Passwords for staff", SHARED_TEXT, "INTERNAL", "PUBLISHED");
 		article(alpha, admin, "Passwords (draft)", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "DRAFT");
 
 		ask(alpha, customer, SHARED_TEXT).andExpect(status().isOk())
@@ -133,14 +135,13 @@ class AssistantAnswersIntegrationTests {
 			.andExpect(jsonPath("$.sources[0].documentTitle").value("Passwords"))
 			.andExpect(jsonPath("$.sources[0].sourceType").value("ARTICLE"))
 			.andExpect(jsonPath("$.sources[0].pageNumber").doesNotExist())
-			.andExpect(jsonPath("$.sources[0].excerpt").value(SHARED_TEXT))
-			.andExpect(jsonPath("$.sources[0].cited").value(true));
+			.andExpect(jsonPath("$.sources[0].excerpt").value(SHARED_TEXT));
 
-		var message = chat.lastExcerpts();
-		assertTrue(message.contains(SHARED_TEXT));
-		assertFalse(message.contains(INTERNAL_TEXT), "an internal document never reaches a customer's prompt");
-		assertFalse(message.contains("Passwords for staff"));
-		assertFalse(message.contains("(draft)"), "nor a draft");
+		var excerpts = chat.lastExcerpts();
+		assertTrue(excerpts.contains("<excerpt number=\"1\" title=\"Passwords\">"));
+		assertFalse(excerpts.contains("number=\"2\""), "one excerpt only");
+		assertFalse(excerpts.contains("Passwords for staff"), "an internal document never reaches a customer's prompt");
+		assertFalse(excerpts.contains("(draft)"), "nor a draft");
 	}
 
 	@Test
@@ -148,26 +149,24 @@ class AssistantAnswersIntegrationTests {
 		var alpha = createOrganization();
 		var admin = createMember(alpha, "ADMIN");
 		var shared = article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
-		var internal = article(alpha, admin, "Passwords for staff", INTERNAL_TEXT, "INTERNAL", "PUBLISHED");
+		var internal = article(alpha, admin, "Passwords for staff", SHARED_TEXT, "INTERNAL", "PUBLISHED");
+		chat.answer = prompt -> reply("Go to Settings, Security [1][2].");
 
 		for (var role : List.of("AGENT", "ADMIN", "OWNER")) {
 			var member = role.equals("ADMIN") ? admin : createMember(alpha, role);
-			var body = ask(alpha, member, INTERNAL_TEXT).andExpect(status().isOk())
+			var body = ask(alpha, member, SHARED_TEXT).andExpect(status().isOk())
 				.andExpect(jsonPath("$.outcome").value("ANSWERED"))
-				.andExpect(jsonPath("$.sources[0].documentId").value(internal.toString()))
 				.andReturn()
 				.getResponse()
 				.getContentAsString();
 
 			List<String> documents = JsonPath.read(body, "$.sources[*].documentId");
-			assertEquals(List.of(internal.toString(), shared.toString()), documents, role + ": nearest first");
+			assertEquals(Set.of(internal.toString(), shared.toString()), Set.copyOf(documents), role);
 			List<Integer> numbers = JsonPath.read(body, "$.sources[*].number");
 			assertEquals(List.of(1, 2), numbers);
-			List<Boolean> cited = JsonPath.read(body, "$.sources[*].cited");
-			assertEquals(List.of(true, false), cited, "only [1] is cited");
-			var message = chat.lastMessage();
-			assertTrue(message.contains("<excerpt number=\"1\" title=\"Passwords for staff\">\n" + INTERNAL_TEXT));
-			assertTrue(message.contains("<excerpt number=\"2\" title=\"Passwords\">\n" + SHARED_TEXT));
+			var excerpts = chat.lastExcerpts();
+			assertTrue(excerpts.contains("title=\"Passwords for staff\">\n" + SHARED_TEXT), role);
+			assertTrue(excerpts.contains("title=\"Passwords\">\n" + SHARED_TEXT), role);
 		}
 	}
 
@@ -178,21 +177,20 @@ class AssistantAnswersIntegrationTests {
 		var alphaAdmin = createMember(alpha, "ADMIN");
 		var betaAdmin = createMember(beta, "ADMIN");
 		var betaCustomer = createMember(beta, "CUSTOMER");
+		// The same text in both organizations: only the organization tells them apart.
 		var alphaShared = article(alpha, alphaAdmin, "Alpha passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS",
 				"PUBLISHED");
-		article(alpha, alphaAdmin, "Alpha internal", INTERNAL_TEXT, "INTERNAL", "PUBLISHED");
-		var betaShared = article(beta, betaAdmin, "Beta passwords", "Beta resets passwords by phone.",
-				"SHARED_WITH_CUSTOMERS", "PUBLISHED");
+		article(alpha, alphaAdmin, "Alpha internal", SHARED_TEXT, "INTERNAL", "PUBLISHED");
+		var betaShared = article(beta, betaAdmin, "Beta passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS",
+				"PUBLISHED");
 
 		for (var member : List.of(betaAdmin, betaCustomer)) {
-			// The exact text of Alpha's document: Beta's members still only get Beta's.
 			ask(beta, member, SHARED_TEXT).andExpect(status().isOk())
 				.andExpect(jsonPath("$.sources.length()").value(1))
 				.andExpect(jsonPath("$.sources[0].documentId").value(betaShared.toString()));
 			var excerpts = chat.lastExcerpts();
-			assertTrue(excerpts.contains("Beta resets passwords by phone."));
-			assertFalse(excerpts.contains(SHARED_TEXT), "the question is Alpha's text, but no excerpt is");
-			assertFalse(excerpts.contains(INTERNAL_TEXT));
+			assertTrue(excerpts.contains("Beta passwords"));
+			assertFalse(excerpts.contains("Alpha"), "no excerpt of Alpha reaches Beta's prompt");
 		}
 
 		chat.prompts.clear();
@@ -241,6 +239,77 @@ class AssistantAnswersIntegrationTests {
 			.andExpect(jsonPath("$.sources.length()").value(0));
 
 		assertTrue(chat.prompts.isEmpty());
+	}
+
+	@Test
+	void excerptsFarFromTheQuestionAreNotSentAndWithoutOthersTheModelIsNotAsked(CapturedOutput output)
+			throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		// Readable by the admin, but unrelated to the question: far beyond the maximum distance.
+		article(alpha, admin, "Billing", "Invoices are sent on the first day of each month.", "INTERNAL", "PUBLISHED");
+
+		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
+			.andExpect(jsonPath("$.sources.length()").value(0));
+
+		assertTrue(chat.prompts.isEmpty());
+		assertTrue(logLine(output, alpha).contains("outcome=NO_EVIDENCE"));
+		assertTrue(logLine(output, alpha).contains("retrieved=1 excerpts=0 cited=0"));
+		assertTrue(logLine(output, alpha).contains("reason=NO_EXCERPTS"));
+
+		article(alpha, admin, "Passwords", SHARED_TEXT, "INTERNAL", "PUBLISHED");
+		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk()).andExpect(jsonPath("$.sources.length()").value(1));
+		assertFalse(chat.lastExcerpts().contains("Billing"), "only the close excerpt is sent");
+	}
+
+	@Test
+	void whenTheModelFindsNoAnswerInTheExcerptsThereIsNoEvidence(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
+		chat.answer = prompt -> reply("NO_EVIDENCE");
+
+		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
+			.andExpect(jsonPath("$.answer").doesNotExist())
+			.andExpect(jsonPath("$.sources.length()").value(0));
+
+		assertEquals(1, chat.prompts.size());
+		assertTrue(logLine(output, alpha).contains("reason=MODEL_FOUND_NONE"));
+	}
+
+	@Test
+	void anAnswerThatCitesNoExcerptIsNotPresentedAsBacked(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
+
+		for (var uncited : List.of("Call our hotline at 555-0100.", "Call our hotline [7].")) {
+			chat.answer = prompt -> reply(uncited);
+
+			ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
+				.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
+				.andExpect(jsonPath("$.answer").doesNotExist())
+				.andExpect(content(not(containsString("hotline"))));
+		}
+		assertTrue(logLine(output, alpha).contains("reason=UNCITED"));
+	}
+
+	@Test
+	void citationsOfExcerptsThatWereNotSentAreRemoved(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		var shared = article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
+		chat.answer = prompt -> reply("Go to Settings [1][4]. Then call us [9].");
+
+		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("ANSWERED"))
+			.andExpect(jsonPath("$.answer").value("Go to Settings [1]. Then call us."))
+			.andExpect(jsonPath("$.sources.length()").value(1))
+			.andExpect(jsonPath("$.sources[0].documentId").value(shared.toString()));
+
+		assertTrue(logLine(output, alpha).contains("cited=1 removedCitations=2"));
 	}
 
 	@Test
@@ -318,9 +387,10 @@ class AssistantAnswersIntegrationTests {
 		assertEquals(1, line.size(), output.getOut());
 		var logged = line.get(0);
 		assertTrue(logged.contains("outcome=ANSWERED organization=" + alpha + " role=CUSTOMER "
-				+ "model=gemini-3.5-flash-lite excerpts=1 cited=1 inputTokens=40 outputTokens=6 thinkingTokens=-"),
+				+ "model=gemini-3.5-flash-lite retrieved=1 excerpts=1 cited=1 removedCitations=0 inputTokens=40 "
+				+ "outputTokens=6 thinkingTokens=-"),
 				logged);
-		assertTrue(logged.contains("finishReason=STOP failure=-"), logged);
+		assertTrue(logged.contains("finishReason=STOP reason=-"), logged);
 		for (var content : List.of(SHARED_TEXT, "Secret answer", "Passwords", customer.email(),
 				customer.userId().toString())) {
 			assertFalse(logged.contains(content), content);
@@ -332,6 +402,16 @@ class AssistantAnswersIntegrationTests {
 	}
 
 	// --- Helpers -------------------------------------------------------------------------------
+
+	/** The last log line of a question about this organization. */
+	private static String logLine(CapturedOutput output, UUID organizationId) {
+		var lines = output.getOut()
+			.lines()
+			.filter(line -> line.contains("Assistant question:") && line.contains(organizationId.toString()))
+			.toList();
+		assertFalse(lines.isEmpty(), output.getOut());
+		return lines.get(lines.size() - 1);
+	}
 
 	private record Member(UUID userId, UUID membershipId, String email, MockHttpSession session) {
 	}

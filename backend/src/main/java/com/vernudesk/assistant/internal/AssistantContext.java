@@ -14,12 +14,14 @@ import com.vernudesk.organizations.OrganizationPermission;
  * member may read. Nothing here comes from what the browser says about itself.
  *
  * @param question the question as it will be sent, stripped
- * @param excerpts the authorized excerpts, nearest first; empty when none is close enough or the
- *        member may read no knowledge
+ * @param excerpts the authorized excerpts close enough to the question, nearest first; empty when
+ *        none is close enough or the member may read no knowledge
+ * @param retrieved how many excerpts the search returned, before dropping those too far from the
+ *        question
  * @param retrievalLatency how long the search took, zero when none was made
  */
 record AssistantContext(UUID organizationId, String role, Audience audience, String question,
-		List<KnowledgeExcerpt> excerpts, Duration retrievalLatency) {
+		List<KnowledgeExcerpt> excerpts, int retrieved, Duration retrievalLatency) {
 
 	AssistantContext {
 		excerpts = List.copyOf(excerpts);
