@@ -1,5 +1,6 @@
 package com.vernudesk.assistant.internal;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,7 +29,10 @@ import com.vernudesk.organizations.OrganizationPermission;
  * <li>{@link KnowledgeSearch} returns at most {@value #MAX_EXCERPTS} excerpts the member may
  * read, filtered in the database by organization, publication and visibility.</li>
  * </ol>
- * No transaction stays open while the embedding provider answers.
+ * No transaction stays open while the embedding provider answers. Once the member is authorized,
+ * a question refused by the limits or by an unavailable model or search is recorded in
+ * {@link AssistantUsage}, without its content; earlier refusals are not, since the organization and
+ * the role are not known to be the member's.
  */
 @Service
 class AssistantContexts {
@@ -43,14 +47,16 @@ class AssistantContexts {
 	private final AssistantModel model;
 	private final KnowledgeSearch knowledge;
 	private final AssistantLimits limits;
+	private final AssistantUsage usage;
 	private final TransactionTemplate readOnly;
 
 	AssistantContexts(OrganizationAccess access, AssistantModel model, KnowledgeSearch knowledge,
-			AssistantLimits limits, PlatformTransactionManager transactions) {
+			AssistantLimits limits, AssistantUsage usage, PlatformTransactionManager transactions) {
 		this.access = access;
 		this.model = model;
 		this.knowledge = knowledge;
 		this.limits = limits;
+		this.usage = usage;
 		this.readOnly = new TransactionTemplate(transactions);
 		this.readOnly.setReadOnly(true);
 	}
@@ -68,25 +74,36 @@ class AssistantContexts {
 		var text = validated(question);
 		var member = readOnly.execute(status -> access.require(organizationId, OrganizationPermission.ASSISTANT_USE));
 		if (!model.isAvailable() || !knowledge.isAvailable()) {
+			usage.notConfigured(organizationId, member.role());
 			throw new AssistantUnavailableException("The assistant has no chat or embedding model configured");
 		}
-		limits.acquire(organizationId, member.userId());
+		try {
+			limits.acquire(organizationId, member.userId());
+		}
+		catch (AssistantLimitExceededException ex) {
+			usage.limited(organizationId, member.role(), ex.limit());
+			throw ex;
+		}
 		// A member who may read no knowledge gets no excerpts, and no search is made for them.
 		var readsKnowledge = member.has(OrganizationPermission.KNOWLEDGE_MANAGE)
 				|| member.has(OrganizationPermission.KNOWLEDGE_READ_INTERNAL)
 				|| member.has(OrganizationPermission.KNOWLEDGE_READ_SHARED);
-		var excerpts = readsKnowledge ? search(organizationId, text) : List.<KnowledgeExcerpt>of();
-		return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text,
-				excerpts);
-	}
-
-	private List<KnowledgeExcerpt> search(UUID organizationId, String question) {
+		if (!readsKnowledge) {
+			return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text,
+					List.of(), Duration.ZERO);
+		}
+		long start = System.nanoTime();
+		List<KnowledgeExcerpt> excerpts;
 		try {
-			return knowledge.search(organizationId, question, MAX_EXCERPTS);
+			excerpts = knowledge.search(organizationId, text, MAX_EXCERPTS);
 		}
 		catch (KnowledgeSearchUnavailableException ex) {
-			throw new AssistantUnavailableException("The knowledge search is not available", ex);
+			var unavailable = new AssistantUnavailableException("The knowledge search is not available", ex);
+			usage.unavailable(organizationId, member.role(), Duration.ofNanos(System.nanoTime() - start), unavailable);
+			throw unavailable;
 		}
+		return new AssistantContext(organizationId, member.role(), AssistantContext.Audience.of(member), text,
+				excerpts, Duration.ofNanos(System.nanoTime() - start));
 	}
 
 	private static String validated(String question) {

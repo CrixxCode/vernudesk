@@ -413,7 +413,7 @@ PATCH  /api/organizations/{organizationId}/tickets/{ticketId}
 POST   /api/organizations/{organizationId}/tickets/{ticketId}/comments
 GET    /api/organizations/{organizationId}/knowledge
 POST   /api/organizations/{organizationId}/knowledge
-POST   /api/organizations/{organizationId}/assistant/query
+POST   /api/organizations/{organizationId}/assistant/questions
 ```
 
 - **[RECOMENDADO]** Diseñar DTOs de entrada/salida, validaciones y errores consistentes sin exponer entidades JPA.

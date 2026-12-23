@@ -1,7 +1,7 @@
 # ADR-0013: Modelo de chat, límites de consumo y datos registrados del asistente
 
 - **Fecha:** 2026-12-23
-- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. Se implementa desde `VD-S4-02` (hecha: modelo de chat y búsqueda pública de `knowledge`; ver «Notas de implementación»).
+- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. Se implementa desde `VD-S4-02` (hechas `VD-S4-02` a `VD-S4-05`: modelo de chat, búsqueda pública, límites, API, registro y métricas; ver «Notas de implementación»).
 - **Decisiones relacionadas:** VD-016 (RAG con Spring AI dentro del monolito), VD-047 y [ADR-0011](0011-embeddings-modelos-de-ia-y-pgvector.md) (IA gratuita de Gemini, solo datos de demostración), VD-048 (búsqueda filtrada `ChunkSearch`), VD-039 (sin piezas del diseño v1.0 sin aprobación, como las conversaciones persistentes), VD-036 y [ADR-0006](0006-catalogo-rbac-y-matriz-de-permisos.md) (permiso `assistant:use` para los cuatro roles), VD-049 (interfaz en dos idiomas), P-16 (auditoría sin planificar).
 
 ## Contexto
@@ -187,7 +187,14 @@ Una petición de una línea («Reply with the single word OK.») a la API de Gem
 **`VD-S4-03` (2026-12-23):**
 - **Límites implementados** en `assistant.internal.AssistantLimits`, con las cifras del punto 3 en `vernudesk.assistant.limits.*`. Los días van de medianoche a medianoche en `America/Los_Angeles`; los minutos son ventanas fijas. Una pregunta cuenta en todos los límites o en ninguno, y solo después de comprobar `assistant:use`, para que nadie de fuera de la organización gaste su cupo. Si el proveedor falla después, la pregunta ya contó: así un proveedor caído no recibe un reintento tras otro.
 - **Orden** (`AssistantContexts`): longitud de la pregunta, autorización, modelos configurados, límites y recuperación. Ningún paso gasta nada si falla uno anterior.
-- **Pendiente para `VD-S4-04` en adelante:** la respuesta del modelo, la API HTTP (400, 429 con `Retry-After`, 503), el registro por pregunta y las métricas.
+- **Pendiente entonces:** la respuesta del modelo, la API HTTP (400, 429 con `Retry-After`, 503), el registro por pregunta y las métricas.
+
+**`VD-S4-04` y `VD-S4-05` (2026-12-23):**
+- **API:** `POST /api/organizations/{organizationId}/assistant/questions` con `question` y `language` (`en`, por defecto, o `es`; otro valor da 400 antes de gastar nada). Devuelve `outcome` (`ANSWERED` o `NO_EVIDENCE`), `answer` y `sources`: cada fragmento enviado al modelo con su número de cita, documento, tipo, página, texto y si la respuesta lo cita. Errores: 400 (pregunta o idioma), 403, 404, 429 con `Retry-After`, `limit` y `retryAt`, y 503 con un detalle fijo.
+- **Prompt (`AssistantPrompts`):** las mismas instrucciones para clientes y personal; la audiencia solo cambia qué fragmentos se recuperan. Los fragmentos van numerados en elementos `<excerpt>` con su título y su página, y la pregunta en `<question>`. Texto, títulos y pregunta se escapan (`&`, `<`, `>`, `"`), así que un PDF no puede cerrar su elemento ni hacerse pasar por instrucciones. No salen identificadores, correos ni roles.
+- **Sin fragmentos autorizados no se llama al modelo:** la respuesta es `NO_EVIDENCE`, sin texto, y la interfaz lo dice con sus propias palabras (los mensajes del backend no se traducen, ADR-0012). El umbral de similitud y la verificación de citas siguen siendo de `VD-S4-06`.
+- **Respuesta vacía** del modelo (por ejemplo, filtros de seguridad): resultado `ERROR` en el registro y 503.
+- **Registro (`AssistantUsage`):** una línea `Assistant question:` por pregunta autorizada con los campos del punto 5 más el motivo de fin y el fallo (código HTTP del proveedor, `NOT_CONFIGURED`, el límite superado o `EMPTY_ANSWER`, nunca su mensaje). Las preguntas rechazadas antes de autorizar (400, 403, 404) no se registran: la organización y el rol no son todavía del miembro. Métricas: `vernudesk.assistant.questions` (por resultado y rol), `vernudesk.assistant.retrieval` y `vernudesk.assistant.model` (tiempos) y `vernudesk.assistant.tokens` (por tipo).
 
 ## Preguntas que se plantearon
 

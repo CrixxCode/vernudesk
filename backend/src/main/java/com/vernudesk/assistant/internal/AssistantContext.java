@@ -1,5 +1,6 @@
 package com.vernudesk.assistant.internal;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,9 +16,10 @@ import com.vernudesk.organizations.OrganizationPermission;
  * @param question the question as it will be sent, stripped
  * @param excerpts the authorized excerpts, nearest first; empty when none is close enough or the
  *        member may read no knowledge
+ * @param retrievalLatency how long the search took, zero when none was made
  */
 record AssistantContext(UUID organizationId, String role, Audience audience, String question,
-		List<KnowledgeExcerpt> excerpts) {
+		List<KnowledgeExcerpt> excerpts, Duration retrievalLatency) {
 
 	AssistantContext {
 		excerpts = List.copyOf(excerpts);
