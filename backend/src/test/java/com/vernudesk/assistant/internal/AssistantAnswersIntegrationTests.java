@@ -439,7 +439,7 @@ class AssistantAnswersIntegrationTests {
 		return org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(matcher);
 	}
 
-	private static ChatResponse reply(String text) {
+	static ChatResponse reply(String text) {
 		var generation = new Generation(new AssistantMessage(text),
 				ChatGenerationMetadata.builder().finishReason("STOP").build());
 		return new ChatResponse(List.of(generation),

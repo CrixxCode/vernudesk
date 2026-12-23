@@ -202,6 +202,8 @@ Una petición de una línea («Reply with the single word OK.») a la API de Gem
 - **Citas verificadas (`Citations`):** se leen `[n]` y listas `[n, m]`, que se reescriben como `[n][m]`. Una cita de un número que no corresponde a ningún fragmento enviado se quita del texto. **Una respuesta sin ninguna cita válida no se muestra:** el resultado es `NO_EVIDENCE`, porque una respuesta sin fuentes puede ser inventada. Las fuentes devueltas son solo las citadas, con su número original, y su documento lo puede abrir el miembro, porque solo se recuperan documentos que puede leer.
 - **Registro:** campos nuevos `retrieved` (devueltos por la búsqueda), `excerpts` (enviados tras el umbral) y `removedCitations`; `reason` indica por qué no hubo evidencia (`NO_EXCERPTS`, `MODEL_FOUND_NONE`, `UNCITED`) o el fallo.
 
+**`VD-S4-07` (2026-12-23):** solo pruebas, sin cambios de comportamiento. `AssistantSecurityIntegrationTests` recorre la cadena completa (PDF real subido, extraído, troceado e indexado; pregunta por la API del asistente) con una página que intenta dar órdenes y cerrar su elemento: llega al modelo escapada y dentro de su fragmento, y las instrucciones no cambian. Un modelo que obedece la inyección y repite todo lo que recibió solo puede repetir lo que el miembro puede leer, porque lo demás nunca llega al *prompt*. La regla de arquitectura `theAssistantCannotActOnTicketsOrSendMessages` impide que `assistant` dependa de `tickets` o `communications`.
+
 ## Preguntas que se plantearon
 
 1. **Modelo:** ¿A, `gemini-3.5-flash-lite` (recomendado: más cuota y suficiente para responder con fragmentos), o B, `gemini-3.8-flash` (más capaz, pero con muy pocas respuestas gratuitas al día)?

@@ -32,9 +32,9 @@
 | `VD-S4-04` | P0 | BE | Respuestas a clientes solo con documentos `SHARED_WITH_CUSTOMERS` de su organización | VD-S4-03 ✔ | Completado (evidencias en la sección 11) |
 | `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 ✔ | Completado (evidencias en la sección 11) |
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04 ✔, VD-S4-05 ✔ | Completado (evidencias en la sección 12) |
-| `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 | Pendiente |
+| `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 ✔ | Completado (evidencias e inventario en la sección 13) |
 | `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | Completado (evidencias en la sección 8) |
-| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 | Pendiente |
+| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 ✔ | Pendiente |
 
 ## 3. Dependencias y bloqueos
 
@@ -47,11 +47,11 @@
 
 ## 4. Criterios de aceptación del sprint
 
-- [ ] La pregunta de un cliente no recupera documentos internos de su organización.
-- [ ] Ningún rol recupera documentos de otra organización.
-- [ ] Las citas corresponden a fragmentos realmente recuperados y autorizados.
-- [ ] Sin contexto suficiente, el asistente no inventa una resolución.
-- [ ] La IA no cierra ni asigna tickets ni ejecuta operaciones de negocio.
+- [x] La pregunta de un cliente no recupera documentos internos de su organización. *(Pruebas automatizadas, sección 13; demo real pendiente.)*
+- [x] Ningún rol recupera documentos de otra organización. *(Pruebas automatizadas, sección 13; demo real pendiente.)*
+- [x] Las citas corresponden a fragmentos realmente recuperados y autorizados. *(Pruebas automatizadas, secciones 12 y 13.)*
+- [x] Sin contexto suficiente, el asistente no inventa una resolución. *(Pruebas automatizadas con modelo falso, sección 12; con Gemini real, pendiente de la demo.)*
+- [x] La IA no cierra ni asigna tickets ni ejecuta operaciones de negocio. *(Modelo sin herramientas y regla de arquitectura, sección 13.)*
 
 **Demo:** la misma pregunta con una cuenta de cliente y otra de agente, con fuentes distintas; y una pregunta desde otra organización, sin fuga.
 **Riesgo a vigilar:** recuperación insegura, alucinaciones y límites del nivel gratuito.
@@ -81,10 +81,11 @@
 | 2026-12-23 | VD-S4-03: `AssistantContexts` resuelve en el servidor organización, cuenta, rol y audiencia antes de recuperar (pregunta de 1 a 1.000 caracteres, `assistant:use`, modelos configurados, límites y `KnowledgeSearch` con 5 fragmentos); `AssistantLimits` con los límites de ADR-0013 en memoria y días de medianoche a medianoche del Pacífico | `./mvnw test`: 359 pruebas, 0 fallos (15 nuevas) | `VD-S4-04` y `VD-S4-05`, juntas |
 | 2026-12-23 | VD-S4-04 y VD-S4-05: `POST /api/organizations/{organizationId}/assistant/questions` con respuesta y fuentes; *prompt* con los fragmentos autorizados numerados, delimitados y escapados como datos no confiables; sin fragmentos, `NO_EVIDENCE` sin llamar al modelo; errores 400, 429 con `Retry-After` y 503; registro por pregunta sin contenido y métricas `vernudesk.assistant.*` | `./mvnw test`: 373 pruebas, 0 fallos (14 nuevas). Docker Desktop arrancado para Testcontainers | `VD-S4-06` |
 | 2026-12-23 | VD-S4-06: umbral de distancia provisional (0,40, configurable); señal `NO_EVIDENCE` del modelo; citas verificadas (se quitan las de fragmentos no enviados; sin ninguna válida, `NO_EVIDENCE`); fuentes = solo las citadas (sale el campo `cited`); registro con `retrieved`, `removedCitations` y `reason` | `./mvnw test`: 382 pruebas, 0 fallos (10 nuevas, 1 sustituida) | `VD-S4-07` |
+| 2026-12-23 | VD-S4-07: `AssistantSecurityIntegrationTests` de extremo a extremo (PDF real indexado con inyección, modelo que obedece la inyección, pregunta que pide documentos internos, cambios de visibilidad y publicación, acceso perdido); regla `theAssistantCannotActOnTicketsOrSendMessages`; puente de pruebas `KnowledgeIndexingForTests`; inventario de amenazas | `./mvnw test`: 388 pruebas, 0 fallos (6 nuevas). Mutación: sin el escape del *prompt* fallan 2 de las 5 pruebas nuevas | `VD-S4-08` |
 
 ## 7. Siguiente acción única
 
-**Empezar `VD-S4-07`:** pruebas de fuga entre organizaciones, de acceso a documentos internos y de inyección de instrucciones en PDF, de extremo a extremo (subida e indexación de un PDF real con texto malicioso, recuperación y *prompt*). Gran parte del aislamiento ya está probada en `AssistantAnswersIntegrationTests`; la historia debe completar los huecos y dejar un inventario de qué cubre cada prueba.
+**Empezar `VD-S4-08`:** panel lateral del asistente en el shell para clientes y personal, con `POST …/assistant/questions`: pregunta, respuesta con citas enlazadas a sus documentos, aviso propio para `NO_EVIDENCE`, 429 con la hora de `retryAt`, 503 y el aviso de datos de demostración (ADR-0013 §4); en inglés y español. Antes de construir, enseñar opciones clicables (`ui-ux-pro-max`), y después animaciones y auditoría `web-design-guidelines`.
 
 Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional, y calibrar con la clave real el umbral de distancia (0,40) con preguntas relacionadas y no relacionadas sobre la demo.
 
@@ -186,4 +187,27 @@ El resultado (`AssistantContext`) lleva la organización, el rol, la audiencia (
 - `AssistantPromptsTests`: las instrucciones piden `NO_EVIDENCE` y avisan de que una respuesta sin citas se descarta (el recuento antiguo de citas pasa a `CitationsTests`).
 - `AssistantContextsIntegrationTests` (+1): se conservan los fragmentos hasta el umbral incluido y se descartan los demás.
 - `AssistantAnswersIntegrationTests` (+4, 13 en total): un fragmento lejano no se envía y sin otros no se llama al modelo; `NO_EVIDENCE` del modelo; respuesta sin citas o con citas inventadas no se muestra; citas de fragmentos no enviados quitadas del texto y de las fuentes. Las pruebas de visibilidad y de organización usan ahora **el mismo texto** en documentos internos, compartidos, borradores y de otra organización, de modo que solo los permisos los separan.
+
+## 13. Evidencias de VD-S4-07 e inventario de amenazas
+
+Solo pruebas: no cambia el comportamiento. Nuevas: `AssistantSecurityIntegrationTests` (5, de extremo a extremo: documentos por la API de conocimiento, PDF reales extraídos, troceados e indexados por el indexador real y preguntas por la API del asistente; solo los modelos son falsos) y la regla `ApplicationModulesTests.theAssistantCannotActOnTicketsOrSendMessages`. Puente de pruebas `knowledge.internal.KnowledgeIndexingForTests` (ejecuta la cola y crea PDF), solo en `src/test`.
+
+| Amenaza | Defensa | Pruebas |
+|---|---|---|
+| Un cliente recupera documentos internos | `ChunkSearch` filtra por visibilidad en la base de datos según los permisos de la membresía | `KnowledgeSearchIntegrationTests.eachMemberFindsOnlyThePublishedExcerptsTheyMayRead`; `AssistantAnswersIntegrationTests.aCustomerGets…` (mismo texto en documento interno, compartido y borrador); `AssistantSecurityIntegrationTests.aModelThatObeys…` |
+| Una pregunta pide documentos internos | La recuperación no depende del texto de la pregunta, solo de la membresía | `AssistantSecurityIntegrationTests.aQuestionThatAsksForInternalDocuments…` (texto exacto de un artículo interno: `NO_EVIDENCE` y el modelo no se llama) |
+| Fuga entre organizaciones | `OrganizationAccess` (404 a no miembros), filtro por organización y RLS | `AssistantAnswersIntegrationTests.nobodyGetsTheDocumentsOfAnotherOrganization` (mismo texto en dos organizaciones; 404 y 401 sin llegar al modelo); `KnowledgeSearchIntegrationTests.aQuestionAboutAnotherOrganizationNeverLeavesTheBackend`; `AssistantSecurityIntegrationTests.aModelThatObeys…` |
+| Acceso perdido | La membresía y la organización se comprueban en cada pregunta | `AssistantSecurityIntegrationTests.aMemberWhoLostAccessGetsNothing` (membresía desactivada y organización suspendida: 404) |
+| Documento que deja de ser visible o publicado | El filtro se aplica en cada búsqueda; los fragmentos se conservan, pero no se devuelven | `AssistantSecurityIntegrationTests.makingADocumentInternalOrADraft…` |
+| Inyección de instrucciones en un PDF | Fragmentos como datos en `<excerpt>`, escapados; instrucciones fijas que mandan no obedecerlos | `AssistantSecurityIntegrationTests.aPdfThatTriesToGiveInstructions…` (PDF real que intenta cerrar su elemento y dar órdenes); `AssistantPromptsTests.anExcerptCannotCloseItsElementOrItsTitle` |
+| Un modelo que obedece la inyección y revela su contexto | Solo llega al modelo lo que el miembro puede leer, sin identificadores; las citas a fragmentos no enviados se quitan | `AssistantSecurityIntegrationTests.aModelThatObeysTheInjectionCanOnlyRepeatWhatTheMemberMayRead`; `AssistantAnswersIntegrationTests.thePromptCarriesNoIds…` |
+| Respuesta inventada o citas falsas | Umbral de distancia, `NO_EVIDENCE` y citas verificadas (VD-S4-06) | `CitationsTests`; `AssistantAnswersIntegrationTests` (4 pruebas de `VD-S4-06`) |
+| La IA actúa sobre tickets o envía mensajes | Modelo sin herramientas ni búsqueda; `assistant` no puede depender de `tickets` ni de `communications` | `ChatModelConfigurationTests.withAKeyTheModelIsTheFreeFlashLiteWithoutToolsOrSearch`; `ApplicationModulesTests.theAssistantCannotActOnTicketsOrSendMessages` |
+| Contenido en los registros o errores | Registro sin contenido; errores con detalle fijo | `AssistantAnswersIntegrationTests.eachQuestionLeavesOneLogLine…`, `aFailingOrSilentModelIs503WithoutTheQuestion` |
+
+**Verificación (2026-12-23):**
+- `./mvnw test`: PASÓ, 388 pruebas, 0 fallos (382 antes).
+- Mutación manual: con el escape de `AssistantPrompts` desactivado, fallan `aPdfThatTriesToGiveInstructions…` y `aModelThatObeys…`; restaurado sin diferencias con el commit anterior.
+
+**Límites conocidos (no cubiertos por pruebas automatizadas):** las pruebas usan un modelo de chat falso, así que no demuestran que Gemini obedezca las instrucciones frente a una inyección real; lo que sí demuestran es que, aunque la obedezca, no puede revelar nada que el miembro no pueda leer. Un enlace de *phishing* escrito en un documento autorizado llega a la respuesta como cualquier otro contenido: lo controla quien publica en la biblioteca (`knowledge:manage`).
 

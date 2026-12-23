@@ -93,4 +93,22 @@ class ApplicationModulesTests {
 			.resideInAnyPackage("org.springframework.ai..", "com.google.genai..")
 			.check(classes);
 	}
+
+	/**
+	 * The assistant only answers (VD-S4-07, sprint 4 criterion): it cannot close, assign or change
+	 * tickets, nor send messages, because no class of it can reach the modules that do. Its module
+	 * declaration already forbids it; this rule says so on its own, so that widening the module's
+	 * dependencies takes changing a test that names the reason.
+	 */
+	@Test
+	void theAssistantCannotActOnTicketsOrSendMessages() {
+		var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+			.importPackages("com.vernudesk");
+		noClasses().that()
+			.resideInAPackage("com.vernudesk.assistant..")
+			.should()
+			.dependOnClassesThat()
+			.resideInAnyPackage("com.vernudesk.tickets..", "com.vernudesk.communications..")
+			.check(classes);
+	}
 }
