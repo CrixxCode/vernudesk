@@ -10,7 +10,7 @@ Antes de modificar código (rutas relativas a la raíz `vernudesk/`):
 
 1. [`CURRENT_SPRINT.md`](CURRENT_SPRINT.md): sprint activo, historia siguiente, bloqueos.
 2. [`docs/VERNUDESK_CONTEXT.md`](docs/VERNUDESK_CONTEXT.md): producto, usuarios, alcance y estado real.
-3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-049) y pendientes (P-1…P-17).
+3. [`docs/VERNUDESK_DECISIONES_TECNICAS.md`](docs/VERNUDESK_DECISIONES_TECNICAS.md): registro oficial de decisiones (VD-001…VD-050) y pendientes (P-1…P-17).
 4. [`docs/VERNUDESK_SPRINTS.md`](docs/VERNUDESK_SPRINTS.md): historia y criterios de aceptación aplicables.
 5. ADR en [`docs/adr/`](docs/adr/) y, si la tarea toca persistencia, el diseño de datos en [`docs/database/`](docs/database/README.md).
 
@@ -53,7 +53,7 @@ La prioridad es **aprendizaje, correctitud, modularidad y seguridad**; no introd
 | Pruebas | JUnit, Testcontainers, Spring Modulith Test; Vitest en Angular | Implementado |
 | Documentación API | springdoc-openapi 3.2.1 + Swagger UI (VD-035), solo con el perfil `local` | Implementado: `/swagger-ui.html`, `/v3/api-docs`; anotar los controladores nuevos |
 | Asincronía | Persistencia, reintentos, idempotencia, Transactional Outbox (VD-028) | Indexación de conocimiento (ADR-0010): cola propia en PostgreSQL escrita en la misma transacción, `@Scheduled` con `SKIP LOCKED`, reintentos con espera; desactivada en las pruebas (`vernudesk.knowledge.indexing.scheduler-enabled=false` en `TestDatabase`) |
-| IA | Spring AI dentro del backend; sin backend Python. Gemini en el nivel gratuito: embeddings `gemini-embedding-001` (768) y chat Flash; solo datos de demostración (VD-047, ADR-0011) | Embeddings implementados en `knowledge` (VD-S3-05, solo `EmbeddingModel` de Spring AI 2.1, sin su *starter* ni `PgVectorStore`); chat en el Sprint 4 |
+| IA | Spring AI dentro del backend; sin backend Python. Gemini en el nivel gratuito: embeddings `gemini-embedding-001` (768) y chat `gemini-3.5-flash-lite` con límites propios y registros sin contenido; solo datos de demostración (VD-047, ADR-0011; VD-050, ADR-0013) | Embeddings implementados en `knowledge` (VD-S3-05, solo `EmbeddingModel` de Spring AI 2.1, sin su *starter* ni `PgVectorStore`); chat decidido (VD-050), por implementar desde `VD-S4-02` |
 
 **Pendientes que no debes decidir por tu cuenta:** ampliaciones sobre el MVP con piezas del diseño de datos v1.0 (VD-039), cambios en la matriz de permisos v1 (VD-036, ADR-0006), dependencias de los módulos nuevos (P-14), proveedores de IA (VD-047 fija **solo niveles gratuitos** de Google Gemini para embeddings y chat; pasar a un modelo de pago exige una decisión nueva del responsable), correo, almacenamiento y hosting. El proyecto se financia solo: prioriza opciones gratuitas o muy baratas. Si uno bloquea de verdad, pregunta; si no, implementa la mínima solución reversible, etiquétala como provisional y documenta la hipótesis.
 

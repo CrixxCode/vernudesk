@@ -80,6 +80,7 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-047 | IA solo con niveles gratuitos (Gemini: embeddings `gemini-embedding-001` de 768 dimensiones y chat Flash), PostgreSQL 17 con pgvector 0.8.7 y vectores en tabla propia con RLS (ADR-0011) | CONFIRMADA |
 | VD-048 | Fragmentos de la base de conocimientos: un cambio de título, texto o archivo los borra en la misma transacción; despublicar o hacer interno los conserva y la búsqueda solo devuelve publicados y visibles | CONFIRMADA |
 | VD-049 | Interfaz en inglés y español con `@angular/localize` y traducciones al arrancar; preferencia en el navegador; por defecto, el idioma del navegador con formatos `es-CO` (ADR-0012) | CONFIRMADA |
+| VD-050 | Chat del asistente con `gemini-3.5-flash-lite` gratuito, una pregunta por respuesta, límites propios en memoria y registros sin contenido (ADR-0013) | CONFIRMADA |
 
 ---
 
@@ -816,6 +817,26 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Un mensaje del servidor sin equivalente en el frontend puede verse en inglés.
 - Cambiar de idioma recarga la página.
 
+### VD-050 — Modelo de chat, límites y registros del asistente (ADR-0013)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 23-12-2026 todas las opciones recomendadas de [ADR-0013](./adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md)).
+
+**Contexto:** VD-047 eligió un Gemini Flash gratuito para el chat y dejó para `VD-S4-01` el modelo, los límites y los datos registrados. Google no publica las cuotas gratuitas de los modelos Flash.
+
+**Decisión:**
+- **Modelo:** `gemini-3.5-flash-lite` (propiedad `vernudesk.assistant.chat.model`), en el mismo proyecto sin facturación y con la misma `GEMINI_API_KEY`. `temperature` 0,2, razonamiento `MINIMAL`, 1.024 tokens de salida, sin herramientas ni búsqueda en Google. Sin clave, el asistente responde que no está disponible.
+- **Conversación:** una pregunta, una respuesta, sin historial enviado ni guardado.
+- **Límites:** pregunta de 1.000 caracteres, 5 fragmentos, 30 s de espera y sin reintentos; 20 preguntas al día por cuenta y organización y 100 por organización; tope global del 80 % de la cuota del proyecto (provisional: 10 por minuto y 400 por día). Contadores en memoria, reiniciados a medianoche del Pacífico. Límite propio: 429; fallo del proveedor: 503. Nunca un modelo de pago.
+- **Qué sale:** instrucciones, pregunta y fragmentos autorizados con su título; nunca nombres, correos, roles ni identificadores.
+- **Registros:** una línea por pregunta (organización, rol, resultado, modelo, fragmentos, tokens y latencias) y métricas Micrometer; nunca el texto, la cuenta ni la clave. La auditoría sigue en P-16.
+
+**Justificación:** es estable y gratuito, la prueba real respondió en menos de un segundo con esta configuración, y `gemini-3.8-flash` no respondió (tiempo agotado y 503). Una pregunta por respuesta ahorra cuota y evita guardar conversaciones (VD-039).
+
+**Consecuencias:**
+- El asistente puede quedarse sin servicio si la cuota gratuita se agota; ampliarla exige una decisión nueva.
+- Reiniciar el backend pone a cero los contadores; con varias instancias (P-9) se revisa.
+- El tope global se ajusta al leer el panel de límites de AI Studio.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -857,7 +878,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | ID | Decisión pendiente | Bloquea |
 |---|---|---|
 | P-1 | **Autenticación web definitiva:** **RESUELTO** el 09-12-2026 por VD-033 (sesión de servidor con cookie y CSRF; ADR-0005). Siguen pendientes las sesiones persistentes y los dispositivos del diseño de datos (P-11). | VD-S1-05 |
-| P-2 | **Proveedor LLM/embeddings:** **RESUELTO** el 22-12-2026 por VD-047 (ADR-0011): niveles gratuitos de Google Gemini para embeddings (`gemini-embedding-001`, 768 dimensiones) y chat (Flash). El modelo Flash concreto y los límites por organización se fijan en `VD-S4-01`. | Sprint 3–4 |
+| P-2 | **Proveedor LLM/embeddings:** **RESUELTO** el 22-12-2026 por VD-047 (ADR-0011): niveles gratuitos de Google Gemini para embeddings (`gemini-embedding-001`, 768 dimensiones) y chat (Flash). El modelo Flash concreto y los límites por organización se fijan en `VD-S4-01`: **fijados el 23-12-2026 por VD-050** (ADR-0013), `gemini-3.5-flash-lite`. | Sprint 3–4 |
 | P-3 | **Proveedor de correo:** entrada vía webhook, salida, direcciones por empresa y manejo de remitentes desconocidos. | Sprint 5 |
 | P-4 | **Proveedor de almacenamiento de objetos:** local/S3 compatible, límites y protección de archivos. **RESUELTO (VD-043, 21-12-2026):** [ADR-0009](./adr/0009-almacenamiento-de-adjuntos.md). | VD-S2-05 |
 | P-5 | **Alta de organizaciones:** el flujo quedó decidido en VD-023 (el operador crea la organización e invita al primer propietario o administrador); falta el mecanismo concreto (seed, CLI o administración interna). **RESUELTO (VD-038)** el 18-12-2026: API interna del operador sin pantalla ([ADR-0008](./adr/0008-alta-de-organizaciones-por-el-operador.md)). | VD-S1-04 |

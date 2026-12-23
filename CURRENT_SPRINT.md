@@ -26,7 +26,7 @@
 
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
-| `VD-S4-01` | P0 | DOC | Modelo de chat Flash gratuito, límites de consumo y datos registrados | VD-047 ✔ (proveedor); comprobación real de Gemini | Pendiente |
+| `VD-S4-01` | P0 | DOC | Modelo de chat Flash gratuito, límites de consumo y datos registrados | VD-047 ✔ (proveedor); comprobación real de Gemini ✔ | Completado: VD-050, [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) |
 | `VD-S4-02` | P0 | BE | Spring AI dentro de `assistant` mediante contratos públicos de `knowledge` y `organizations` | VD-S4-01 | Pendiente |
 | `VD-S4-03` | P0 | BE | Contexto (organización, identidad y rol) resuelto en el servidor antes de recuperar | VD-S4-02 | Pendiente |
 | `VD-S4-04` | P0 | BE | Respuestas a clientes solo con documentos `SHARED_WITH_CUSTOMERS` de su organización | VD-S4-03 | Pendiente |
@@ -40,8 +40,8 @@
 
 | Bloqueo | Afecta | Situación |
 |---|---|---|
-| Comprobación real de los embeddings (pasa del Sprint 3) | VD-S4-01 en adelante | **Abierto.** El responsable crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto sin facturación, y la escribe en `.env`; después se comprueba que la demo pasa a `INDEXED` con un vector de 768 por fragmento |
-| Límites del nivel gratuito de Gemini | VD-S4-01, VD-S4-08 | Por medir con la clave real; el nivel gratuito puede cambiar (VD-047) |
+| Comprobación real de los embeddings (pasa del Sprint 3) | VD-S4-01 en adelante | **Cerrado el 2026-12-23** (registro). La demo se indexó con `gemini-embedding-001` y 768 dimensiones |
+| Límites del nivel gratuito de Gemini | VD-S4-01, VD-S4-08 | Google no publica las cifras de los modelos Flash y la API no las devuelve. Tope global provisional de 10 por minuto y 400 por día hasta leer el panel de AI Studio del proyecto (VD-050); el nivel gratuito puede cambiar |
 | P-16 — auditoría | Preguntas al asistente y acciones sobre documentos | Abierto; sin módulo `audit` |
 | Datos de demostración con una sola organización | Demo «consulta desde otra empresa sin fuga» | Crear una segunda organización con el operador (ADR-0008) o ampliar `dev-seed`, solo en local |
 
@@ -75,12 +75,14 @@
 | 2026-12-23 | ADR-0012 aceptado con todas las opciones recomendadas (VD-049); historia `VD-S4-09` añadida al Sprint 4 antes de `VD-S4-08` | Solo documentación | VD-S4-09 |
 | 2026-12-23 | VD-S4-09: `@angular/localize` 22.3.0 con traducciones al arrancar; 455 mensajes marcados y traducidos (`src/locale/`); selector de idioma en el menú de cuenta y en las pantallas de acceso; fechas y números `es-CO`; errores del backend e indexación según el idioma; `npm run i18n:extract` e `i18n:check` | `npm run i18n:check`, `npm run build` y `npm test -- --watch=false` (243 pruebas, 0 fallos); `i18n:check` falla al quitar una traducción; recorrido real en español con propietario, agente y cliente (escritorio, 900 px y móvil) sin textos en inglés ni errores de consola | Comprobar los embeddings con una clave real |
 | 2026-12-23 | Comprobación real de Gemini: `GEMINI_API_KEY` en `.env` (proyecto sin facturación) y backend reiniciado; el artículo de la demo pasó a `INDEXED` dos segundos después del arranque, con 1 fragmento y 1 vector | Consulta de solo lectura en PostgreSQL: modelo `gemini-embedding-001`, 768 dimensiones, 768 valores distintos de cero, norma 0,584 (a 768 dimensiones Gemini no normaliza; la distancia coseno no se ve afectada), cola vacía y sin errores | Proponer `VD-S4-01` |
+| 2026-12-23 | Propuesta de [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) para `VD-S4-01` (sería VD-050): `gemini-3.5-flash-lite` configurable, una pregunta por respuesta, límites propios en memoria y registros sin contenido; sin implementar | Solo documentación; páginas oficiales de Google AI Studio (precios, límites, modelos y retiradas) y de Spring AI 2.1.1 consultadas | Respuestas del responsable a ADR-0013 |
+| 2026-12-23 | ADR-0013 aceptado con todas las opciones recomendadas (VD-050): `gemini-3.5-flash-lite`. Prueba de una línea con la clave real | `gemini-3.5-flash-lite`: HTTP 200 en 2,4 s y, con razonamiento `MINIMAL` y `temperature` 0,2, en 0,9 s. `gemini-3.8-flash`: sin respuesta en 60 s, 400 con `MINIMAL` y 503 por alta demanda con `LOW` | `VD-S4-02` |
 
 ## 7. Siguiente acción única
 
-**Proponer `VD-S4-01`** (recuperación filtrada y contexto del modelo): el modelo Flash gratuito, los límites de consumo y los datos que se registran, para que el responsable decida antes de implementar.
+**Empezar `VD-S4-02`:** Spring AI dentro de `assistant` con el modelo de VD-050 (`gemini-3.5-flash-lite`, construido solo si hay clave), a través de un contrato público de `knowledge` para la búsqueda filtrada (`ChunkSearch` es interno) y de `organizations` para la autorización (`assistant:use`).
 
-Los embeddings reales ya están comprobados (registro del 2026-12-23).
+Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional.
 
 ## 8. Evidencias de VD-S4-09
 
