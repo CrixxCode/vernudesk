@@ -233,22 +233,24 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 **Criterios de aceptación**
 
-- [ ] Un cliente solo consulta artículos/PDF marcados como compartidos de su organización.
-- [ ] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
-- [ ] El documento actualizado o retirado no conserva fragmentos consultables obsoletos.
-- [ ] PDF inválido o demasiado grande produce error controlado sin comprometer el proceso.
-- [ ] Cada resultado vectorial conserva referencia a documento y fragmento origen.
+- [x] Un cliente solo consulta artículos/PDF marcados como compartidos de su organización.
+- [x] Los fragmentos de A no aparecen en búsquedas autorizadas para B.
+- [x] El documento actualizado o retirado no conserva fragmentos consultables obsoletos.
+- [x] PDF inválido o demasiado grande produce error controlado sin comprometer el proceso.
+- [x] Cada resultado vectorial conserva referencia a documento y fragmento origen.
 
 **Demo:** cargar artículos y PDFs para dos organizaciones, indexar y mostrar recuperación filtrada.  
 **Riesgo a vigilar:** costo de embeddings, documentos hostiles y fragmentos desactualizados.  
 **Entregables:** biblioteca, pipeline de ingesta, pgvector y tests de visibilidad.
+
+**Cerrado el 2026-12-23:** objetivo logrado; cierre y evidencias en [`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md). Los criterios se demuestran con pruebas; la indexación con una clave real de Gemini y la demo de recuperación filtrada no se ejecutaron y pasan al Sprint 4.
 
 ### Sprint 4 — Asistentes IA con RAG autorizado
 
 **Objetivo:** responder preguntas usando el conocimiento permitido, con fuentes; no permitir acciones autónomas.
 
 **Áreas:** [BE] 02–07 · [FE] 08 (contenido del panel IA bajo demanda de VD-031) · [DOC] 01 (ADR de proveedor).  
-**Pendiente de reconciliar (P-11):** el diseño de datos v1.0 prevé conversaciones persistentes, prompts versionados, límites de consumo y trazas de ejecución; el MVP vigente no exige persistir conversaciones completas.
+**Alcance (VD-039, P-11 resuelto el 2026-12-18):** el MVP no exige persistir conversaciones completas; las conversaciones persistentes, los prompts versionados y las trazas de ejecución del diseño de datos v1.0 necesitan aprobación expresa. **Proveedor (VD-047, ADR-0011):** solo niveles gratuitos de Google Gemini; `VD-S4-01` concreta el modelo Flash, los límites de consumo y los datos que se registran.
 
 **Historias y tareas**
 
@@ -410,4 +412,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` a `VD-S3-07` completadas (P-2 y P-15 resueltos por VD-047, ADR-0011; fragmentos al modificar y despublicar por VD-048; biblioteca en Angular con la disposición Page). Falta probar los embeddings con una clave real de Gemini y cerrar el sprint. No desarrollar RAG antes de tener la visibilidad documental probada.
+**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: primero comprobar los embeddings con una clave real de Gemini y después concretar `VD-S4-01` (modelo Flash gratuito, límites y datos). La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.

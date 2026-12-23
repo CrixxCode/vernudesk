@@ -2,7 +2,7 @@
 
 > **Versión del documento:** 0.3  
 > **Fecha de corte:** 9 de diciembre de 2026  
-> **Estado del proyecto:** Sprints 0, 1 y 2 completados (el último, el 2026-12-22); Sprint 3 en curso. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
+> **Estado del proyecto:** Sprints 0, 1, 2 y 3 completados (el último, el 2026-12-23); Sprint 4 en curso. Estado real en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).  
 > **Documento complementario:** [`VERNUDESK_CONTEXT.md`](./VERNUDESK_CONTEXT.md)  
 > **Nombre de trabajo:** **VernuDesk** (provisional; no validado como marca)
 > **Ubicación:** `docs/VERNUDESK_DECISIONES_TECNICAS.md`. Es el **registro oficial de decisiones** del proyecto (equivale a `DECISIONS.md`). Las rutas `docs/...` citadas sin enlace se interpretan desde la raíz del repositorio.  
@@ -893,4 +893,4 @@ Las decisiones VD-022 (RBAC), VD-025 (RLS y roles de BD), VD-026 (esquemas por d
 
 **Aceptado:** [ADR-0006 — Catálogo RBAC y matriz de permisos v1](./adr/0006-catalogo-rbac-y-matriz-de-permisos.md) (VD-036, `VD-S1-03`).
 
-**Instrucción operativa:** los Sprints 0, 1 y 2 están cerrados. Continuar con el Sprint 3 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md) (VD-S3-01 a VD-S3-04 hechas); P-2 y P-15 deben decidirse antes de la indexación. No crear módulos funcionales completos ni integrar un proveedor de IA antes de su sprint.
+**Instrucción operativa:** los Sprints 0, 1, 2 y 3 están cerrados. Continuar con el Sprint 4 según [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md): primero comprobar los embeddings con una clave real de Gemini y después concretar `VD-S4-01` (modelo Flash gratuito, límites y datos, dentro de VD-047). Solo niveles gratuitos de IA; un modelo de pago exige una decisión nueva del responsable.
