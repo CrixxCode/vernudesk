@@ -182,7 +182,12 @@ Una petición de una línea («Reply with the single word OK.») a la API de Gem
 - **Tokens:** Spring AI devuelve `GoogleGenAiUsage`, con los tokens de razonamiento en `getThoughtsTokenCount()` (nulo con `MINIMAL` en la comprobación real).
 - **Recuperación:** el asistente llama al contrato público `knowledge.KnowledgeSearch`, que comprueba la membresía antes de enviar la pregunta a Google y pide su vector como `RETRIEVAL_QUERY`. Sigue contando como la petición de embeddings de cada pregunta del punto 3.
 - **Pruebas:** `TestDatabase` deja vacías las dos claves, así que ninguna prueba llama a Gemini aunque la variable exista. La regla de arquitectura exigida es más estricta que la de esta ADR: fuera de `knowledge.internal` y `assistant.internal` nadie depende de Spring AI ni del cliente de Google.
-- **Pendiente para `VD-S4-03` en adelante:** límites, registro por pregunta, métricas y la API HTTP.
+- **Pendiente entonces:** límites, registro por pregunta, métricas y la API HTTP.
+
+**`VD-S4-03` (2026-12-23):**
+- **Límites implementados** en `assistant.internal.AssistantLimits`, con las cifras del punto 3 en `vernudesk.assistant.limits.*`. Los días van de medianoche a medianoche en `America/Los_Angeles`; los minutos son ventanas fijas. Una pregunta cuenta en todos los límites o en ninguno, y solo después de comprobar `assistant:use`, para que nadie de fuera de la organización gaste su cupo. Si el proveedor falla después, la pregunta ya contó: así un proveedor caído no recibe un reintento tras otro.
+- **Orden** (`AssistantContexts`): longitud de la pregunta, autorización, modelos configurados, límites y recuperación. Ningún paso gasta nada si falla uno anterior.
+- **Pendiente para `VD-S4-04` en adelante:** la respuesta del modelo, la API HTTP (400, 429 con `Retry-After`, 503), el registro por pregunta y las métricas.
 
 ## Preguntas que se plantearon
 

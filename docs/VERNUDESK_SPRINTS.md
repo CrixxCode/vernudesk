@@ -256,7 +256,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 
 - [x] **VD-S4-01 (P0):** seleccionar proveedor/modelos de chat y embeddings, límites de consumo y datos; registrar ADR. *Completada el 2026-12-23: VD-050, [ADR-0013](./adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md).*
 - [x] **VD-S4-02 (P0):** integrar Spring AI dentro de `assistant` a través de contratos de `knowledge` y `organizations`. *Completada el 2026-12-23: `knowledge.KnowledgeSearch` y el modelo de chat de ADR-0013 en `assistant.internal`.*
-- [ ] **VD-S4-03 (P0):** resolver contexto (`organization_id`, identidad, rol) del servidor antes de recuperar documentos.
+- [x] **VD-S4-03 (P0):** resolver contexto (`organization_id`, identidad, rol) del servidor antes de recuperar documentos. *Completada el 2026-12-23: `AssistantContexts` y los límites de ADR-0013 (`AssistantLimits`).*
 - [ ] **VD-S4-04 (P0):** responder a clientes usando exclusivamente documentos `SHARED_WITH_CUSTOMERS` de su organización.
 - [ ] **VD-S4-05 (P0):** responder a agentes usando documentos compartidos e internos de su organización.
 - [ ] **VD-S4-06 (P0):** devolver referencias verificables y un mensaje de falta de evidencia cuando el contexto no sustente una respuesta.
@@ -413,4 +413,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: embeddings reales comprobados, `VD-S4-09` hecha y `VD-S4-01` decidida (VD-050, `gemini-3.5-flash-lite`) y `VD-S4-02` hecha (búsqueda pública de `knowledge` y modelo de chat); sigue `VD-S4-03`. La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.
+**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: embeddings reales comprobados, `VD-S4-09` hecha y `VD-S4-01` decidida (VD-050, `gemini-3.5-flash-lite`) `VD-S4-02` hecha (búsqueda pública de `knowledge` y modelo de chat) y `VD-S4-03` hecha (contexto y límites en el servidor); siguen `VD-S4-04` y `VD-S4-05`, juntas. La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.

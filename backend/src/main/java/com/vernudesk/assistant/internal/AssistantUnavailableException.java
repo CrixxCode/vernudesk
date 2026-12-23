@@ -1,8 +1,8 @@
 package com.vernudesk.assistant.internal;
 
 /**
- * The chat model could not answer: there is none configured, or the provider failed (ADR-0013).
- * The message never carries the question, the passages or the answer.
+ * The assistant cannot answer now (ADR-0013): no chat or embedding model is configured, or the
+ * provider failed. The message never carries the question, the passages or the answer.
  */
 class AssistantUnavailableException extends RuntimeException {
 

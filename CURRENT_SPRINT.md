@@ -13,7 +13,7 @@
 
 - **Proveedor (VD-047, [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md)):** solo niveles gratuitos de Google Gemini, sin cuenta de facturación y con datos de demostración. Los embeddings `gemini-embedding-001` (768) ya están implementados en `knowledge`. El chat usará un modelo Gemini Flash gratuito, con la misma `GEMINI_API_KEY`. Pasar a un modelo de pago exige una decisión nueva del responsable.
 - **Qué queda de `VD-S4-01`:** el proveedor ya está elegido. Falta fijar el modelo Flash concreto según lo que ofrezca entonces el nivel gratuito, los límites de consumo por organización y qué se registra de cada pregunta. Se documenta como nota de ADR-0011 o, si cambia algo de lo decidido, con una decisión nueva.
-- **Módulo `assistant`:** puede depender de `organizations` y `knowledge`. Desde `VD-S4-02` tiene el modelo de chat (`ChatModelConfiguration`, solo con clave) y `AssistantModel`, todavía sin HTTP. Recupera con el contrato público `knowledge.KnowledgeSearch`: comprueba la membresía, calcula el vector de la pregunta y busca con `ChunkSearch`, que es interno y solo devuelve fragmentos de documentos publicados y visibles.
+- **Módulo `assistant`:** puede depender de `organizations` y `knowledge`. Desde `VD-S4-02` tiene el modelo de chat (`ChatModelConfiguration`, solo con clave) y `AssistantModel`, y desde `VD-S4-03` resuelve el contexto de cada pregunta en el servidor (`AssistantContexts`, con los límites de `AssistantLimits`); todavía sin HTTP. Recupera con el contrato público `knowledge.KnowledgeSearch`: comprueba la membresía, calcula el vector de la pregunta y busca con `ChunkSearch`, que es interno y solo devuelve fragmentos de documentos publicados y visibles.
 - **Permisos (matriz v1, ADR-0006):** `assistant:use` lo tienen los cuatro roles. La recuperación aplica además `knowledge:read_internal` o `knowledge:read_shared`: el cliente solo recupera documentos `SHARED_WITH_CUSTOMERS` y el personal también los `INTERNAL`. Toda pregunta empieza con `OrganizationAccess.require(…)`.
 - **Contexto del servidor (AGENTS.md §8):** organización, identidad y rol se resuelven en el backend. El filtro por organización, visibilidad y publicación se aplica **antes** de construir el contexto del modelo. Nunca se confía en lo que envíe el navegador.
 - **Conversaciones (VD-039):** el MVP no exige guardar conversaciones completas. Persistirlas, versionar los *prompts* o guardar trazas del diseño de datos v1.0 necesita una aprobación expresa.
@@ -28,9 +28,9 @@
 |---|---|---|---|---|---|
 | `VD-S4-01` | P0 | DOC | Modelo de chat Flash gratuito, límites de consumo y datos registrados | VD-047 ✔ (proveedor); comprobación real de Gemini ✔ | Completado: VD-050, [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) |
 | `VD-S4-02` | P0 | BE | Spring AI dentro de `assistant` mediante contratos públicos de `knowledge` y `organizations` | VD-S4-01 ✔ | Completado (evidencias en la sección 9) |
-| `VD-S4-03` | P0 | BE | Contexto (organización, identidad y rol) resuelto en el servidor antes de recuperar | VD-S4-02 | Pendiente |
-| `VD-S4-04` | P0 | BE | Respuestas a clientes solo con documentos `SHARED_WITH_CUSTOMERS` de su organización | VD-S4-03 | Pendiente |
-| `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 | Pendiente |
+| `VD-S4-03` | P0 | BE | Contexto (organización, identidad y rol) resuelto en el servidor antes de recuperar | VD-S4-02 ✔ | Completado (evidencias en la sección 10) |
+| `VD-S4-04` | P0 | BE | Respuestas a clientes solo con documentos `SHARED_WITH_CUSTOMERS` de su organización | VD-S4-03 ✔ | Pendiente |
+| `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 ✔ | Pendiente |
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04, VD-S4-05 | Pendiente |
 | `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 | Pendiente |
 | `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | Completado (evidencias en la sección 8) |
@@ -78,10 +78,11 @@
 | 2026-12-23 | Propuesta de [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) para `VD-S4-01` (sería VD-050): `gemini-3.5-flash-lite` configurable, una pregunta por respuesta, límites propios en memoria y registros sin contenido; sin implementar | Solo documentación; páginas oficiales de Google AI Studio (precios, límites, modelos y retiradas) y de Spring AI 2.1.1 consultadas | Respuestas del responsable a ADR-0013 |
 | 2026-12-23 | ADR-0013 aceptado con todas las opciones recomendadas (VD-050): `gemini-3.5-flash-lite`. Prueba de una línea con la clave real | `gemini-3.5-flash-lite`: HTTP 200 en 2,4 s y, con razonamiento `MINIMAL` y `temperature` 0,2, en 0,9 s. `gemini-3.8-flash`: sin respuesta en 60 s, 400 con `MINIMAL` y 503 por alta demanda con `LOW` | `VD-S4-02` |
 | 2026-12-23 | VD-S4-02: contrato público `knowledge.KnowledgeSearch` (membresía antes de enviar la pregunta, vector `RETRIEVAL_QUERY`, búsqueda filtrada) y modelo de chat de `assistant` (`spring-ai-google-genai`, solo con clave, sin reintentos ni herramientas); regla de arquitectura nueva | `./mvnw test`: 344 pruebas, 0 fallos (15 nuevas). Comprobación real fuera de las pruebas: vector de pregunta de 768 dimensiones y distancia menor para la pregunta relacionada | `VD-S4-03` |
+| 2026-12-23 | VD-S4-03: `AssistantContexts` resuelve en el servidor organización, cuenta, rol y audiencia antes de recuperar (pregunta de 1 a 1.000 caracteres, `assistant:use`, modelos configurados, límites y `KnowledgeSearch` con 5 fragmentos); `AssistantLimits` con los límites de ADR-0013 en memoria y días de medianoche a medianoche del Pacífico | `./mvnw test`: 359 pruebas, 0 fallos (15 nuevas) | `VD-S4-04` y `VD-S4-05`, juntas |
 
 ## 7. Siguiente acción única
 
-**Empezar `VD-S4-03`:** el servicio del asistente en `assistant` que, para cada pregunta, exige `assistant:use` con `OrganizationAccess` y resuelve en el servidor la organización, la cuenta y el rol antes de llamar a `KnowledgeSearch`; con los límites de ADR-0013 (longitud de la pregunta y cuotas diarias) aplicados antes de gastar cuota.
+**Empezar `VD-S4-04` y `VD-S4-05` juntas:** usan el mismo código y solo cambia la audiencia que ya resuelve `AssistantContexts`. Comprenden la API `POST /api/organizations/{organizationId}/assistant/questions`, el *prompt* con los fragmentos autorizados delimitados como datos no confiables, la llamada a `AssistantModel`, la respuesta con sus fuentes, los errores 400, 429 (con `Retry-After`) y 503, y la línea de registro sin contenido de ADR-0013 §5.
 
 Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional.
 
@@ -118,3 +119,26 @@ Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para 
 **Verificación (2026-12-23):**
 - `./mvnw test`: PASÓ, 344 pruebas, 0 fallos (329 antes). Nuevas: `KnowledgeSearchIntegrationTests` (6: cliente solo compartidos, personal también internos, borradores nunca; fuente de artículo y de PDF con página y límite; otra organización y sin sesión sin llamar al proveedor; sin modelo, membresía primero; proveedor caído sin la pregunta en el mensaje; argumentos no válidos), `ChunkEmbedderTests` (+2), `ChatModelConfigurationTests` (2), `AssistantModelTests` (4) y la regla `onlyTheKnowledgeAndAssistantInternalsUseTheAiProvider` en `ApplicationModulesTests` (`ApplicationModules.verify()` también pasa).
 - Comprobación real con la clave, fuera de las pruebas y con un texto inventado: vector de pregunta de 768 dimensiones; distancia coseno 0,32 entre «¿Cómo cambio mi contraseña?» y un texto en inglés sobre restablecer la contraseña, frente a 0,47 con «¿Cuándo llega mi factura?».
+
+## 10. Evidencias de VD-S4-03
+
+**Contexto resuelto en el servidor (`assistant.internal.AssistantContexts.resolve(organizationId, question)`):** el identificador de la organización llega de la ruta y solo se comprueba; la cuenta sale de la sesión, y el rol y los permisos de su membresía en esa organización. Pasos, en orden, de modo que cada uno no gasta nada si falla uno anterior:
+1. Pregunta de 1 a 1.000 caracteres (se cuentan caracteres, no unidades UTF-16), sin espacios al principio ni al final: si no, `InvalidQuestionException`, sin la pregunta en el mensaje.
+2. `OrganizationAccess.require(organizationId, assistant:use)` en una transacción corta de solo lectura: `404` si no es miembro activo de una organización activa, `403` sin el permiso.
+3. Modelo de chat y de embeddings configurados; si no, `AssistantUnavailableException`.
+4. `AssistantLimits.acquire`: los cuatro límites de ADR-0013 (20 al día por miembro y organización, 100 al día por organización, 10 por minuto y 400 al día en total), en memoria. Los días terminan a medianoche del Pacífico, como la cuota de Google. Una pregunta cuenta en todos o en ninguno, y solo después de la autorización, así que nadie de fuera puede gastar las preguntas de una organización. Si se supera un límite: `AssistantLimitExceededException` con el límite y cuándo vuelve a haber cupo. Propiedades `vernudesk.assistant.limits.*`.
+5. `KnowledgeSearch` con 5 fragmentos como máximo. Si falla, `AssistantUnavailableException`. Un miembro sin permiso para leer conocimiento no recibe fragmentos ni se busca nada por él.
+
+El resultado (`AssistantContext`) lleva la organización, el rol, la audiencia (`STAFF` con `knowledge:manage` o `knowledge:read_internal`, si no `CUSTOMER`), la pregunta y los fragmentos autorizados.
+
+**Verificación (2026-12-23):**
+- `./mvnw test`: PASÓ, 359 pruebas, 0 fallos (344 antes).
+- `AssistantLimitsTests` (7): límite por miembro en cada organización, por organización, global por minuto (libre al minuto siguiente) y por día, medianoche del Pacífico y no UTC, una pregunta rechazada no cuenta, límites positivos.
+- `AssistantContextsIntegrationTests` (8, con miembros reales en PostgreSQL; búsqueda y modelo simulados):
+  - cliente como `CUSTOMER` y personal como `STAFF`;
+  - la misma cuenta con el rol de cada organización;
+  - otra organización, una inexistente o sin sesión: `404`/sin autenticación, sin gastar cupo ni buscar;
+  - longitud de la pregunta;
+  - límites por miembro y por organización sin buscar al superarlos;
+  - sin modelo, no disponible y sin gastar cupo, con la membresía comprobada primero;
+  - una búsqueda que falla da no disponible.
