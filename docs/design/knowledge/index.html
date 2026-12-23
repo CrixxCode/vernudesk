@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — tres disposiciones para la biblioteca de conocimiento</title>
+<meta name="claude:search" content="Comparison board of three layouts for the VernuDesk knowledge library inside the approved Canvas shell: Page (table, then a page per document), Editor (list beside an always-editable document) and Shelves (cards by visibility, the document in a second canvas). Each card shows administrator, agent and customer screenshots, pros and cons, and opens a clickable prototype. Sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shell/assets/base.css">
+<style>
+body { background: var(--vd-bg); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 48px 32px 72px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 48px; align-items: end; margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 15px; font-weight: 600; }
+.brand svg { width: 26px; height: 20px; }
+h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 20ch; }
+.lede { margin: 14px 0 0; max-width: 64ch; font-size: 16px; color: var(--vd-text-muted); }
+.chosen { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; }
+.chosen a { color: inherit; }
+.dir.is-chosen { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.try { margin: 0; padding: 16px 18px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); background: var(--vd-surface); font-size: 13px; color: var(--vd-text-muted); }
+.try > strong { display: block; margin-bottom: 6px; color: var(--vd-text); font-size: 13px; }
+.try ul { margin: 0; padding-left: 18px; }
+.try li + li { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.dir { display: flex; flex-direction: column; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); overflow: hidden; }
+.shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vd-border); background: var(--vd-bg); }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform var(--vd-duration-normal) var(--ease-out); }
+.shot:hover img { transform: scale(1.015); }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr 0.42fr; grid-auto-rows: clamp(110px, 10vw, 160px); gap: 1px; background: var(--vd-border); border-bottom: 1px solid var(--vd-border); }
+.thumbs a { display: block; overflow: hidden; background: var(--vd-bg); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 20px 22px 22px; }
+.body h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.body h2 span { color: var(--vd-text-muted); font-weight: 500; }
+.pitch { margin: 0; font-size: 14px; }
+dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--vd-text-muted); }
+dd { margin: 0; }
+.pros { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pros li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.pros .plus { color: var(--vd-success); font-weight: 600; }
+.pros .minus { color: var(--vd-danger); font-weight: 600; }
+.body .btn { align-self: flex-start; margin-top: auto; text-decoration: none; }
+.common { margin-top: 40px; padding: 22px 24px; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); }
+.common h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.common-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: start; }
+.common ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.common li + li { margin-top: 5px; }
+.common img { width: 100%; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); display: block; }
+.foot { margin-top: 36px; font-size: 13px; color: var(--vd-text-muted); }
+.foot a { color: var(--vd-accent); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 680px; } .intro, .common-grid { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 600px) { .wrap { padding: 28px 16px 56px; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg>VernuDesk</div>
+      <h1>Tres disposiciones para la biblioteca de conocimiento</h1>
+      <p class="chosen">Elegida el 23-12-2026: <strong>1 · Page</strong>. Detalle en <a href="direction-approved.md">direction-approved.md</a>.</p>
+      <p class="lede">Las tres usan el shell aprobado (alternativa D, Canvas), los mismos datos de ejemplo y las mismas reglas que ya aplica el backend (VD-S3-02 a VD-S3-06). Cambian dos cosas: dónde se abre el documento y cómo se edita.</p>
+    </div>
+    <div class="try">
+      <strong>Qué probar en cada prototipo</strong>
+      <ul>
+        <li>Abre «On-call runbook»: falló la indexación. Pulsa <em>Try again</em>, o reemplaza el archivo.</li>
+        <li>Edita el texto de un artículo y guárdalo. El estado pasa por <em>Waiting</em> e <em>Indexing</em> hasta <em>Indexed</em>, como el trabajo en segundo plano.</li>
+        <li>Publica un borrador, pásalo a borradores o cambia la visibilidad: no se vuelve a indexar.</li>
+        <li>Crea un artículo o sube un PDF. Envía el formulario vacío para ver los errores. Un PDF cuyo nombre contenga «encrypted» falla al indexarse.</li>
+        <li>Borra un documento: pide confirmación porque es definitivo (VD-045).</li>
+        <li>Cambia a <strong>Northwind Support</strong> (agente) o a <strong>Lumen Clinics</strong> (cliente), abajo a la izquierda. La barra inferior cambia de disposición y muestra los estados <em>Loading</em>, <em>Empty</em> y <em>Error</em>.</li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="grid">
+    <article class="dir is-chosen">
+      <a class="shot" href="dir-1-page.html?id=105"><img src="screenshots/k1-doc.png" alt="Disposición 1: el documento en su propia página, con el contenido a la izquierda y los ajustes a la derecha" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-1-page.html"><img src="screenshots/k1-admin.png" alt="Disposición 1: la biblioteca en tabla, con publicación e indexación" loading="lazy"></a>
+        <a href="dir-1-page.html?org=lumen&id=31&theme=dark"><img src="screenshots/k1-customer-dark.png" alt="Disposición 1: un artículo visto por un cliente, en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-1-page.html?id=101"><img src="screenshots/m1.png" alt="Disposición 1 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>1 · Page <span>tabla y página por documento</span></h2>
+        <p class="pitch">Igual que los tickets: la biblioteca es una tabla y cada documento ocupa el canvas. El contenido va a la izquierda y los ajustes (publicación, visibilidad, indexación y borrado) en una columna a la derecha. Editar abre un formulario en el sitio.</p>
+        <dl>
+          <dt>Lista</dt><dd>Tabla con título, visibilidad, estado, indexación y fecha</dd>
+          <dt>Documento</dt><dd>Página propia con «volver»; botón <em>Edit</em> o <em>Rename</em></dd>
+          <dt>Crear</dt><dd>«New article» y «Upload PDF» en páginas propias</dd>
+          <dt>Angular</dt><dd>Rutas <code>knowledge</code>, <code>knowledge/new</code>, <code>knowledge/upload</code> y <code>knowledge/:documentId</code></dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Reutiliza la tabla, la columna de propiedades y los formularios de los tickets</li>
+          <li><span class="plus">+</span>Una URL por documento, que el asistente podrá citar como fuente en el Sprint 4</li>
+          <li><span class="minus">−</span>Editar es un paso más: abrir, pulsar Edit y guardar</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-1-page.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-2-editor.html?id=101"><img src="screenshots/k2-admin.png" alt="Disposición 2: la lista agrupada en borradores y publicados, y el documento editable a la derecha" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-2-editor.html?org=northwind&id=104"><img src="screenshots/k2-agent.png" alt="Disposición 2: un agente lee un documento interno" loading="lazy"></a>
+        <a href="dir-2-editor.html?org=lumen&theme=dark"><img src="screenshots/k2-customer-dark.png" alt="Disposición 2: vista de cliente en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-2-editor.html?id=101"><img src="screenshots/m2.png" alt="Disposición 2 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>2 · Editor <span>lista y documento editable</span></h2>
+        <p class="pitch">Como un editor de documentación: lista compacta agrupada en borradores y publicados, y a su lado el documento, que se edita directamente. Publicación, visibilidad e indexación van en una barra superior; al cambiar el texto aparece «Save».</p>
+        <dl>
+          <dt>Lista</dt><dd>Filas compactas agrupadas por publicación</dd>
+          <dt>Documento</dt><dd>Título y texto siempre editables para quien gestiona</dd>
+          <dt>Ajustes</dt><dd>Barra superior; borrar e indexar de nuevo con iconos</dd>
+          <dt>Móvil</dt><dd>Lista o documento, con «volver»</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>La más rápida para escribir y revisar muchos artículos</li>
+          <li><span class="plus">+</span>Los borradores pendientes se ven siempre a la izquierda</li>
+          <li><span class="minus">−</span>Es fácil cambiar el texto sin querer; obliga a gestionar cambios sin guardar</li>
+          <li><span class="minus">−</span>Más estado en Angular (selección, cambios pendientes, móvil)</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-2-editor.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-3-shelves.html?id=101"><img src="screenshots/k3-doc.png" alt="Disposición 3: tarjetas agrupadas por visibilidad y el documento abierto en un segundo canvas" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-3-shelves.html"><img src="screenshots/k3-admin.png" alt="Disposición 3: estanterías de tarjetas" loading="lazy"></a>
+        <a href="dir-3-shelves.html?org=lumen&theme=dark"><img src="screenshots/k3-customer-dark.png" alt="Disposición 3: vista de cliente en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-3-shelves.html"><img src="screenshots/m3.png" alt="Disposición 3 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>3 · Shelves <span>tarjetas y segundo canvas</span></h2>
+        <p class="pitch">Un centro de ayuda: tarjetas con un extracto, agrupadas en «Shared with customers» e «Internal». El documento se abre a la derecha como un segundo canvas, igual que el asistente. <kbd>Esc</kbd> lo cierra.</p>
+        <dl>
+          <dt>Lista</dt><dd>Tarjetas por visibilidad, con extracto</dd>
+          <dt>Documento</dt><dd>Segundo canvas; ajustes en una banda bajo el título</dd>
+          <dt>Cliente</dt><dd>Una cuadrícula de artículos, como un centro de ayuda</dd>
+          <dt>Móvil</dt><dd>Pantalla completa que entra desde la derecha</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>La más agradable para leer y para los clientes</li>
+          <li><span class="plus">+</span>Deja ver de un vistazo qué ve el cliente y qué es interno</li>
+          <li><span class="minus">−</span>Con muchos documentos ocupa más espacio y cuesta más comparar estados</li>
+          <li><span class="minus">−</span>Documento y asistente compiten por el mismo hueco</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-3-shelves.html">Abrir prototipo</a>
+      </div>
+    </article>
+  </div>
+
+  <section class="common" aria-labelledby="common-title">
+    <h2 id="common-title">Igual en las tres</h2>
+    <div class="common-grid">
+      <ul>
+        <li><strong>Quién ve qué</strong> (ADR-0006): propietarios y administradores ven toda la biblioteca, con borradores, indexación y autor; el personal, los publicados; los clientes, los publicados y compartidos. En el menú se llama «Knowledge» para el personal y «Help articles» para los clientes.</li>
+        <li><strong>Publicación y visibilidad</strong> se cambian sin volver a indexar (VD-048). Un borrador no lo ve nadie más ni lo usa el asistente.</li>
+        <li><strong>Indexación</strong>: <em>Waiting</em>, <em>Indexing</em>, <em>Indexed</em> o <em>Failed</em> con el motivo y «Try again». Cambiar el título, el texto o el archivo la reinicia. La lista se refresca sola mientras haya documentos pendientes.</li>
+        <li><strong>Crear</strong>: los documentos nacen como borrador e internos salvo que se elija otra cosa. Artículos de hasta 100 000 caracteres; PDF de hasta 20 MB con texto seleccionable. El navegador avisa, pero quien decide es el servidor.</li>
+        <li><strong>Borrar</strong> es definitivo, con su archivo y su texto indexado, y pide confirmación (VD-045).</li>
+        <li><strong>Búsqueda por título</strong> en el navegador: la API devuelve la biblioteca completa, sin paginar.</li>
+        <li><strong>Estados de carga, vacío y error</strong>, foco al título al abrir, resumen de errores enlazado, avisos en <code>aria-live</code> y animaciones de 120–180 ms que se desactivan con <code>prefers-reduced-motion</code>.</li>
+      </ul>
+      <a href="dir-1-page.html?new=article&submit=1"><img src="screenshots/new-article.png" alt="Formulario de nuevo artículo con los errores de un envío vacío" loading="lazy"></a>
+    </div>
+  </section>
+
+  <p class="foot">Prototipos de VD-S3-07 sobre <a href="../shell/direction-approved.md">la alternativa D aprobada</a> y con las piezas de <a href="../tickets/direction-approved.md">la disposición Page de los tickets</a>. Datos de ejemplo en memoria: se restablecen al recargar. Nada llama a la API.</p>
+</div>
+</body>
+</html>

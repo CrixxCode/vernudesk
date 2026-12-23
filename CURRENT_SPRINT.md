@@ -32,7 +32,7 @@
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02; ADR-0010 ✔ | Completado |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2 ✔; P-15 ✔ (ADR-0011) | Completado (falta probarlo con una clave real de Gemini) |
 | `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; ningún fragmento consultable de un documento borrado, despublicado o modificado (VD-048) | VD-S3-05 | Completado |
-| `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | Pendiente |
+| `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | En curso: tres disposiciones clicables en [`docs/design/knowledge/`](docs/design/knowledge/index.html), a la espera de la elección |
 
 ## 3. Dependencias y bloqueos
 
@@ -261,6 +261,7 @@
 | 2026-12-22 | ADR-0011 aceptado (VD-047) con la IA toda gratuita: Gemini para embeddings y chat, PostgreSQL 17 con pgvector 0.8.7, tabla de vectores propia con RLS; P-2 y P-15 resueltos | Solo documentación | VD-S3-05 |
 | 2026-12-22 | VD-S3-05: pgvector 0.8.7 (imagen fija y extensión en initdb), `V10` (vectores de 768 con RLS, HNSW y reindexación única), `ChunkEmbedder` con Gemini gratuito y lotes de 100, sin modelo la cola espera; volumen local recreado | `.\mvnw.cmd test`: 318 pruebas, 0 fallos; `V10` y arranque sin clave comprobados en la aplicación real; llamada a Gemini NO EJECUTADA (sin clave) | Crear `GEMINI_API_KEY` y comprobar la indexación real; después VD-S3-06 |
 | 2026-12-22 | VD-S3-06 (VD-048): un cambio de título, texto o archivo borra los fragmentos y vectores en la misma transacción; despublicar los conserva; búsqueda interna `ChunkSearch` solo con publicados y visibles, sin HTTP; borrado de fragmentos en un único `DELETE` | `.\mvnw.cmd test`: 329 pruebas, 0 fallos (11 nuevas); comprobado que las pruebas fallan sin el borrado; aplicación real NO EJECUTADA (sin clave no hay fragmentos) | Crear `GEMINI_API_KEY` y comprobar la indexación real; VD-S3-07 |
+| 2026-12-23 | VD-S3-07: tres prototipos clicables de la biblioteca (Page, Editor y Shelves) sobre la alternativa D, con las reglas del backend y la indexación simulada | Capturas con Chromium sin interfaz (escritorio, cliente en oscuro y móvil); sin errores de consola en 11 estados | Elegir disposición y construirla en Angular |
 
 ## 13. Siguiente acción única
 
