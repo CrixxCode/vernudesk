@@ -217,10 +217,21 @@
               <span class="max-md:hidden">Ask</span>
               <kbd class="vd-kbd max-md:hidden" translate="no">J</kbd>
             </button>
-            <a class="vd-action" id="vd-new-ticket" [routerLink]="linkFor('tickets/new')" [attr.aria-label]="newTicketLabel()">
-              <vd-icon name="plus" [size]="16" />
-              <span class="max-md:hidden">{{ newTicketLabel() }}</span>
-            </a>
+            @if (knowledgeActions()) {
+              <a class="vd-action vd-action--secondary" id="vd-upload-pdf" [routerLink]="linkFor('knowledge/upload')" aria-label="Upload PDF">
+                <vd-icon name="upload" [size]="16" />
+                <span class="max-md:hidden">Upload PDF</span>
+              </a>
+              <a class="vd-action" id="vd-new-article" [routerLink]="linkFor('knowledge/new')" aria-label="New article">
+                <vd-icon name="plus" [size]="16" />
+                <span class="max-md:hidden">New article</span>
+              </a>
+            } @else {
+              <a class="vd-action" id="vd-new-ticket" [routerLink]="linkFor('tickets/new')" [attr.aria-label]="newTicketLabel()">
+                <vd-icon name="plus" [size]="16" />
+                <span class="max-md:hidden">{{ newTicketLabel() }}</span>
+              </a>
+            }
           </div>
         </header>
         <main class="min-h-0 flex-1 overflow-auto outline-none" id="vd-main" tabindex="-1">

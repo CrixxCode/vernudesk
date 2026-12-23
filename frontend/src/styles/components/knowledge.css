@@ -1,0 +1,154 @@
+/*
+ * Pieces shared by the knowledge library screens (VD-S3-07, disposition "Page" in
+ * docs/design/knowledge/direction-approved.md): document type, visibility, publication and
+ * indexing, the article text and the PDF card (Tailwind components layer, VD-044).
+ */
+@layer components {
+  /* ---- Document type ---- */
+  .vd-doc-icon {
+    @apply relative inline-grid size-7 flex-none place-items-center rounded-[7px] bg-accent-subtle text-on-accent-subtle;
+  }
+
+  .vd-doc-icon[data-type='PDF'] {
+    @apply text-danger;
+    background: color-mix(in srgb, var(--vd-danger) 10%, transparent);
+  }
+
+  .vd-doc-icon[data-type='PDF'] svg {
+    transform: translateY(-1px);
+  }
+
+  .vd-doc-icon b {
+    @apply absolute bottom-[5px] text-[7px] font-bold tracking-[0.02em];
+  }
+
+  .vd-doc-icon[data-size='sm'] {
+    @apply size-6 rounded-[6px];
+  }
+
+  .vd-doc-icon[data-size='lg'] {
+    @apply size-10 rounded-[9px];
+  }
+
+  .vd-doc-icon[data-size='lg'] b {
+    @apply bottom-[7px] text-[8px];
+  }
+
+  /* Title cell: the tile, the title and "Article" or "PDF · size" under it. */
+  .vd-doc-title {
+    @apply flex items-center gap-3;
+  }
+
+  .vd-doc-title small {
+    @apply mt-px block text-caption font-normal text-muted;
+  }
+
+  /* ---- Visibility, publication and indexing ---- */
+  .vd-doc-visibility {
+    @apply inline-flex items-center gap-1.5 text-label whitespace-nowrap text-muted;
+  }
+
+  .vd-publication[data-status='PUBLISHED'] {
+    @apply text-success;
+  }
+
+  .vd-publication[data-status='DRAFT'] {
+    @apply text-muted;
+  }
+
+  .vd-indexing {
+    @apply inline-flex items-center gap-[7px] text-label whitespace-nowrap text-fg;
+  }
+
+  .vd-indexing::before {
+    @apply size-2 flex-none rounded-full bg-muted;
+    content: '';
+  }
+
+  .vd-indexing[data-status='PENDING']::before {
+    @apply bg-transparent;
+    box-shadow: inset 0 0 0 1.5px var(--vd-text-muted);
+  }
+
+  .vd-indexing[data-status='PROCESSING']::before {
+    @apply bg-info;
+    animation: vd-indexing-pulse 1.2s ease-in-out infinite;
+  }
+
+  .vd-indexing[data-status='INDEXED']::before {
+    @apply bg-success;
+  }
+
+  .vd-indexing[data-status='FAILED'] {
+    @apply font-medium text-danger;
+  }
+
+  .vd-indexing[data-status='FAILED']::before {
+    @apply bg-danger;
+  }
+
+  @keyframes vd-indexing-pulse {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
+  }
+
+  /* Filters that scroll sideways on a narrow screen instead of wrapping; the focus ring is drawn
+     inside each button so the scrolling box does not cut it. */
+  .vd-segmented--scroll {
+    @apply overflow-x-auto whitespace-nowrap;
+  }
+
+  .vd-segmented--scroll > button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Number next to a filter: "Drafts 3". */
+  .vd-filter-count {
+    @apply ml-0.5 text-caption font-normal text-muted tabular-nums;
+  }
+
+  /* ---- Document ---- */
+  /* Plain text in paragraphs, at a comfortable reading measure. */
+  .vd-doc-body {
+    @apply max-w-[68ch] text-[15px] leading-[1.65] wrap-anywhere;
+  }
+
+  .vd-doc-body p {
+    @apply mt-0 mb-[14px];
+  }
+
+  .vd-pdf-card {
+    @apply flex max-w-[640px] flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-[14px];
+  }
+
+  .vd-pdf-card__name {
+    @apply grid min-w-[160px] flex-1;
+  }
+
+  .vd-pdf-card__name strong {
+    @apply overflow-hidden font-medium text-ellipsis whitespace-nowrap;
+  }
+
+  .vd-pdf-card__name small {
+    @apply text-caption text-muted;
+  }
+
+  /* An explanation under a setting of the document. */
+  .vd-prop-help {
+    @apply mt-1.5 text-caption text-muted;
+  }
+
+  /* Content that replaces other content in the same place (edit form, confirmation). */
+  .vd-swap-in {
+    animation: vd-task-in 180ms var(--vd-ease-out) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-indexing[data-status='PROCESSING']::before,
+    .vd-swap-in {
+      animation: none;
+    }
+  }
+}

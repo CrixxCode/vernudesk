@@ -229,7 +229,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [x] **VD-S3-04 (P0):** extracción de texto PDF con controles de tipo, tamaño, cantidad de páginas y fallos de procesamiento. *Hecho el 2026-12-22 (ADR-0010, VD-046): cola persistente, extracción con PDFBox y límites, reintentos y fragmentación en `knowledge_chunks`; los embeddings quedan para VD-S3-05.*
 - [x] **VD-S3-05 (P0):** fragmentación e indexación de documentos en pgvector con metadatos para filtrar organización y visibilidad. *Hecho el 2026-12-22 (ADR-0011, VD-047): pgvector 0.8.7, `V10` con vectores de 768 dimensiones bajo RLS (la organización y la visibilidad se leen del fragmento y de su documento) y embeddings de Gemini en su nivel gratuito; falta probarlo con una clave real.*
 - [x] **VD-S3-06 (P0):** reindexación o reemplazo al modificar documento; eliminación segura de fragmentos al eliminar o despublicar. *Hecho el 2026-12-22 (VD-048): un cambio de título, texto o archivo borra los fragmentos en la misma transacción; despublicar los conserva, pero la búsqueda interna `ChunkSearch` solo devuelve fragmentos de documentos publicados y visibles para quien busca.*
-- [ ] **VD-S3-07 (P1):** interfaz Angular simple de biblioteca y estado de indexación; trabajo asíncrono interno sin nuevo servicio desplegable.
+- [x] **VD-S3-07 (P1):** interfaz Angular simple de biblioteca y estado de indexación; trabajo asíncrono interno sin nuevo servicio desplegable. *Disposición Page elegida el 2026-12-23 ([`design/knowledge/direction-approved.md`](./design/knowledge/direction-approved.md)).*
 
 **Criterios de aceptación**
 
@@ -410,4 +410,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` a `VD-S3-06` completadas (P-2 y P-15 resueltos por VD-047, ADR-0011; fragmentos al modificar y despublicar por VD-048; falta probar los embeddings con una clave real de Gemini); sigue `VD-S3-07`. No desarrollar RAG antes de tener la visibilidad documental probada.
+**Siguiente paso recomendado:** Sprint 2 cerrado el 2026-12-22 ([`SPRINT_2_CIERRE.md`](./SPRINT_2_CIERRE.md)). Sprint 3 en curso: `VD-S3-01` a `VD-S3-07` completadas (P-2 y P-15 resueltos por VD-047, ADR-0011; fragmentos al modificar y despublicar por VD-048; biblioteca en Angular con la disposición Page). Falta probar los embeddings con una clave real de Gemini y cerrar el sprint. No desarrollar RAG antes de tener la visibilidad documental probada.

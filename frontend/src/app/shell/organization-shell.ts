@@ -11,12 +11,13 @@ import { Icon } from '../shared/icon';
 import { UNREACHABLE_MESSAGE, statusOf } from '../shared/problem';
 import { ThemePreference, ThemeService } from '../shared/theme.service';
 import { ActiveOrganization } from './active-organization';
-import { initialsOf, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
+import { initialsOf, knowledgeLabel, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
 import { ShellCrumb } from './shell-crumb';
 
 const COLLAPSED_KEY = 'vd-sidebar-collapsed';
 const SECTION_LABELS: Record<string, string> = { members: 'Members', invitations: 'Invitations' };
 const TICKETS_SECTION = 'tickets';
+const KNOWLEDGE_SECTION = 'knowledge';
 
 /**
  * Application Shell (VD-031, VD-S1-10), alternative D as approved in
@@ -87,12 +88,19 @@ export class OrganizationShell {
   protected readonly section = computed(() => this.url().split(/[?#]/)[0].split('/')[3] ?? '');
   protected readonly sectionLabel = computed(() => {
     const path = this.section();
+    const organization = this.active.organization();
     if (path === TICKETS_SECTION) {
-      const organization = this.active.organization();
       return organization ? ticketsLabel(organization.role) : 'Tickets';
+    }
+    if (path === KNOWLEDGE_SECTION) {
+      return organization ? knowledgeLabel(organization.role) : 'Knowledge';
     }
     return SECTION_LABELS[path] ?? 'Home';
   });
+  /** In the library, those who manage it get its actions in place of "New ticket" (VD-S3-07). */
+  protected readonly knowledgeActions = computed(
+    () => this.section() === KNOWLEDGE_SECTION && (this.active.capabilities()?.manageKnowledge ?? false),
+  );
   protected readonly newTicketLabel = computed(() => {
     const organization = this.active.organization();
     return organization ? newTicketLabel(organization.role) : 'New ticket';

@@ -1,4 +1,4 @@
-import { avatarToneOf, capabilitiesOf, initialsOf, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
+import { avatarToneOf, capabilitiesOf, initialsOf, knowledgeLabel, navigationFor, newTicketLabel, ticketsLabel } from './navigation';
 
 describe('navigationFor', () => {
   const paths = (role: Parameters<typeof navigationFor>[0]) =>
@@ -7,20 +7,26 @@ describe('navigationFor', () => {
   const labels = (role: Parameters<typeof navigationFor>[0]) =>
     navigationFor(role).flatMap((group) => group.entries.map((entry) => entry.label));
 
-  it('offers Home, the Inbox, Members and Invitations to owners and admins', () => {
-    expect(paths('OWNER')).toEqual(['', 'tickets', 'members', 'invitations']);
-    expect(paths('ADMIN')).toEqual(['', 'tickets', 'members', 'invitations']);
-    expect(labels('OWNER')).toEqual(['Home', 'Inbox', 'Members', 'Invitations']);
+  it('offers Home, the Inbox, Knowledge, Members and Invitations to owners and admins', () => {
+    expect(paths('OWNER')).toEqual(['', 'tickets', 'knowledge', 'members', 'invitations']);
+    expect(paths('ADMIN')).toEqual(['', 'tickets', 'knowledge', 'members', 'invitations']);
+    expect(labels('OWNER')).toEqual(['Home', 'Inbox', 'Knowledge', 'Members', 'Invitations']);
   });
 
   it('offers Members but not Invitations to agents', () => {
-    expect(paths('AGENT')).toEqual(['', 'tickets', 'members']);
+    expect(paths('AGENT')).toEqual(['', 'tickets', 'knowledge', 'members']);
   });
 
-  it('offers Home and My requests to customers, without an empty Organization group', () => {
+  it('offers Home, My requests and Help articles to customers, without an empty Organization group', () => {
     expect(navigationFor('CUSTOMER').map((group) => group.label)).toEqual(['Workspace']);
-    expect(paths('CUSTOMER')).toEqual(['', 'tickets']);
-    expect(labels('CUSTOMER')).toEqual(['Home', 'My requests']);
+    expect(paths('CUSTOMER')).toEqual(['', 'tickets', 'knowledge']);
+    expect(labels('CUSTOMER')).toEqual(['Home', 'My requests', 'Help articles']);
+  });
+
+  it('names the knowledge section by role', () => {
+    expect(knowledgeLabel('ADMIN')).toBe('Knowledge');
+    expect(knowledgeLabel('AGENT')).toBe('Knowledge');
+    expect(knowledgeLabel('CUSTOMER')).toBe('Help articles');
   });
 
   it('names the ticket section and its primary action by role', () => {
@@ -37,8 +43,15 @@ describe('capabilitiesOf', () => {
       manageInvitations: true,
       manageAdmins: true,
       workTickets: true,
+      manageKnowledge: true,
+      readInternalKnowledge: true,
     });
     expect(capabilitiesOf('AGENT').workTickets).toBe(true);
+    expect(capabilitiesOf('ADMIN').manageKnowledge).toBe(true);
+    expect(capabilitiesOf('AGENT').manageKnowledge).toBe(false);
+    expect(capabilitiesOf('AGENT').readInternalKnowledge).toBe(true);
+    expect(capabilitiesOf('CUSTOMER').manageKnowledge).toBe(false);
+    expect(capabilitiesOf('CUSTOMER').readInternalKnowledge).toBe(false);
     expect(capabilitiesOf('CUSTOMER').workTickets).toBe(false);
     expect(capabilitiesOf('ADMIN').manageAdmins).toBe(false);
     expect(capabilitiesOf('ADMIN').manageInvitations).toBe(true);

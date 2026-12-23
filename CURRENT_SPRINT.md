@@ -2,7 +2,7 @@
 
 > **Sprint:** 3 — Base de conocimientos por organización
 > **Estado:** EN CURSO (iniciado el 2026-12-22)
-> **Última actualización:** 2026-12-22
+> **Última actualización:** 2026-12-23
 > **Sprint anterior:** [Cierre del Sprint 2](docs/SPRINT_2_CIERRE.md) · [Cierre del Sprint 1](docs/SPRINT_1_CIERRE.md) · [Cierre del Sprint 0](docs/SPRINT_0_CIERRE.md)
 > **Plan general:** [docs/VERNUDESK_SPRINTS.md](docs/VERNUDESK_SPRINTS.md#sprint-3--base-de-conocimientos-por-organización) · **Decisiones:** [docs/VERNUDESK_DECISIONES_TECNICAS.md](docs/VERNUDESK_DECISIONES_TECNICAS.md)
 > **Objetivo:** artículos y PDF gestionados por organización y visibilidad, e indexados para la recuperación vectorial del Sprint 4.
@@ -32,7 +32,7 @@
 | `VD-S3-04` | P0 | BE | Extracción de texto de PDF con controles de tipo, tamaño, páginas y fallos | VD-S3-02; ADR-0010 ✔ | Completado |
 | `VD-S3-05` | P0 | BD, BE, INFRA | Fragmentación e indexación en pgvector con metadatos de organización y visibilidad | VD-S3-04; P-2 ✔; P-15 ✔ (ADR-0011) | Completado (falta probarlo con una clave real de Gemini) |
 | `VD-S3-06` | P0 | BE | Reindexar o reemplazar al modificar; ningún fragmento consultable de un documento borrado, despublicado o modificado (VD-048) | VD-S3-05 | Completado |
-| `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | En curso: tres disposiciones clicables en [`docs/design/knowledge/`](docs/design/knowledge/index.html), a la espera de la elección |
+| `VD-S3-07` | P1 | FE | Biblioteca en Angular con el estado de indexación | VD-S3-02 a VD-S3-04 | Completado (disposición Page, [`docs/design/knowledge/direction-approved.md`](docs/design/knowledge/direction-approved.md)) |
 
 ## 3. Dependencias y bloqueos
 
@@ -241,13 +241,60 @@
 
 | Comprobación | Comando o procedimiento | Resultado | Observación |
 |---|---|---|---|
-| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | __TOTAL__ pruebas, 0 fallos (__NEW__ nuevas) |
+| Suite backend JDK 25 | `cd backend && .\mvnw.cmd test` | PASÓ | 329 pruebas, 0 fallos (11 nuevas) |
 | Ciclo de vida de los fragmentos | `KnowledgeChunkLifecycleIntegrationTests` (11) | PASÓ | Editar un artículo, cambiar el título de un PDF o reemplazar su archivo borra fragmentos y vectores en la misma petición, y el texto anterior no se vuelve a encontrar. Si la nueva indexación falla, no queda ningún fragmento antiguo. Reindexar sin cambios conserva los fragmentos hasta reemplazarlos. Un borrador conserva sus fragmentos, pero nadie lo encuentra, tampoco el administrador; al republicarlo se encuentra sin trabajo nuevo ni cambio de generación. Uno interno lo encuentran el personal y no los clientes. Borrar elimina fragmentos y vectores. Un resultado cita documento, página y fragmento, del más cercano al más lejano. Los vectores de otro modelo no se comparan |
 | Multiempresa y acceso (negativas) | Mismas pruebas | PASÓ | El mismo texto en Alpha no aparece en las búsquedas de Beta. Buscar en otra organización responde «no encontrada». Un cambio en Alpha no borra nada de Beta, y el administrador de Beta no puede cambiar el documento de Alpha desde Beta (404). Sin cuenta autenticada no se busca. Se rechazan una consulta de dimensión incorrecta y un límite mayor de 20 |
 | Las pruebas detectan el fallo | Se quitó temporalmente el borrado de fragmentos de `KnowledgeDocuments` | PASÓ | 3 pruebas fallaron (editar, cambiar el título o el archivo, fallo al reindexar); código restaurado |
 | Aplicación real | — | NO EJECUTADO | Sin `GEMINI_API_KEY` no se generan fragmentos en local; el comportamiento queda cubierto por las pruebas de integración con PostgreSQL real |
 
-## 12. Registro
+## 12. Evidencias de VD-S3-07
+
+**Disposición aplicada:** Page, elegida el 2026-12-23 entre tres prototipos clicables ([`docs/design/knowledge/`](docs/design/knowledge/index.html), [disposición aprobada](docs/design/knowledge/direction-approved.md)).
+
+**Implementación (`frontend/src/app/knowledge/`):**
+- **`KnowledgeService`:** llamadas tipadas a la API de VD-S3-02 a VD-S3-06 (listar, leer, crear artículo, subir PDF, cambiar, reemplazar el archivo, reindexar, borrar) y dirección de descarga del mismo origen.
+- **Rutas** dentro del shell, con carga diferida: `knowledge`, `knowledge/new`, `knowledge/upload` y `knowledge/:documentId`.
+- **Navegación:** «Knowledge» para el personal y «Help articles» para los clientes. Las capacidades `manageKnowledge` y `readInternalKnowledge` reflejan la matriz v1; son solo presentación y el backend autoriza cada llamada.
+- **Barra superior:** en la biblioteca, quien gestiona ve «Upload PDF» y «New article» en lugar de «New ticket».
+- **Biblioteca (`KnowledgePage`):**
+  - columnas por rol;
+  - para quien gestiona, filtros «All», «Published», «Drafts» y «Needs attention» con recuentos;
+  - búsqueda por título en el navegador, sin distinguir mayúsculas ni tildes, con el filtro y la búsqueda en la dirección;
+  - estados de carga, vacío (por rol, filtro y búsqueda) y error;
+  - fila entera clicable;
+  - mientras algo espera o se indexa, la lista se vuelve a pedir cada 4 s, solo para quien ve la indexación.
+- **Documento (`KnowledgeDocumentPage`):**
+  - el texto en párrafos, o la tarjeta del PDF con «Download»;
+  - para quien gestiona, la columna de ajustes: publicación, visibilidad (`vd-select`), indexación con su error, «Try again» o «Index again», datos, y borrado con confirmación en línea que `Esc` cancela;
+  - «Edit» o «Rename» en el sitio, con el aviso de que un título, texto o archivo nuevo se vuelve a indexar (VD-048);
+  - «Replace file» con comprobación previa en el navegador;
+  - consulta cada 4 s mientras se indexa;
+  - un documento ajeno o inexistente muestra el mismo mensaje.
+- **Formularios:** `NewArticlePage` y `UploadPdfPage`, con:
+  - contadores;
+  - visibilidad «Internal» por defecto (`VisibilityChoice`, botones de opción nativos);
+  - resumen de errores enlazado que recibe el foco;
+  - errores del servidor (400, 403 y 413);
+  - aviso del navegador antes de salir con cambios;
+  - al crear, se abre el documento con un aviso;
+  - sin `knowledge:manage`, la página explica que solo pueden añadir documentos los propietarios y administradores.
+- **Estilos:** `styles/components/knowledge.css` (capa `components`, sin CSS por componente, VD-044). Iconos nuevos: `file-text`, `upload`, `download`, `globe`, `trash` y `pencil`.
+- **Movimiento:**
+  - entrada de la página y del contenido que se sustituye (formulario, confirmación) con 180 ms y desplazamiento;
+  - el punto de «Indexing» late;
+  - todo se desactiva con `prefers-reduced-motion`.
+
+| Comprobación | Comando o procedimiento | Resultado | Observación |
+|---|---|---|---|
+| Compilación | `cd frontend && npm run build` | PASÓ | Cada página en su propio fragmento diferido |
+| Pruebas Angular | `npm test -- --watch=false` | PASÓ | 227 pruebas, 0 fallos (54 nuevas: 52 de `knowledge`, 1 de navegación y 1 del shell) |
+| Las pruebas detectan el fallo | Se cambió `isIndexing` para ignorar `PROCESSING` y el título enviado al publicar | PASÓ | 4 pruebas distintas fallaron; código restaurado |
+| Roles y permisos (negativas) | Pruebas de página | PASÓ | Sin `knowledge:manage` no hay ajustes, filtros, autor, borradores ni formularios; el personal no ve publicación ni indexación; el cliente no ve visibilidad; sin consultas periódicas para quien no ve la indexación; un 404 muestra el mismo mensaje para un documento inexistente o ajeno |
+| Aplicación real | Guion CDP con Chrome sin interfaz contra `ng serve` y el backend local, con las cuentas de demostración | PASÓ | El propietario crea un artículo compartido y sube un PDF real; ambos aparecen como borradores en espera; los publica, edita, cambia la visibilidad y los borra. El agente solo ve lo publicado, sin ajustes y con «Only owners and administrators add documents» en `knowledge/new`; el cliente ve «Help articles» solo con lo compartido y publicado. La biblioteca queda como estaba y no hay errores de consola. Capturas en escritorio, tablet (900 px), móvil (390 px) y oscuro |
+| Auditoría `web-design-guidelines` | Revisión de los archivos de `knowledge/` y del shell | PASÓ | Corregido: `name` en los campos, errores de archivo con el siguiente paso, marcador «Uses the file name…», aviso al salir con la edición sin guardar, contador con formato numérico, `text-balance` en el título, foco visible dentro de los filtros desplazables, columnas de la tabla en tablet y filtro partido en móvil. No corregido: botones con mayúscula inicial (la marca usa mayúscula solo al inicio, como el resto de la aplicación); `focus:outline-none` en los encabezados que reciben el foco por programa (`tabindex="-1"`), igual que en los tickets |
+| Indexación real con Gemini | — | NO EJECUTADO | Sin `GEMINI_API_KEY` los documentos se quedan en «Waiting»; la transición a «Indexing» e «Indexed» está cubierta por las pruebas con temporizadores simulados |
+
+## 13. Registro
 
 | Fecha | Trabajo | Verificación | Siguiente acción |
 |---|---|---|---|
@@ -262,7 +309,8 @@
 | 2026-12-22 | VD-S3-05: pgvector 0.8.7 (imagen fija y extensión en initdb), `V10` (vectores de 768 con RLS, HNSW y reindexación única), `ChunkEmbedder` con Gemini gratuito y lotes de 100, sin modelo la cola espera; volumen local recreado | `.\mvnw.cmd test`: 318 pruebas, 0 fallos; `V10` y arranque sin clave comprobados en la aplicación real; llamada a Gemini NO EJECUTADA (sin clave) | Crear `GEMINI_API_KEY` y comprobar la indexación real; después VD-S3-06 |
 | 2026-12-22 | VD-S3-06 (VD-048): un cambio de título, texto o archivo borra los fragmentos y vectores en la misma transacción; despublicar los conserva; búsqueda interna `ChunkSearch` solo con publicados y visibles, sin HTTP; borrado de fragmentos en un único `DELETE` | `.\mvnw.cmd test`: 329 pruebas, 0 fallos (11 nuevas); comprobado que las pruebas fallan sin el borrado; aplicación real NO EJECUTADA (sin clave no hay fragmentos) | Crear `GEMINI_API_KEY` y comprobar la indexación real; VD-S3-07 |
 | 2026-12-23 | VD-S3-07: tres prototipos clicables de la biblioteca (Page, Editor y Shelves) sobre la alternativa D, con las reglas del backend y la indexación simulada | Capturas con Chromium sin interfaz (escritorio, cliente en oscuro y móvil); sin errores de consola en 11 estados | Elegir disposición y construirla en Angular |
+| 2026-12-23 | Disposición Page elegida. VD-S3-07: biblioteca en Angular (lista con filtros y búsqueda, documento con ajustes, nuevo artículo y subida de PDF), navegación por rol, acciones de la barra superior y consulta periódica mientras se indexa | `npm run build` PASÓ; `npm test -- --watch=false`: 227 pruebas, 0 fallos; recorrido real por los tres roles sin errores de consola; auditoría `web-design-guidelines` corregida | Comprobar la indexación con una clave real y cerrar el Sprint 3 |
 
-## 13. Siguiente acción única
+## 14. Siguiente acción única
 
-**VD-S3-07 — biblioteca en Angular con el estado de indexación:** diseñarla con `ui-ux-pro-max`, enseñar opciones clicables antes de construirla, añadir las animaciones de Emil Kowalski y auditarla con `web-design-guidelines`. En paralelo, **comprobar VD-S3-05 con una clave real:** crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, escríbela en `.env` y reinicia el backend importando las variables. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED` con un vector por fragmento.
+**Cerrar el Sprint 3 tras comprobar la indexación real (VD-S3-05 y VD-S3-06):** crea `GEMINI_API_KEY` en Google AI Studio, en un proyecto **sin facturación**, escríbela en `.env` y reinicia el backend importando las variables. El artículo «Restablecer la contraseña» de la demo debe pasar a `INDEXED` con un vector por fragmento. Después, preparar la demo del sprint (artículos y PDF en dos organizaciones, indexados) y registrar el cierre con la plantilla de la sección 7 de los sprints.

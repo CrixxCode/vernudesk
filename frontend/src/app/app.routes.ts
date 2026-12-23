@@ -39,6 +39,27 @@ export const routes: Routes = [
         loadComponent: () => import('./tickets/ticket.page').then((page) => page.TicketPage),
         title: 'Ticket · VernuDesk',
       },
+      // Knowledge library (VD-S3-07): "Knowledge" for the staff, "Help articles" for a customer.
+      {
+        path: 'knowledge',
+        loadComponent: () => import('./knowledge/knowledge.page').then((page) => page.KnowledgePage),
+        title: 'Knowledge · VernuDesk',
+      },
+      {
+        path: 'knowledge/new',
+        loadComponent: () => import('./knowledge/new-article.page').then((page) => page.NewArticlePage),
+        title: 'New article · VernuDesk',
+      },
+      {
+        path: 'knowledge/upload',
+        loadComponent: () => import('./knowledge/upload-pdf.page').then((page) => page.UploadPdfPage),
+        title: 'Upload PDF · VernuDesk',
+      },
+      {
+        path: 'knowledge/:documentId',
+        loadComponent: () => import('./knowledge/knowledge-document.page').then((page) => page.KnowledgeDocumentPage),
+        title: 'Document · VernuDesk',
+      },
       {
         path: 'members',
         loadComponent: () => import('./organizations/members.page').then((page) => page.MembersPage),

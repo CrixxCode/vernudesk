@@ -21,14 +21,26 @@ export interface RoleCapabilities {
    * Without it, `tickets:read_own`: only the account's own requests and their public comments.
    */
   workTickets: boolean;
+  /** `knowledge:manage`: write, publish, index and delete documents, drafts included. */
+  manageKnowledge: boolean;
+  /** `knowledge:read_internal`: published documents of any visibility. Without it, only shared ones. */
+  readInternalKnowledge: boolean;
 }
 
-const STAFF = { readMembers: true, workTickets: true };
+const STAFF = { readMembers: true, workTickets: true, readInternalKnowledge: true };
 const CAPABILITIES: Record<OrganizationRole, RoleCapabilities> = {
-  OWNER: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: true },
-  ADMIN: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: false },
-  AGENT: { ...STAFF, readInvitations: false, manageInvitations: false, manageAdmins: false },
-  CUSTOMER: { readMembers: false, readInvitations: false, manageInvitations: false, manageAdmins: false, workTickets: false },
+  OWNER: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: true, manageKnowledge: true },
+  ADMIN: { ...STAFF, readInvitations: true, manageInvitations: true, manageAdmins: false, manageKnowledge: true },
+  AGENT: { ...STAFF, readInvitations: false, manageInvitations: false, manageAdmins: false, manageKnowledge: false },
+  CUSTOMER: {
+    readMembers: false,
+    readInvitations: false,
+    manageInvitations: false,
+    manageAdmins: false,
+    workTickets: false,
+    manageKnowledge: false,
+    readInternalKnowledge: false,
+  },
 };
 
 const NONE: RoleCapabilities = {
@@ -37,6 +49,8 @@ const NONE: RoleCapabilities = {
   manageInvitations: false,
   manageAdmins: false,
   workTickets: false,
+  manageKnowledge: false,
+  readInternalKnowledge: false,
 };
 
 export function capabilitiesOf(role: OrganizationRole): RoleCapabilities {
@@ -45,7 +59,7 @@ export function capabilitiesOf(role: OrganizationRole): RoleCapabilities {
 
 /** A sidebar entry; `path` is relative to `/o/:organizationId`. */
 export interface NavigationEntry {
-  path: '' | 'tickets' | 'members' | 'invitations';
+  path: '' | 'tickets' | 'knowledge' | 'members' | 'invitations';
   label: string;
   icon: IconName;
 }
@@ -65,9 +79,14 @@ export function newTicketLabel(role: OrganizationRole): string {
   return capabilitiesOf(role).workTickets ? 'New ticket' : 'New request';
 }
 
+/** "Knowledge" for the staff; "Help articles" for a customer, who only reads what is shared (VD-S3-07). */
+export function knowledgeLabel(role: OrganizationRole): string {
+  return capabilitiesOf(role).workTickets ? 'Knowledge' : 'Help articles';
+}
+
 /**
- * Sidebar of the Application Shell (VD-S1-10). The sections built so far: knowledge, dashboard
- * and audit join when their stories are built.
+ * Sidebar of the Application Shell (VD-S1-10). The sections built so far: dashboard and audit
+ * join when their stories are built.
  */
 export function navigationFor(role: OrganizationRole): NavigationGroup[] {
   const can = capabilitiesOf(role);
@@ -81,6 +100,7 @@ export function navigationFor(role: OrganizationRole): NavigationGroup[] {
   const workspace: NavigationEntry[] = [
     { path: '', label: 'Home', icon: 'home' },
     { path: 'tickets', label: ticketsLabel(role), icon: can.workTickets ? 'inbox' : 'ticket' },
+    { path: 'knowledge', label: knowledgeLabel(role), icon: 'book' },
   ];
   const groups: NavigationGroup[] = [{ label: 'Workspace', entries: workspace }];
   if (organization.length > 0) {

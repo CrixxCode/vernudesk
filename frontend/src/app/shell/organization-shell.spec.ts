@@ -52,6 +52,8 @@ describe('OrganizationShell', () => {
                 { path: 'invitations', component: ChildPage },
                 { path: 'tickets', component: ChildPage },
                 { path: 'tickets/:ticketId', component: ChildPage },
+                { path: 'knowledge', component: ChildPage },
+                { path: 'knowledge/:documentId', component: ChildPage },
               ],
             },
             { path: 'organizations', component: OutsidePage },
@@ -101,24 +103,24 @@ describe('OrganizationShell', () => {
     );
   });
 
-  it('shows Home, the Inbox, Members and Invitations to an owner and marks the open section', async () => {
+  it('shows Home, the Inbox, Knowledge, Members and Invitations to an owner and marks the open section', async () => {
     const harness = await open('/o/org-1/members');
 
-    expect(navLabels(harness)).toEqual(['Home', 'Inbox', 'Members', 'Invitations']);
+    expect(navLabels(harness)).toEqual(['Home', 'Inbox', 'Knowledge', 'Members', 'Invitations']);
     expect(query(harness.fixture, '.vd-nav-item[aria-current=page]').textContent).toContain('Members');
     expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Members');
   });
 
-  it('shows Home and My requests to a customer', async () => {
+  it('shows Home, My requests and Help articles to a customer', async () => {
     const harness = await open('/o/org-2');
 
-    expect(navLabels(harness)).toEqual(['Home', 'My requests']);
+    expect(navLabels(harness)).toEqual(['Home', 'My requests', 'Help articles']);
   });
 
   it('names the section from the address even when the sidebar does not offer it', async () => {
     const harness = await open('/o/org-2/members');
 
-    expect(navLabels(harness)).toEqual(['Home', 'My requests']);
+    expect(navLabels(harness)).toEqual(['Home', 'My requests', 'Help articles']);
     expect(query(harness.fixture, '#vd-crumb-detail').textContent).toBe('Members');
   });
 
@@ -129,6 +131,25 @@ describe('OrganizationShell', () => {
 
     TestBed.resetTestingModule();
     const customer = await open('/o/org-2');
+    expect(query(customer.fixture, '#vd-new-ticket').getAttribute('aria-label')).toBe('New request');
+  });
+
+  it('offers Upload PDF and New article in the library to those who manage it, and New request to a customer there', async () => {
+    const owner = await open('/o/org-1/knowledge');
+    expect(query(owner.fixture, '#vd-crumb-detail').textContent).toBe('Knowledge');
+    expect(query(owner.fixture, '#vd-new-article').getAttribute('href')).toBe('/o/org-1/knowledge/new');
+    expect(query(owner.fixture, '#vd-upload-pdf').getAttribute('href')).toBe('/o/org-1/knowledge/upload');
+    expect(host(owner).querySelector('#vd-new-ticket')).toBeNull();
+
+    TestBed.inject(ShellCrumbProbe).crumb()!.set('Refund policy');
+    await settle(owner.fixture);
+    expect(query(owner.fixture, '#vd-crumb-section').getAttribute('href')).toBe('/o/org-1/knowledge');
+    expect(query(owner.fixture, '#vd-crumb-section').textContent).toBe('Knowledge');
+
+    TestBed.resetTestingModule();
+    const customer = await open('/o/org-2/knowledge');
+    expect(query(customer.fixture, '#vd-crumb-detail').textContent).toBe('Help articles');
+    expect(host(customer).querySelector('#vd-new-article')).toBeNull();
     expect(query(customer.fixture, '#vd-new-ticket').getAttribute('aria-label')).toBe('New request');
   });
 

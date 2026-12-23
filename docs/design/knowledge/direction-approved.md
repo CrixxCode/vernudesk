@@ -67,6 +67,15 @@ Para quien gestiona la biblioteca, la barra superior muestra «Upload PDF» y «
 - El punto de «Indexing» late suavemente.
 - Todo se desactiva con `prefers-reduced-motion`.
 
+## Notas de implementación (VD-S3-07)
+
+- La columna de ajustes pasa arriba por debajo de 1081 px (`max-xl`, los puntos de corte de `theme.css`), como en los tickets.
+- En la tabla de quien gestiona, visibilidad y fecha se ocultan por debajo de 1081 px para que quepan título, estado e indexación; para el resto de roles se ocultan solo en móvil.
+- Los filtros se desplazan en horizontal en móvil en lugar de partirse.
+- El filtro y la búsqueda quedan en la dirección (`?filter=drafts&q=…`), así que volver atrás los conserva.
+- Quien no gestiona la biblioteca y abre `knowledge/new` o `knowledge/upload` ve por qué no puede usarlas; el servidor respondería 403 de todos modos.
+- La biblioteca y el documento se vuelven a pedir cada 4 s mientras algo espera o se indexa, solo para quien ve la indexación.
+
 ## Fuera de esta disposición
 
 - Búsqueda en el texto y paginación: se añadirán si la biblioteca crece.

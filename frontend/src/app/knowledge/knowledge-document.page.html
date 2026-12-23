@@ -1,0 +1,319 @@
+<div class="vd-page">
+  <a class="vd-back" routerLink=".."><vd-icon name="arrow-left" [size]="16" />{{ libraryLabel() }}</a>
+
+  @switch (state()) {
+    @case ('ready') {
+      @if (item(); as doc) {
+        <header class="mb-4">
+          <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-label">
+            <span class="inline-flex items-center gap-2 text-muted">
+              <vd-doc-icon [type]="doc.type" size="sm" />
+              {{ doc.type === 'PDF' ? 'PDF' : 'Article' }}
+            </span>
+            @if (manager()) {
+              <vd-doc-publication [status]="doc.publicationStatus" />
+            }
+            @if (readsInternal()) {
+              <vd-doc-visibility [visibility]="doc.visibility" [long]="true" />
+            }
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <h1
+              class="text-[28px] leading-[1.25] font-semibold tracking-[-0.018em] text-balance wrap-anywhere focus:outline-none max-md:text-[22px]"
+              id="doc-title"
+              tabindex="-1"
+            >
+              {{ doc.title }}
+            </h1>
+            @if (manager() && !editing()) {
+              <button class="vd-action vd-action--secondary mt-1 h-8 flex-none px-3 text-caption" id="doc-edit" type="button" [disabled]="busy() !== null" (click)="startEditing()">
+                <vd-icon name="pencil" [size]="14" />
+                {{ doc.type === 'PDF' ? 'Rename' : 'Edit' }}
+              </button>
+            }
+          </div>
+          <p class="mt-1.5 text-label text-muted">
+            Updated <time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time>
+            @if (manager() && doc.createdByName) {
+              · created by <span translate="no">{{ doc.createdByName }}</span>
+            }
+          </p>
+        </header>
+
+        <div class="not-empty:mb-4" aria-live="polite">
+          @if (note(); as message) {
+            <div class="vd-success-note" role="status">
+              <vd-icon name="circle-check" [size]="18" />
+              <span>{{ message }}</span>
+            </div>
+          }
+        </div>
+        @if (actionError(); as message) {
+          <div class="vd-alert mb-4" role="alert">
+            <vd-icon name="alert" [size]="18" />
+            <span>{{ message }}</span>
+          </div>
+        }
+
+        <div
+          class="grid items-start gap-10"
+          [class]="manager() ? 'grid-cols-[minmax(0,1fr)_272px] max-xl:grid-cols-[minmax(0,1fr)] max-xl:gap-6' : 'max-w-[760px] grid-cols-[minmax(0,1fr)]'"
+        >
+          <div class="min-w-0">
+            @if (editing()) {
+              <form class="vd-swap-in grid max-w-[760px] gap-5" [formGroup]="form" (ngSubmit)="save()" novalidate aria-label="Edit document">
+                <div>
+                  <label class="vd-label" for="doc-edit-title">Title</label>
+                  <input
+                    class="vd-input"
+                    id="doc-edit-title"
+                    name="title"
+                    formControlName="title"
+                    autocomplete="off"
+                    [maxLength]="titleMax"
+                    [attr.aria-invalid]="titleInvalid()"
+                    [attr.aria-describedby]="titleInvalid() ? 'doc-edit-title-error' : null"
+                  />
+                  @if (titleInvalid()) {
+                    <p class="vd-error-text" id="doc-edit-title-error">Enter a title of up to 200 characters.</p>
+                  }
+                  <div class="vd-help">
+                    <span></span>
+                    <span class="vd-counter" aria-hidden="true">{{ titleLength() }}/{{ titleMax }}</span>
+                  </div>
+                </div>
+                @if (!isPdf()) {
+                  <div>
+                    <label class="vd-label" for="doc-edit-body">Text</label>
+                    <textarea
+                      class="vd-textarea min-h-[320px]"
+                      id="doc-edit-body"
+                      name="body"
+                      formControlName="body"
+                      [maxLength]="bodyMax"
+                      [attr.aria-invalid]="bodyInvalid()"
+                      [attr.aria-describedby]="bodyInvalid() ? 'doc-edit-body-error doc-edit-body-help' : 'doc-edit-body-help'"
+                    ></textarea>
+                    @if (bodyInvalid()) {
+                      <p class="vd-error-text" id="doc-edit-body-error">Write a text of up to 100,000 characters.</p>
+                    }
+                    <div class="vd-help">
+                      <span id="doc-edit-body-help">Plain text. Leave a blank line between paragraphs.</span>
+                      <span class="vd-counter" aria-hidden="true">{{ bodyLength() | number }}/{{ bodyMax | number }}</span>
+                    </div>
+                  </div>
+                }
+                <p class="flex items-start gap-2 text-caption text-muted">
+                  <vd-icon class="mt-px flex" name="info" [size]="14" />
+                  <span>Saving a new {{ isPdf() ? 'title' : 'title or text' }} sends the document to be indexed again. Until then, the assistant can’t use it.</span>
+                </p>
+                <div class="flex gap-2">
+                  <button class="vd-action" type="submit" [disabled]="busy() !== null">
+                    @if (busy() === 'save') {
+                      <span class="vd-spinner" aria-hidden="true"></span>
+                    }
+                    Save changes
+                  </button>
+                  <button class="vd-action vd-action--ghost" type="button" (click)="cancelEditing()">Cancel</button>
+                </div>
+              </form>
+            } @else if (doc.type === 'PDF') {
+              <article class="vd-pdf-card" aria-label="File">
+                <vd-doc-icon type="PDF" size="lg" />
+                <span class="vd-pdf-card__name">
+                  <strong translate="no" [title]="doc.file?.filename ?? ''">{{ doc.file?.filename }}</strong>
+                  <small>{{ doc.file ? fileSize(doc.file.sizeBytes) + ' · ' : '' }}PDF</small>
+                </span>
+                <a class="vd-action vd-action--secondary h-8 px-3 text-caption" [href]="fileUrl()" [attr.download]="doc.file?.filename ?? ''">
+                  <vd-icon name="download" [size]="14" />
+                  Download
+                </a>
+                @if (manager()) {
+                  <input #picker class="vd-visually-hidden" type="file" accept=".pdf,application/pdf" tabindex="-1" aria-hidden="true" (change)="replaceFile(picker)" />
+                  <button class="vd-action vd-action--ghost h-8 px-3 text-caption" id="doc-replace-file" type="button" [disabled]="busy() !== null" (click)="picker.click()">
+                    @if (busy() === 'file') {
+                      <span class="vd-spinner" aria-hidden="true"></span>
+                    } @else {
+                      <vd-icon name="upload" [size]="14" />
+                    }
+                    Replace file
+                  </button>
+                }
+              </article>
+              @if (manager()) {
+                <p class="vd-prop-help max-w-[640px]">A new file replaces the old one and is indexed again. PDF up to 20&nbsp;MB.</p>
+              }
+            } @else {
+              <article class="vd-doc-body" [attr.aria-labelledby]="'doc-title'">
+                @for (paragraph of paragraphs(); track $index) {
+                  <p>{{ paragraph }}</p>
+                }
+              </article>
+            }
+          </div>
+
+          @if (manager()) {
+            <aside
+              class="sticky top-5 grid gap-[18px] pt-1 max-xl:static max-xl:-order-1 max-xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] max-xl:rounded-card max-xl:border max-xl:border-line max-xl:p-[14px]"
+              aria-label="Document settings"
+            >
+              <div>
+                <span class="vd-prop-label">Publication</span>
+                <div class="vd-prop-value"><vd-doc-publication [status]="doc.publicationStatus" /></div>
+                <p class="vd-prop-help">{{ publicationHelp() }}</p>
+                <button
+                  class="vd-action mt-2 h-[30px] px-2.5 text-caption"
+                  [class.vd-action--secondary]="published()"
+                  id="doc-publication-toggle"
+                  type="button"
+                  [disabled]="busy() !== null"
+                  (click)="togglePublication()"
+                >
+                  @if (busy() === 'publication') {
+                    <span class="vd-spinner" aria-hidden="true"></span>
+                  } @else {
+                    <vd-icon [name]="published() ? 'eye-off' : 'eye'" [size]="14" />
+                  }
+                  {{ published() ? 'Move to drafts' : 'Publish' }}
+                </button>
+              </div>
+
+              <div>
+                <span class="vd-prop-label" id="doc-visibility-label">Visibility</span>
+                <vd-select
+                  inputId="doc-visibility"
+                  labelledBy="doc-visibility-label"
+                  [options]="visibilityOptions"
+                  [value]="doc.visibility"
+                  [disabled]="busy() !== null"
+                  (changed)="changeVisibility($event)"
+                />
+                <p class="vd-prop-help">{{ visibility[doc.visibility].help }}</p>
+              </div>
+
+              <div class="h-px bg-line max-xl:hidden"></div>
+
+              <div>
+                <span class="vd-prop-label">Indexing</span>
+                @if (doc.indexingStatus; as status) {
+                  <div class="vd-prop-value" aria-live="polite">
+                    <vd-doc-indexing [status]="status" [long]="true" />
+                    @if (status === 'INDEXED' && doc.indexedAt) {
+                      <span class="text-caption text-muted">
+                        · <time [attr.datetime]="doc.indexedAt" [title]="doc.indexedAt | date: 'medium'">{{ doc.indexedAt | date: 'MMM d, HH:mm' }}</time></span
+                      >
+                    }
+                  </div>
+                  @if (status === 'FAILED') {
+                    <p class="mt-1.5 text-caption text-danger">{{ doc.indexingError || 'The document could not be indexed.' }}</p>
+                    <button class="vd-action vd-action--secondary mt-2 h-[30px] px-2.5 text-caption" id="doc-reindex" type="button" [disabled]="busy() !== null" (click)="reindex()">
+                      <vd-icon name="refresh" [size]="14" />
+                      Try again
+                    </button>
+                  } @else {
+                    <p class="vd-prop-help">{{ indexing[status].help }}</p>
+                    @if (status === 'INDEXED') {
+                      <button
+                        class="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-caption font-medium text-accent hover:enabled:underline hover:enabled:underline-offset-3"
+                        id="doc-reindex"
+                        type="button"
+                        [disabled]="busy() !== null"
+                        (click)="reindex()"
+                      >
+                        Index again
+                      </button>
+                    }
+                  }
+                }
+              </div>
+
+              <div class="h-px bg-line max-xl:hidden"></div>
+
+              <dl class="vd-facts">
+                <div><dt>Created by</dt><dd translate="no">{{ doc.createdByName ?? 'Former member' }}</dd></div>
+                <div><dt>Created</dt><dd><time [attr.datetime]="doc.createdAt">{{ doc.createdAt | date: 'MMM d, HH:mm' }}</time></dd></div>
+                <div><dt>Updated</dt><dd><time [attr.datetime]="doc.updatedAt" [title]="doc.updatedAt | date: 'medium'">{{ relativeTime(doc.updatedAt) }}</time></dd></div>
+              </dl>
+
+              <div class="h-px bg-line max-xl:hidden"></div>
+
+              <div class="max-xl:col-span-full">
+                @if (confirmingDelete()) {
+                  <div
+                    class="vd-swap-in rounded-card border border-[color-mix(in_srgb,var(--vd-danger)_30%,var(--vd-border))] bg-[color-mix(in_srgb,var(--vd-danger)_5%,var(--vd-surface))] px-3 py-2.5 text-caption"
+                    id="doc-delete-panel"
+                    role="group"
+                    aria-labelledby="doc-delete-text"
+                  >
+                    <p id="doc-delete-text">
+                      Delete “{{ doc.title }}” for good? {{ doc.type === 'PDF' ? 'Its file and its' : 'Its' }} indexed text go with it. This can’t be undone.
+                    </p>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        class="vd-action h-[30px] bg-danger px-2.5 text-caption text-white hover:enabled:bg-[color-mix(in_srgb,var(--vd-danger)_88%,#000)]"
+                        id="doc-delete-confirm"
+                        type="button"
+                        [disabled]="busy() !== null"
+                        (click)="remove()"
+                      >
+                        @if (busy() === 'delete') {
+                          <span class="vd-spinner" aria-hidden="true"></span>
+                        }
+                        Delete
+                      </button>
+                      <button class="vd-action vd-action--ghost h-[30px] px-2.5 text-caption" type="button" (click)="cancelDelete()">Cancel</button>
+                    </div>
+                  </div>
+                } @else {
+                  <button
+                    class="vd-action vd-action--quiet-danger -ml-2.5 h-[30px] px-2.5 text-caption"
+                    id="doc-delete"
+                    type="button"
+                    aria-controls="doc-delete-panel"
+                    [attr.aria-expanded]="confirmingDelete()"
+                    [disabled]="busy() !== null"
+                    (click)="askDelete()"
+                  >
+                    <vd-icon name="trash" [size]="14" />
+                    Delete document
+                  </button>
+                }
+              </div>
+            </aside>
+          }
+        </div>
+      }
+    }
+    @case ('missing') {
+      <div class="vd-empty vd-empty--quiet">
+        <span class="vd-empty__icon"><vd-icon name="book" [size]="22" /></span>
+        <h1 class="mb-1 text-[16px] font-semibold text-fg focus:outline-none" id="doc-title" tabindex="-1">This document isn’t available</h1>
+        <p>It doesn’t exist, it was deleted or your account can’t open it in {{ active.organization()?.name }}.</p>
+        <div class="vd-empty__actions">
+          <a class="vd-action vd-action--secondary" routerLink="..">Back to {{ libraryLabel() }}</a>
+        </div>
+      </div>
+    }
+    @case ('failed') {
+      <div class="vd-alert mb-4" role="alert">
+        <vd-icon name="alert" [size]="18" />
+        <span>{{ unreachable }}</span>
+      </div>
+      <div class="retry mt-3">
+        <button class="vd-action vd-action--secondary" type="button" (click)="reload()">
+          <vd-icon name="refresh" [size]="16" />
+          Try again
+        </button>
+      </div>
+    }
+    @default {
+      <div class="grid gap-[14px]" aria-busy="true">
+        <p class="vd-visually-hidden" role="status">Loading the document…</p>
+        <span class="vd-skeleton w-[140px]"></span>
+        <span class="vd-skeleton h-6 w-[min(520px,80%)]"></span>
+        <span class="vd-skeleton w-[220px]"></span>
+        <span class="vd-skeleton mt-4 h-[180px] w-full max-w-[680px]"></span>
+      </div>
+    }
+  }
+</div>
