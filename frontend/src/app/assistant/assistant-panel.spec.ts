@@ -128,6 +128,19 @@ describe('AssistantPanel', () => {
     expect(panel.querySelector('a')?.textContent?.trim()).toBe('Open article');
   });
 
+  it('shows a list the model writes in Markdown as a list, with its citations', async () => {
+    ask.mockResolvedValue({ ...answered, answer: 'Do this:\n\n* Treat it as an incident [1].\n* Call the on-call engineer [3].' });
+    await render(owner);
+    await askQuestion('What do I do?');
+
+    const items = [...host().querySelectorAll('.vd-assistant-answer ul > li')];
+    expect(items.map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Treat it as an incident1.',
+      'Call the on-call engineer3.',
+    ]);
+    expect(items[0].querySelector('.vd-cite')?.getAttribute('aria-label')).toBe('Source 1: Billing guide, page 2');
+  });
+
   it('tells a customer there is no answer and offers a request; the staff get the library only', async () => {
     ask.mockResolvedValue({ outcome: 'NO_EVIDENCE', answer: null, sources: [] });
     await render(customer);

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { activeLocale } from '../i18n/language';
@@ -12,9 +13,9 @@ import { capabilitiesOf } from '../shell/navigation';
 import { Icon } from '../shared/icon';
 import { statusOf } from '../shared/problem';
 import {
-  AnswerPart,
+  AnswerBlock,
   LimitMessage,
-  answerParagraphs,
+  answerBlocks,
   evidenceSummary,
   isAssistantLimit,
   limitMessage,
@@ -37,7 +38,7 @@ interface Exchange {
   id: number;
   question: string;
   state: ExchangeState;
-  paragraphs: AnswerPart[][];
+  blocks: AnswerBlock[];
   sources: AnswerSource[];
   limit: LimitMessage | null;
 }
@@ -56,7 +57,7 @@ interface Exchange {
 @Component({
   selector: 'vd-assistant-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, DocumentTypeIcon, Menu, MenuItem, MenuTrigger, Tabs, TabList, Tab, TabPanel, TabContent],
+  imports: [NgTemplateOutlet, RouterLink, Icon, DocumentTypeIcon, Menu, MenuItem, MenuTrigger, Tabs, TabList, Tab, TabPanel, TabContent],
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   templateUrl: './assistant-panel.html',
 })
@@ -191,7 +192,7 @@ export class AssistantPanel {
 
   private async ask(question: string): Promise<void> {
     const organization = this.organization();
-    const exchange: Exchange = { id: this.nextId++, question, state: 'loading', paragraphs: [], sources: [], limit: null };
+    const exchange: Exchange = { id: this.nextId++, question, state: 'loading', blocks: [], sources: [], limit: null };
     this.exchanges.update((list) => [...list, exchange]);
     this.open(exchange);
     this.announcement.set('');
@@ -204,7 +205,7 @@ export class AssistantPanel {
           ? {
               ...exchange,
               state: 'answered',
-              paragraphs: answerParagraphs(answer.answer, new Set(answer.sources.map((source) => source.number))),
+              blocks: answerBlocks(answer.answer, new Set(answer.sources.map((source) => source.number))),
               sources: answer.sources,
             }
           : { ...exchange, state: 'no-evidence' };

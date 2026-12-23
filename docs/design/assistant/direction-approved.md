@@ -46,7 +46,7 @@ Respuesta del responsable (literal):
 - El botón de enviar, desactivado y con un indicador de carga. Solo hay una pregunta en curso a la vez.
 
 **Respuesta**
-- Párrafos de texto. Cada cita `[n]` es un botón con su número; su nombre accesible es «Source n: título, page p».
+- Párrafos y listas: las viñetas Markdown que escribe Gemini (`*`, `-`, `•`, `1.`) se muestran como listas; el resto del Markdown, como texto (nunca como HTML). Cada cita `[n]` es un botón con su número; su nombre accesible es «Source n: título, page p».
 - Debajo, «Evidence» con el recuento («3 passages · 2 documents») y una pestaña por fuente, en el orden del servidor.
 - Las pestañas (Angular Aria, con flechas) muestran el número y una etiqueta corta:
   - la página de un PDF («p. 4»);

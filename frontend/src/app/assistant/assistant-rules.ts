@@ -1,37 +1,70 @@
 import { AnswerSource, AssistantLimit } from './assistant.service';
 
-/** A piece of an answer's paragraph: plain text, or a citation of the source with that number. */
+/** A piece of an answer's text: plain text, or a citation of the source with that number. */
 export type AnswerPart = { kind: 'text'; text: string } | { kind: 'cite'; number: number };
+
+/** A block of the answer: a paragraph, or a list whose items are made of parts too. */
+export type AnswerBlock =
+  | { kind: 'paragraph'; parts: AnswerPart[] }
+  | { kind: 'list'; ordered: boolean; items: AnswerPart[][] };
 
 const CITATION = /[ \t]*\[(\d{1,3})]/g;
 /** Bold and italic markers the model may add; the panel shows plain text. */
 const EMPHASIS = /\*\*|__/g;
+/** A list item as the model writes it in Markdown: "* ", "- ", "• " or "1. ". */
+const ITEM = /^[ \t]*(?:([*\-•])|(\d{1,2})[.)])[ \t]+(.*)$/;
 
 /**
- * The answer as paragraphs of text and citations. The server already removed citations of
- * excerpts it did not send (VD-S4-06); one without a source here is dropped all the same, so a
- * citation never points to nothing. Single line breaks stay inside the paragraph.
+ * The answer as paragraphs and lists of text and citations. The model often answers in Markdown
+ * lists, so lines that start like a list item become one; any other Markdown is shown as text,
+ * never as HTML. The server already removed citations of excerpts it did not send (VD-S4-06); one
+ * without a source here is dropped all the same, so a citation never points to nothing. Single
+ * line breaks stay inside a paragraph.
  */
-export function answerParagraphs(answer: string, numbers: ReadonlySet<number>): AnswerPart[][] {
-  return answer
-    .replace(EMPHASIS, '')
-    .split(/\n[ \t]*\n/)
-    .map((paragraph) => partsOf(paragraph.trim(), numbers))
-    .filter((parts) => parts.length > 0);
+export function answerBlocks(answer: string, numbers: ReadonlySet<number>): AnswerBlock[] {
+  const blocks: AnswerBlock[] = [];
+  let paragraph: string[] = [];
+  const closeParagraph = () => {
+    const parts = partsOf(paragraph.join('\n').trim(), numbers);
+    if (parts.length > 0) {
+      blocks.push({ kind: 'paragraph', parts });
+    }
+    paragraph = [];
+  };
+  for (const line of answer.replace(EMPHASIS, '').split('\n')) {
+    const item = ITEM.exec(line);
+    if (item) {
+      closeParagraph();
+      const ordered = item[2] !== undefined;
+      const parts = partsOf(item[3].trim(), numbers);
+      const last = blocks.at(-1);
+      if (last?.kind === 'list' && last.ordered === ordered) {
+        last.items.push(parts);
+      } else {
+        blocks.push({ kind: 'list', ordered, items: [parts] });
+      }
+    } else if (line.trim() === '') {
+      closeParagraph();
+    } else {
+      paragraph.push(line);
+    }
+  }
+  closeParagraph();
+  return blocks;
 }
 
-function partsOf(paragraph: string, numbers: ReadonlySet<number>): AnswerPart[] {
+function partsOf(text: string, numbers: ReadonlySet<number>): AnswerPart[] {
   const parts: AnswerPart[] = [];
   let last = 0;
-  for (const match of paragraph.matchAll(CITATION)) {
-    pushText(parts, paragraph.slice(last, match.index));
+  for (const match of text.matchAll(CITATION)) {
+    pushText(parts, text.slice(last, match.index));
     const number = Number(match[1]);
     if (numbers.has(number)) {
       parts.push({ kind: 'cite', number });
     }
     last = match.index + match[0].length;
   }
-  pushText(parts, paragraph.slice(last));
+  pushText(parts, text.slice(last));
   return parts;
 }
 

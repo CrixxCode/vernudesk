@@ -32,6 +32,23 @@
     @apply mb-2.5 whitespace-pre-line last:mb-0;
   }
 
+  .vd-assistant-answer ul,
+  .vd-assistant-answer ol {
+    @apply mb-2.5 grid gap-1.5 pl-5 last:mb-0;
+  }
+
+  .vd-assistant-answer ul {
+    list-style: disc;
+  }
+
+  .vd-assistant-answer ol {
+    list-style: decimal;
+  }
+
+  .vd-assistant-answer li::marker {
+    @apply text-muted;
+  }
+
   /* A citation: selects its source's tab. 24 px of target in a line of text (WCAG 2.5.8 spacing). */
   .vd-cite {
     @apply relative -top-px mx-0.5 inline-grid h-5 min-w-5 cursor-pointer place-items-center rounded-[6px] border border-line-control bg-surface px-1 align-middle text-[11px] leading-none font-semibold text-on-accent-subtle tabular-nums;

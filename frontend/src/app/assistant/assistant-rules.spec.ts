@@ -1,5 +1,5 @@
 import {
-  answerParagraphs,
+  answerBlocks,
   evidenceSummary,
   isAssistantLimit,
   limitMessage,
@@ -23,32 +23,62 @@ function source(number: number, documentId: string, title: string, pageNumber: n
 }
 
 describe('assistant rules', () => {
-  describe('answerParagraphs', () => {
+  describe('answerBlocks', () => {
     it('splits paragraphs and turns citations into parts, without the space before them', () => {
-      expect(answerParagraphs('Invoices go out monthly [1].\n\nOwners change the contact [2][3].', new Set([1, 2, 3]))).toEqual([
-        [
-          { kind: 'text', text: 'Invoices go out monthly' },
-          { kind: 'cite', number: 1 },
-          { kind: 'text', text: '.' },
-        ],
-        [
-          { kind: 'text', text: 'Owners change the contact' },
-          { kind: 'cite', number: 2 },
-          { kind: 'cite', number: 3 },
-          { kind: 'text', text: '.' },
-        ],
+      expect(answerBlocks('Invoices go out monthly [1].\n\nOwners change the contact [2][3].', new Set([1, 2, 3]))).toEqual([
+        {
+          kind: 'paragraph',
+          parts: [
+            { kind: 'text', text: 'Invoices go out monthly' },
+            { kind: 'cite', number: 1 },
+            { kind: 'text', text: '.' },
+          ],
+        },
+        {
+          kind: 'paragraph',
+          parts: [
+            { kind: 'text', text: 'Owners change the contact' },
+            { kind: 'cite', number: 2 },
+            { kind: 'cite', number: 3 },
+            { kind: 'text', text: '.' },
+          ],
+        },
       ]);
     });
 
     it('drops citations without a source and the emphasis markers, and keeps single line breaks', () => {
-      expect(answerParagraphs('**Do this** [1] [7]\nthen that [2].', new Set([1, 2]))).toEqual([
-        [
-          { kind: 'text', text: 'Do this' },
-          { kind: 'cite', number: 1 },
-          { kind: 'text', text: '\nthen that' },
-          { kind: 'cite', number: 2 },
-          { kind: 'text', text: '.' },
-        ],
+      expect(answerBlocks('**Do this** [1] [7]\nthen that [2].', new Set([1, 2]))).toEqual([
+        {
+          kind: 'paragraph',
+          parts: [
+            { kind: 'text', text: 'Do this' },
+            { kind: 'cite', number: 1 },
+            { kind: 'text', text: '\nthen that' },
+            { kind: 'cite', number: 2 },
+            { kind: 'text', text: '.' },
+          ],
+        },
+      ]);
+    });
+
+    it('turns Markdown list items into lists, as Gemini writes them', () => {
+      const blocks = answerBlocks('Follow these steps:\n\n* Treat it as an incident [1].\n- Call the on-call engineer [1].\n\n1. First [2]\n2) Second\nAfter the list.', new Set([1, 2]));
+      expect(blocks).toEqual([
+        { kind: 'paragraph', parts: [{ kind: 'text', text: 'Follow these steps:' }] },
+        {
+          kind: 'list',
+          ordered: false,
+          items: [
+            [{ kind: 'text', text: 'Treat it as an incident' }, { kind: 'cite', number: 1 }, { kind: 'text', text: '.' }],
+            [{ kind: 'text', text: 'Call the on-call engineer' }, { kind: 'cite', number: 1 }, { kind: 'text', text: '.' }],
+          ],
+        },
+        {
+          kind: 'list',
+          ordered: true,
+          items: [[{ kind: 'text', text: 'First' }, { kind: 'cite', number: 2 }], [{ kind: 'text', text: 'Second' }]],
+        },
+        { kind: 'paragraph', parts: [{ kind: 'text', text: 'After the list.' }] },
       ]);
     });
   });

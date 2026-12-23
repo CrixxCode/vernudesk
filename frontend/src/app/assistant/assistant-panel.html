@@ -69,26 +69,42 @@
           }
           @case ('answered') {
             <div class="vd-assistant-answer">
-              @for (paragraph of item.paragraphs; track $index) {
-                <!-- Written without spaces around the text: they would show between a sentence and its citation. -->
-                <p>
-                  @for (part of paragraph; track $index) {
-                    @if (part.kind === 'text') {<ng-container>{{ part.text }}</ng-container>} @else {
-                      @if (sourceFor(item, part.number); as source) {
-                        <button
-                          class="vd-cite"
-                          type="button"
-                          aria-controls="vd-evidence"
-                          [attr.data-selected]="selectedTab() === tabValue(source) ? '' : null"
-                          [attr.aria-label]="sourceName(source)"
-                          (click)="selectSource(source)"
-                        >{{ part.number }}</button>
-                      }
+              @for (block of item.blocks; track $index) {
+                @if (block.kind === 'paragraph') {
+                  <p><ng-container *ngTemplateOutlet="parts; context: { $implicit: block.parts, item }" /></p>
+                } @else if (block.ordered) {
+                  <ol>
+                    @for (entry of block.items; track $index) {
+                      <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
                     }
-                  }
-                </p>
+                  </ol>
+                } @else {
+                  <ul>
+                    @for (entry of block.items; track $index) {
+                      <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
+                    }
+                  </ul>
+                }
               }
             </div>
+
+            <!-- Text and citations, written without spaces around the text: they would show between a sentence and its citation. -->
+            <ng-template #parts let-parts let-item="item">
+              @for (part of parts; track $index) {
+                @if (part.kind === 'text') {<ng-container>{{ part.text }}</ng-container>} @else {
+                  @if (sourceFor(item, part.number); as source) {
+                    <button
+                      class="vd-cite"
+                      type="button"
+                      aria-controls="vd-evidence"
+                      [attr.data-selected]="selectedTab() === tabValue(source) ? '' : null"
+                      [attr.aria-label]="sourceName(source)"
+                      (click)="selectSource(source)"
+                    >{{ part.number }}</button>
+                  }
+                }
+              }
+            </ng-template>
 
             <section class="vd-evidence" id="vd-evidence" aria-labelledby="vd-evidence-title">
               <div class="flex items-baseline justify-between gap-2">

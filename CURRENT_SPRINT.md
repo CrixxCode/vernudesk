@@ -34,7 +34,7 @@
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04 ✔, VD-S4-05 ✔ | Completado (evidencias en la sección 12) |
 | `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 ✔ | Completado (evidencias e inventario en la sección 13) |
 | `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | Completado (evidencias en la sección 8) |
-| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 ✔ | En validación: hecho y probado con una API simulada; falta el recorrido con el backend y Gemini reales (evidencias en la sección 14) |
+| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 ✔ | Completado: validado con el backend y Gemini reales (evidencias en la sección 14) |
 
 ## 3. Dependencias y bloqueos
 
@@ -47,10 +47,10 @@
 
 ## 4. Criterios de aceptación del sprint
 
-- [x] La pregunta de un cliente no recupera documentos internos de su organización. *(Pruebas automatizadas, sección 13; demo real pendiente.)*
-- [x] Ningún rol recupera documentos de otra organización. *(Pruebas automatizadas, sección 13; demo real pendiente.)*
+- [x] La pregunta de un cliente no recupera documentos internos de su organización. *(Pruebas automatizadas, sección 13; comprobado con Gemini real el 2026-12-23, sección 14.)*
+- [x] Ningún rol recupera documentos de otra organización. *(Pruebas automatizadas, sección 13; demo real pendiente: la demo local tiene una sola organización.)*
 - [x] Las citas corresponden a fragmentos realmente recuperados y autorizados. *(Pruebas automatizadas, secciones 12 y 13.)*
-- [x] Sin contexto suficiente, el asistente no inventa una resolución. *(Pruebas automatizadas con modelo falso, sección 12; con Gemini real, pendiente de la demo.)*
+- [x] Sin contexto suficiente, el asistente no inventa una resolución. *(Pruebas automatizadas con modelo falso, sección 12; con Gemini real, una pregunta sin relación no llega al modelo, sección 14. Falta ver una respuesta `NO_EVIDENCE` del propio modelo.)*
 - [x] La IA no cierra ni asigna tickets ni ejecuta operaciones de negocio. *(Modelo sin herramientas y regla de arquitectura, sección 13.)*
 
 **Demo:** la misma pregunta con una cuenta de cliente y otra de agente, con fuentes distintas; y una pregunta desde otra organización, sin fuga.
@@ -83,12 +83,17 @@
 | 2026-12-23 | VD-S4-06: umbral de distancia provisional (0,40, configurable); señal `NO_EVIDENCE` del modelo; citas verificadas (se quitan las de fragmentos no enviados; sin ninguna válida, `NO_EVIDENCE`); fuentes = solo las citadas (sale el campo `cited`); registro con `retrieved`, `removedCitations` y `reason` | `./mvnw test`: 382 pruebas, 0 fallos (10 nuevas, 1 sustituida) | `VD-S4-07` |
 | 2026-12-23 | VD-S4-07: `AssistantSecurityIntegrationTests` de extremo a extremo (PDF real indexado con inyección, modelo que obedece la inyección, pregunta que pide documentos internos, cambios de visibilidad y publicación, acceso perdido); regla `theAssistantCannotActOnTicketsOrSendMessages`; puente de pruebas `KnowledgeIndexingForTests`; inventario de amenazas | `./mvnw test`: 388 pruebas, 0 fallos (6 nuevas). Mutación: sin el escape del *prompt* fallan 2 de las 5 pruebas nuevas | `VD-S4-08` |
 | 2026-12-23 | VD-S4-08: tres disposiciones clicables del panel ([`docs/design/assistant/`](docs/design/assistant/index.html)); el responsable eligió **Evidence** ([direction-approved.md](docs/design/assistant/direction-approved.md)). `AssistantPanel` en el segundo canvas del shell con `AssistantService` (`POST …/assistant/questions` con el idioma de la interfaz): respuesta con citas que seleccionan su pasaje en pestañas de Angular Aria, enlaces a los documentos, estados sin evidencia, límite por tipo con la hora de `retryAt`, no disponible con «Try again», 403, 404 y 400; menú de preguntas anteriores; 62 mensajes nuevos traducidos | `npm run build`; `npm test -- --watch=false`: 261 pruebas, 0 fallos (18 nuevas); `npm run i18n:check` completo; recorrido en Chrome sin interfaz contra una API simulada (escritorio y móvil, claro y oscuro, inglés y español); auditoría `web-design-guidelines` con 6 correcciones. Sin backend ni Gemini reales | Validar con el backend y Gemini reales |
+| 2026-12-23 | VD-S4-08 validada con el backend y Gemini reales: dos artículos de demostración creados por la API (interno «Credenciales filtradas: procedimiento interno» y compartido «Facturación y facturas»), indexados con `gemini-embedding-001`; recorrido en español con propietario y cliente. Corregido: el panel muestra como listas las viñetas Markdown que escribe Gemini (`answerBlocks`) | 8 preguntas: el personal recibe la respuesta del documento interno y el cliente `NO_EVIDENCE` (recupera 2 documentos frente a 3); facturación respondida a los dos con su fuente; pregunta sin relación sin llamar al modelo; «Abrir artículo» abre el documento. `npm test -- --watch=false`: 263 pruebas, 0 fallos; `npm run build` e `i18n:check` correctos | Cerrar el Sprint 4 |
 
 ## 7. Siguiente acción única
 
-**Validar `VD-S4-08` con el backend y Gemini reales (la demo del sprint):** arrancar el backend con la clave y los datos de demostración, abrir el panel con el propietario y con un cliente, hacer la misma pregunta con los dos y comprobar que las fuentes son distintas, que una pregunta sin respuesta da `NO_EVIDENCE` y que las citas abren su documento. Con las mismas preguntas, calibrar el umbral de distancia (0,40). Si todo cuadra, marcar `VD-S4-08` como completada y cerrar el sprint.
+**Cerrar el Sprint 4:** todas las historias están completadas. Registrar el cierre con la plantilla de la sección 7 de los sprints (`docs/SPRINT_4_CIERRE.md`), con la demo hecha y lo que queda, y crear el `CURRENT_SPRINT.md` del Sprint 5.
 
-Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional; crear una segunda organización local para la demo «sin fuga».
+Pendiente sin bloquear, para el cierre o el Sprint 6:
+- La demo «desde otra organización, sin fuga» necesita una segunda organización local (operador, ADR-0008).
+- Leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional.
+- Calibrar el umbral (0,40) con más preguntas: con tres documentos separa bien lo relacionado de lo que no lo es (sección 14), pero falta ver las distancias.
+- Los dos artículos de demostración creados para la validación existen solo en la base local, no en `dev-seed`.
 
 ## 8. Evidencias de VD-S4-09
 
@@ -257,4 +262,21 @@ Solo pruebas: no cambia el comportamiento. Nuevas: `AssistantSecurityIntegration
   - **La sesión no va en la dirección:** las preguntas no deben quedar en el historial del navegador ni en enlaces compartidos.
   - **Sin aviso al salir con una pregunta escrita:** el panel sobrevive a la navegación dentro del shell y la pregunta es corta.
 
-**No ejecutado:** recorrido con el backend y Gemini reales (siguiente acción, sección 7).
+**Validación con el backend y Gemini reales (2026-12-23):**
+- Entorno: PostgreSQL de Compose, backend con el perfil `local` y la clave de `.env` (sin facturación), `npm start` y Chrome sin interfaz manejado por el protocolo de DevTools; interfaz en español.
+- Datos: el artículo compartido de la demo («Restablecer la contraseña») y dos artículos creados como propietario por la API, publicados e indexados con `gemini-embedding-001`: «Credenciales filtradas: procedimiento interno» (`INTERNAL`) y «Facturación y facturas» (`SHARED_WITH_CUSTOMERS`).
+- Resultados (registro del backend, una línea por pregunta y sin contenido):
+
+| Rol | Pregunta | Recuperados → enviados | Resultado | Modelo |
+|---|---|---|---|---|
+| Propietario | ¿Qué hago si un cliente dice que sus credenciales se filtraron? | 3 → 1 | `ANSWERED`, 1 cita del documento interno | 978 ms, 458 + 144 tokens |
+| Propietario | ¿Cuándo se envían las facturas? | 3 → 1 | `ANSWERED`, 1 cita de «Facturación y facturas» | 696 ms, 419 + 31 tokens |
+| Propietario | ¿Cuál es el horario de la cafetería? | 3 → 0 | `NO_EVIDENCE` (`NO_EXCERPTS`), sin llamar al modelo | — |
+| Cliente | ¿Qué hago si un cliente dice que sus credenciales se filtraron? | 2 → 0 | `NO_EVIDENCE` con «Nueva solicitud» | — |
+| Cliente | ¿Cuándo se envían las facturas? | 2 → 1 | `ANSWERED`, 1 cita de «Facturación y facturas» | 663 ms, 419 + 21 tokens |
+
+- Al cliente nunca se le recupera el documento interno (2 recuperados frente a 3). Las citas abren su documento: «Abrir artículo» llevó al cliente a `knowledge/{id}` de «Facturación y facturas».
+- Hallazgo corregido: Gemini responde a menudo con viñetas Markdown («* …»), que se veían como texto. `answerBlocks` (sustituye a `answerParagraphs`) convierte en listas las líneas que empiezan por `*`, `-`, `•` o `1.`; el resto del Markdown se muestra como texto, nunca como HTML. 2 pruebas nuevas: 263 en total, 0 fallos.
+- Hallazgo del recorrido, no de la aplicación: la primera tanda envió la pregunta con «¿» y «é» rotos porque el escenario de prueba se escribió en la codificación de Windows; se repitió en UTF-8.
+- Umbral: en cada respuesta, solo 1 de los 3 fragmentos recuperados quedó por debajo de 0,40, y la pregunta sin relación no dejó pasar ninguno. Sirve para estos casos; falta medir las distancias para afinarlo.
+- 8 preguntas en total, dentro de los límites provisionales; ningún 429 ni 503.
