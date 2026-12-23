@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — tres disposiciones para el panel del asistente</title>
+<meta name="claude:search" content="Comparison board of three layouts for the VernuDesk assistant panel inside the approved Canvas shell: Thread (chat transcript with grouped sources), Brief (one answer at a time with source cards) and Evidence (answer beside the cited passages). Each card shows staff and customer screenshots, the no-evidence, limit and unavailable states, pros and cons, and opens a clickable prototype. Sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shell/assets/base.css">
+<style>
+body { background: var(--vd-bg); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 48px 32px 72px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 48px; align-items: end; margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 15px; font-weight: 600; }
+.brand svg { width: 26px; height: 20px; }
+h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 20ch; }
+.lede { margin: 14px 0 0; max-width: 64ch; font-size: 16px; color: var(--vd-text-muted); }
+.chosen { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; }
+.chosen a { color: inherit; }
+.dir.is-chosen { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.advice { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; max-width: 64ch; }
+.try { margin: 0; padding: 16px 18px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); background: var(--vd-surface); font-size: 13px; color: var(--vd-text-muted); }
+.try > strong { display: block; margin-bottom: 6px; color: var(--vd-text); font-size: 13px; }
+.try ul { margin: 0; padding-left: 18px; }
+.try li + li { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.dir { display: flex; flex-direction: column; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); overflow: hidden; }
+.shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vd-border); background: var(--vd-bg); }
+/* The screenshots are the whole app: zoom on the right, where the panel is. */
+.shot img { position: absolute; top: 0; right: 0; display: block; height: 210%; width: auto; max-width: none; transform-origin: top right; transition: transform var(--vd-duration-normal) var(--ease-out); }
+.shot:hover img { transform: scale(1.015); }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr 0.42fr; grid-auto-rows: clamp(110px, 10vw, 160px); gap: 1px; background: var(--vd-border); border-bottom: 1px solid var(--vd-border); }
+.thumbs a { position: relative; display: block; overflow: hidden; background: var(--vd-bg); }
+.thumbs img { position: absolute; top: 0; right: 0; height: 240%; width: auto; max-width: none; display: block; }
+.thumbs .phone img { position: static; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 20px 22px 22px; }
+.body h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.body h2 span { color: var(--vd-text-muted); font-weight: 500; }
+.pitch { margin: 0; font-size: 14px; }
+dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--vd-text-muted); }
+dd { margin: 0; }
+.pros { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pros li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.pros .plus { color: var(--vd-success); font-weight: 600; }
+.pros .minus { color: var(--vd-danger); font-weight: 600; }
+.body .btn { align-self: flex-start; margin-top: auto; text-decoration: none; }
+.common { margin-top: 40px; padding: 22px 24px; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); }
+.common h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.common-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: start; }
+.common ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.common li + li { margin-top: 5px; }
+.common img { width: 100%; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); display: block; }
+.foot { margin-top: 36px; font-size: 13px; color: var(--vd-text-muted); }
+.foot a { color: var(--vd-accent); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 680px; } .intro, .common-grid { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 600px) { .wrap { padding: 28px 16px 56px; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg>VernuDesk</div>
+      <h1>Tres disposiciones para el panel del asistente</h1>
+      <p class="lede">Las tres viven en el segundo canvas del shell aprobado (alternativa D), que se abre con «Ask» o con <kbd>J</kbd>. Usan los mismos datos de ejemplo y las mismas reglas que ya aplica el backend (VD-S4-03 a VD-S4-07). Cambian dos cosas: cómo se presentan las preguntas anteriores y cómo se enseñan las fuentes.</p>
+      <p class="chosen">Elegida el 23-12-2026: <strong>3 · Evidence</strong>, con el número y la página en las pestañas. Detalle en <a href="direction-approved.md">direction-approved.md</a>.</p>
+      <p class="advice">Recomendación inicial: <strong>2 · Brief</strong>. El backend responde cada pregunta por separado, sin memoria de las anteriores, y Brief es la que mejor lo transmite. Un chat (1) invita a preguntar «¿y eso qué significa?», algo que el asistente no entendería.</p>
+    </div>
+    <div class="try">
+      <strong>Qué probar en cada prototipo</strong>
+      <ul>
+        <li>Pulsa una pregunta sugerida. Verás primero la carga y luego la respuesta con sus citas. Pulsa una cita o una fuente para ver el texto citado y abrir el documento.</li>
+        <li>Escribe una pregunta libre. <kbd>Enter</kbd> envía y <kbd>Shift</kbd>+<kbd>Enter</kbd> añade una línea. Pasa de 1000 caracteres para ver el aviso.</li>
+        <li>Cambia a <strong>Lumen Clinics</strong> (cliente), abajo a la izquierda, y pregunta «How are duplicate reminders handled?». La respuesta está en un documento interno, así que el cliente recibe <em>no evidence</em> y se le ofrece abrir una solicitud.</li>
+        <li>En la píldora del prototipo, «Answer as» simula los casos <em>No evidence</em>, <em>Limit</em> (429, con la hora de <code>retryAt</code>) y <em>Unavailable</em> (503, con «Try again»).</li>
+        <li>Cambia de disposición en la misma píldora para comparar con la misma conversación. Prueba también el tema oscuro y el móvil, donde el panel ocupa la pantalla.</li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="grid">
+    <article class="dir">
+      <a class="shot" href="dir-1-thread.html?ask=2,0"><img src="screenshots/a1-staff.png" alt="Disposición 1: conversación con dos preguntas y las fuentes agrupadas por documento bajo cada respuesta" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-1-thread.html?org=lumen&ask=1"><img src="screenshots/b1-customer.png" alt="Disposición 1: un cliente pregunta si puede cancelar una visita" loading="lazy"></a>
+        <a href="dir-1-thread.html?theme=dark"><img src="screenshots/c1-empty-dark.png" alt="Disposición 1: panel vacío con preguntas sugeridas, en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-1-thread.html?ask=2"><img src="screenshots/m1.png" alt="Disposición 1 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>1 · Thread <span>conversación</span></h2>
+        <p class="pitch">Un chat: cada pregunta y su respuesta se apilan, con la caja de texto abajo. Bajo cada respuesta aparecen sus fuentes agrupadas por documento; al desplegarlas se lee el fragmento citado.</p>
+        <dl>
+          <dt>Preguntas</dt><dd>Transcripción de la sesión, la última abajo</dd>
+          <dt>Fuentes</dt><dd>Filas por documento bajo cada respuesta, con el texto citado desplegable</dd>
+          <dt>Aviso</dt><dd>«Each question is answered on its own» sobre la caja</dd>
+          <dt>Vacío</dt><dd>Tres preguntas sugeridas según el rol</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>El patrón que todos conocen; se entiende sin explicación</li>
+          <li><span class="plus">+</span>Las respuestas anteriores siguen a la vista</li>
+          <li><span class="minus">−</span>Promete una conversación que no existe: las preguntas de seguimiento no tienen contexto</li>
+          <li><span class="minus">−</span>Con varias respuestas largas, las fuentes quedan lejos de la pregunta actual</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-1-thread.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-2-brief.html?ask=0,2"><img src="screenshots/a2-staff.png" alt="Disposición 2: la caja de pregunta arriba, una respuesta con citas y tarjetas de fuente con el pasaje citado" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-2-brief.html?org=lumen&ask=How%20are%20duplicate%20reminders%20handled%3F"><img src="screenshots/b2-customer.png" alt="Disposición 2: un cliente pregunta algo que solo cubre un documento interno y recibe «no evidence»" loading="lazy"></a>
+        <a href="dir-2-brief.html?aisim=limit&ask=2"><img src="screenshots/c2-limit.png" alt="Disposición 2: aviso de límite diario con la hora a la que se puede volver a preguntar" loading="lazy"></a>
+        <a class="phone" href="dir-2-brief.html?ask=0"><img src="screenshots/m2.png" alt="Disposición 2 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>2 · Brief <span>una respuesta a la vez</span></h2>
+        <p class="pitch">Como un buscador que responde: la caja va arriba, debajo la respuesta actual con citas en superíndice y, después, una tarjeta por fuente con el pasaje citado. Las preguntas anteriores quedan en «Earlier in this session» y se reabren con un clic.</p>
+        <dl>
+          <dt>Preguntas</dt><dd>Solo la actual; las anteriores, en una lista compacta</dd>
+          <dt>Fuentes</dt><dd>Tarjetas con documento, página y pasaje, siempre visibles</dd>
+          <dt>Aviso</dt><dd>Bajo la caja: de dónde salen las respuestas para ese rol</dd>
+          <dt>Vacío</dt><dd>Tres preguntas sugeridas según el rol</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Deja claro que cada pregunta va sola, como hace el backend</li>
+          <li><span class="plus">+</span>Las fuentes siempre a la vista, junto a la respuesta que las cita</li>
+          <li><span class="plus">+</span>La más sencilla en Angular: una respuesta y una lista</li>
+          <li><span class="minus">−</span>Para comparar dos respuestas hay que alternar entre ellas</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-2-brief.html">Abrir prototipo</a>
+      </div>
+    </article>
+
+    <article class="dir is-chosen">
+      <a class="shot" href="dir-3-evidence.html?ask=2"><img src="screenshots/a3-staff.png" alt="Disposición 3: la respuesta arriba y, debajo, un panel de evidencia con pestañas por pasaje" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-3-evidence.html?org=lumen&theme=dark&ask=0"><img src="screenshots/b3-customer-dark.png" alt="Disposición 3: un cliente pregunta cómo pedir cita, en tema oscuro" loading="lazy"></a>
+        <a href="dir-3-evidence.html?aisim=unavailable&ask=2"><img src="screenshots/c3-unavailable.png" alt="Disposición 3: el asistente no está disponible, con «Try again»" loading="lazy"></a>
+        <a class="phone" href="dir-3-evidence.html?ask=2"><img src="screenshots/m3.png" alt="Disposición 3 en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>3 · Evidence <span>respuesta y pasajes</span></h2>
+        <p class="pitch">Primero la verificación: cada cita de la respuesta selecciona su pasaje en un panel «Evidence» con pestañas, donde se lee el texto, el documento y la página, con «Open». Las preguntas recientes están en un menú.</p>
+        <dl>
+          <dt>Preguntas</dt><dd>Solo la actual; las recientes, en un menú desplegable</dd>
+          <dt>Fuentes</dt><dd>Un pasaje cada vez, elegido desde la cita o la pestaña</dd>
+          <dt>Teclado</dt><dd>Flechas entre pestañas (patrón de pestañas de Angular Aria)</dd>
+          <dt>Vacío</dt><dd>Tres preguntas sugeridas según el rol</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Comprobar una afirmación es un clic; invita a verificar</li>
+          <li><span class="plus">+</span>Encaja con un personal que responde a clientes y necesita la fuente exacta</li>
+          <li><span class="minus">−</span>Las pestañas repiten el título cuando varias citas son del mismo documento</li>
+          <li><span class="minus">−</span>Más piezas interactivas (pestañas, menú, selección enlazada)</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-3-evidence.html">Abrir prototipo</a>
+      </div>
+    </article>
+  </div>
+
+  <section class="common" aria-labelledby="common-title">
+    <h2 id="common-title">Igual en las tres</h2>
+    <div class="common-grid">
+      <ul>
+        <li><strong>Lo decide el servidor</strong>: quién puede usar el asistente (<code>assistant:use</code>), qué documentos se buscan según el rol, el límite de preguntas y qué citas son válidas (VD-S4-03 a VD-S4-06). El panel solo envía la pregunta y el idioma de la interfaz (<code>en</code> o <code>es</code>) a <code>POST …/assistant/questions</code>.</li>
+        <li><strong>Citas y fuentes</strong>: los números <code>[1]</code> de la respuesta coinciden con los de las fuentes, que devuelve el servidor ya verificadas. Cada fuente enlaza con la página del documento en la biblioteca.</li>
+        <li><strong>Sin evidencia</strong> (<code>NO_EVIDENCE</code>): mensaje propio, sin respuesta inventada, con enlaces a la biblioteca y, para los clientes, a «New request».</li>
+        <li><strong>Límite</strong> (429): la hora de <code>retryAt</code> en la zona del navegador. <strong>No disponible</strong> (503): «Try again» con la misma pregunta.</li>
+        <li><strong>Aviso permanente</strong>: las respuestas pueden fallar y las preguntas van al nivel gratuito de Gemini, así que solo deben usarse datos de demostración (VD-047). Etiqueta «AI» en la cabecera.</li>
+        <li><strong>Accesibilidad</strong>: <kbd>J</kbd> abre y <kbd>Esc</kbd> cierra, como ya hace el shell; foco en la caja al abrir; la respuesta se anuncia en una región <code>aria-live</code>; la carga es un esqueleto que respeta <code>prefers-reduced-motion</code>.</li>
+        <li><strong>La sesión vive en memoria</strong>: se pierde al recargar y no se guarda en <code>localStorage</code>. Sin respuestas en streaming ni botones de valoración: no están en el alcance del sprint.</li>
+      </ul>
+      <a href="dir-2-brief.html?org=lumen&ask=How%20are%20duplicate%20reminders%20handled%3F"><img src="screenshots/b2-customer.png" alt="Sin evidencia para un cliente: mensaje propio, «New request» y «Browse help articles»" loading="lazy"></a>
+    </div>
+  </section>
+
+  <p class="foot">Prototipos de VD-S4-08 sobre <a href="../shell/direction-approved.md">la alternativa D aprobada</a> y con la biblioteca de <a href="../knowledge/direction-approved.md">la disposición Page del conocimiento</a>. Datos de ejemplo en memoria: se restablecen al recargar. Nada llama a la API ni a Gemini.</p>
+</div>
+</body>
+</html>

@@ -34,7 +34,7 @@
 | `VD-S4-06` | P0 | BE | Referencias verificables y aviso de falta de evidencia cuando el contexto no basta | VD-S4-04 ✔, VD-S4-05 ✔ | Completado (evidencias en la sección 12) |
 | `VD-S4-07` | P0 | BE | Pruebas de fuga entre organizaciones, acceso interno e inyección de instrucciones en PDF | VD-S4-04 a VD-S4-06 ✔ | Completado (evidencias e inventario en la sección 13) |
 | `VD-S4-09` | P1 | FE | Interfaz en inglés y español: textos marcados y traducidos, selector de idioma y formatos por idioma (VD-049, [ADR-0012](docs/adr/0012-idiomas-de-la-interfaz.md)); antes de `VD-S4-08` | VD-049 ✔ | Completado (evidencias en la sección 8) |
-| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 ✔ | Pendiente |
+| `VD-S4-08` | P1 | FE | Panel del asistente en Angular para clientes y personal; métricas de coste y latencia sin contenido sensible | VD-S4-06 ✔ | En validación: hecho y probado con una API simulada; falta el recorrido con el backend y Gemini reales (evidencias en la sección 14) |
 
 ## 3. Dependencias y bloqueos
 
@@ -63,7 +63,7 @@
 - [ ] Si hay persistencia nueva: migraciones Flyway versionadas (desde `V11`), probadas desde BD vacía; RLS probado con el rol de aplicación.
 - [ ] `ApplicationModules.verify()` pasa; ningún módulo usa `*.internal.*` de otro.
 - [ ] Las pruebas nunca llaman a Gemini ni necesitan clave (modelos deterministas, como `FakeEmbeddingModel`).
-- [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real. *(Última ejecución el 2026-12-23, VD-S4-09; se vuelve a marcar al cerrar el sprint.)*
+- [ ] Si cambió Angular: `npm run build` y `npm test -- --watch=false` ejecutados con resultado real. *(Última ejecución el 2026-12-23, VD-S4-08; se vuelve a marcar al cerrar el sprint.)*
 - [ ] Contratos HTTP, errores y ADR documentados cuando cambian; sin secretos en el repositorio.
 
 ## 6. Registro
@@ -82,12 +82,13 @@
 | 2026-12-23 | VD-S4-04 y VD-S4-05: `POST /api/organizations/{organizationId}/assistant/questions` con respuesta y fuentes; *prompt* con los fragmentos autorizados numerados, delimitados y escapados como datos no confiables; sin fragmentos, `NO_EVIDENCE` sin llamar al modelo; errores 400, 429 con `Retry-After` y 503; registro por pregunta sin contenido y métricas `vernudesk.assistant.*` | `./mvnw test`: 373 pruebas, 0 fallos (14 nuevas). Docker Desktop arrancado para Testcontainers | `VD-S4-06` |
 | 2026-12-23 | VD-S4-06: umbral de distancia provisional (0,40, configurable); señal `NO_EVIDENCE` del modelo; citas verificadas (se quitan las de fragmentos no enviados; sin ninguna válida, `NO_EVIDENCE`); fuentes = solo las citadas (sale el campo `cited`); registro con `retrieved`, `removedCitations` y `reason` | `./mvnw test`: 382 pruebas, 0 fallos (10 nuevas, 1 sustituida) | `VD-S4-07` |
 | 2026-12-23 | VD-S4-07: `AssistantSecurityIntegrationTests` de extremo a extremo (PDF real indexado con inyección, modelo que obedece la inyección, pregunta que pide documentos internos, cambios de visibilidad y publicación, acceso perdido); regla `theAssistantCannotActOnTicketsOrSendMessages`; puente de pruebas `KnowledgeIndexingForTests`; inventario de amenazas | `./mvnw test`: 388 pruebas, 0 fallos (6 nuevas). Mutación: sin el escape del *prompt* fallan 2 de las 5 pruebas nuevas | `VD-S4-08` |
+| 2026-12-23 | VD-S4-08: tres disposiciones clicables del panel ([`docs/design/assistant/`](docs/design/assistant/index.html)); el responsable eligió **Evidence** ([direction-approved.md](docs/design/assistant/direction-approved.md)). `AssistantPanel` en el segundo canvas del shell con `AssistantService` (`POST …/assistant/questions` con el idioma de la interfaz): respuesta con citas que seleccionan su pasaje en pestañas de Angular Aria, enlaces a los documentos, estados sin evidencia, límite por tipo con la hora de `retryAt`, no disponible con «Try again», 403, 404 y 400; menú de preguntas anteriores; 62 mensajes nuevos traducidos | `npm run build`; `npm test -- --watch=false`: 261 pruebas, 0 fallos (18 nuevas); `npm run i18n:check` completo; recorrido en Chrome sin interfaz contra una API simulada (escritorio y móvil, claro y oscuro, inglés y español); auditoría `web-design-guidelines` con 6 correcciones. Sin backend ni Gemini reales | Validar con el backend y Gemini reales |
 
 ## 7. Siguiente acción única
 
-**Empezar `VD-S4-08`:** panel lateral del asistente en el shell para clientes y personal, con `POST …/assistant/questions`: pregunta, respuesta con citas enlazadas a sus documentos, aviso propio para `NO_EVIDENCE`, 429 con la hora de `retryAt`, 503 y el aviso de datos de demostración (ADR-0013 §4); en inglés y español. Antes de construir, enseñar opciones clicables (`ui-ux-pro-max`), y después animaciones y auditoría `web-design-guidelines`.
+**Validar `VD-S4-08` con el backend y Gemini reales (la demo del sprint):** arrancar el backend con la clave y los datos de demostración, abrir el panel con el propietario y con un cliente, hacer la misma pregunta con los dos y comprobar que las fuentes son distintas, que una pregunta sin respuesta da `NO_EVIDENCE` y que las citas abren su documento. Con las mismas preguntas, calibrar el umbral de distancia (0,40). Si todo cuadra, marcar `VD-S4-08` como completada y cerrar el sprint.
 
-Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional, y calibrar con la clave real el umbral de distancia (0,40) con preguntas relacionadas y no relacionadas sobre la demo.
+Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional; crear una segunda organización local para la demo «sin fuga».
 
 ## 8. Evidencias de VD-S4-09
 
@@ -211,3 +212,49 @@ Solo pruebas: no cambia el comportamiento. Nuevas: `AssistantSecurityIntegration
 
 **Límites conocidos (no cubiertos por pruebas automatizadas):** las pruebas usan un modelo de chat falso, así que no demuestran que Gemini obedezca las instrucciones frente a una inyección real; lo que sí demuestran es que, aunque la obedezca, no puede revelar nada que el miembro no pueda leer. Un enlace de *phishing* escrito en un documento autorizado llega a la respuesta como cualquier otro contenido: lo controla quien publica en la biblioteca (`knowledge:manage`).
 
+
+## 14. Evidencias de VD-S4-08
+
+**Diseño:** tres disposiciones clicables en [`docs/design/assistant/`](docs/design/assistant/index.html) (Thread, Brief, Evidence), con `ui-ux-pro-max` para las reglas de UX (etiqueta de IA, región de estado atómica). El responsable eligió Evidence con el número y la página en las pestañas ([direction-approved.md](docs/design/assistant/direction-approved.md)).
+
+**Implementación (Angular):**
+- `assistant/assistant.service.ts`: `POST /api/organizations/{id}/assistant/questions` con la pregunta y el idioma de `LanguageService`; tipos de la respuesta y de las fuentes.
+- `assistant/assistant-rules.ts`: funciones puras. Separa la respuesta en párrafos y citas (descarta las que no tienen fuente y los marcadores `**`), cuenta los caracteres como el servidor, etiqueta las pestañas, describe dónde está cada fuente, resume la evidencia, calcula cuándo volver a preguntar con `Intl` y escribe el mensaje de cada límite.
+- `assistant/assistant-panel.ts` y `.html`: el panel. Sesión en memoria, una pregunta en curso, pestañas de Angular Aria (`ngTabs`, selección que sigue al foco), menú de historial de Angular Aria, estados y región `role="status"`. Se reinicia al cambiar de organización y descarta las respuestas tardías.
+- `shell/organization-shell`: el panel sustituye al marcador «The assistant isn't available yet». Al abrirlo, el foco va a la caja (al botón de cerrar en el móvil); seguir un enlace del panel en el móvil lo cierra.
+- `styles/components/assistant.css` (clases `vd-ai-tag`, `vd-cite`, `vd-evidence-*`, `vd-assistant-*`) e iconos `send`, `history` y `quote`.
+- 62 mensajes nuevos traducidos en `messages.es.json`; se quitan los 2 del marcador.
+
+**Métricas de coste y latencia:** las registra el backend desde VD-S4-05 (`AssistantUsage`: tokens, latencias de recuperación y del modelo, resultado y rol, sin pregunta ni respuesta). El panel no registra nada.
+
+**Animaciones (`animate`, `emil-design-eng`):**
+- Cada estado nuevo entra con `vd-swap-in` (opacidad y 4 px, 180 ms, `--vd-ease-out`).
+- El pasaje elegido desde una cita se tiñe 700 ms (solo color, con WAAPI para poder repetirlo).
+- El botón de enviar se encoge al pulsarlo.
+- Las transiciones nombran sus propiedades.
+- Con `prefers-reduced-motion` no hay desplazamientos ni pulso. Abrir el panel con `J` mantiene la transición que ya tenía el shell.
+
+**Verificación:**
+- `npm run build`: PASÓ, sin avisos.
+- `npm test -- --watch=false`: PASÓ, 261 pruebas, 0 fallos (243 antes; 18 nuevas: 10 del panel, 7 de las reglas y 1 del servicio; la prueba del shell comprueba además el foco al abrir).
+- `npm run i18n:extract` y `npm run i18n:check`: PASÓ, traducciones completas.
+- Recorrido en Chrome sin interfaz, por el protocolo de DevTools, contra una API simulada (los datos son inventados y no se llamó al backend ni a Gemini). Capturas revisadas:
+  - propietario en escritorio: vacío, buscando, respuesta y cita que cambia de pasaje;
+  - cliente en tema oscuro y en español: sin evidencia, límite e historial;
+  - móvil: vacío y respuesta; el enlace «Open PDF» abre el documento y cierra el panel.
+- Corregido en el recorrido: el doble punto tras «12:00 a. m.» en español.
+
+**Auditoría `web-design-guidelines`:**
+- Corregido:
+  - `name` y `autocomplete="off"` en la caja;
+  - texto de ejemplo con «…»;
+  - indicador de carga en el botón de enviar;
+  - `text-balance` en el título vacío;
+  - recuento con `Intl.NumberFormat`;
+  - en el móvil, sin foco automático en la caja (el teclado taparía el panel).
+- Sin corregir, con motivo:
+  - **Mayúsculas de título en botones y encabezados:** la marca usa mayúscula inicial, como el resto de la interfaz.
+  - **La sesión no va en la dirección:** las preguntas no deben quedar en el historial del navegador ni en enlaces compartidos.
+  - **Sin aviso al salir con una pregunta escrita:** el panel sobrevive a la navegación dentro del shell y la pregunta es corta.
+
+**No ejecutado:** recorrido con el backend y Gemini reales (siguiente acción, sección 7).

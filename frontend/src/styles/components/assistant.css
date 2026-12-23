@@ -1,0 +1,200 @@
+/*
+ * The assistant panel (VD-S4-08, disposition "Evidence" in
+ * docs/design/assistant/direction-approved.md): the AI tag, the question, the answer with its
+ * citations, the evidence tabs and passage, the notices and the question box (Tailwind
+ * components layer, VD-044).
+ */
+@layer components {
+  /* Marks content written by AI, next to the panel's title. */
+  .vd-ai-tag {
+    @apply rounded-full border border-line px-1.5 text-[11px] leading-[18px] font-medium tracking-[0.02em] text-muted;
+  }
+
+  .vd-assistant-label {
+    @apply text-caption font-medium text-muted;
+  }
+
+  /* "You asked" and the question. */
+  .vd-assistant-asked {
+    @apply grid gap-0.5 text-label leading-[1.45] font-medium wrap-anywhere whitespace-pre-line;
+  }
+
+  .vd-assistant-asked > span {
+    @apply text-caption font-normal text-muted;
+  }
+
+  /* ---- Answer ---- */
+  .vd-assistant-answer {
+    @apply text-[15px] leading-[1.6] wrap-anywhere;
+  }
+
+  .vd-assistant-answer p {
+    @apply mb-2.5 whitespace-pre-line last:mb-0;
+  }
+
+  /* A citation: selects its source's tab. 24 px of target in a line of text (WCAG 2.5.8 spacing). */
+  .vd-cite {
+    @apply relative -top-px mx-0.5 inline-grid h-5 min-w-5 cursor-pointer place-items-center rounded-[6px] border border-line-control bg-surface px-1 align-middle text-[11px] leading-none font-semibold text-on-accent-subtle tabular-nums;
+    transition:
+      background-color var(--vd-duration-fast) var(--vd-ease-out),
+      border-color var(--vd-duration-fast) var(--vd-ease-out),
+      color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-cite::after {
+    @apply absolute -inset-[3px];
+    content: '';
+  }
+
+  .vd-cite:hover {
+    @apply border-accent;
+  }
+
+  .vd-cite[data-selected] {
+    @apply border-accent bg-accent text-on-action;
+  }
+
+  /* ---- Evidence ---- */
+  .vd-evidence {
+    @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-line pt-3.5;
+  }
+
+  /* Tabs that scroll sideways when they don't fit; the focus ring is drawn inside each one. */
+  .vd-evidence-tabs {
+    @apply flex gap-1 overflow-x-auto;
+    scrollbar-width: none;
+  }
+
+  .vd-evidence-tab {
+    @apply flex h-8 max-w-[180px] flex-none cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface py-1 pr-2.5 pl-1.5 text-caption font-medium text-muted;
+    transition:
+      border-color var(--vd-duration-fast) var(--vd-ease-out),
+      color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-evidence-tab:hover {
+    @apply text-fg;
+  }
+
+  .vd-evidence-tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .vd-evidence-tab[aria-selected='true'] {
+    @apply border-accent text-fg;
+  }
+
+  .vd-evidence-tab__number {
+    @apply inline-grid size-5 flex-none place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-on-accent-subtle tabular-nums;
+  }
+
+  .vd-evidence-panel {
+    @apply grid gap-2.5 rounded-card border border-line bg-page p-3;
+  }
+
+  .vd-evidence-panel[inert] {
+    @apply hidden;
+  }
+
+  .vd-evidence-quote {
+    @apply m-0 border-l-2 border-line-control pl-3 text-label leading-[1.6] wrap-anywhere whitespace-pre-line;
+  }
+
+  /* ---- Notices: no evidence, limit, unavailable ---- */
+  .vd-assistant-notice {
+    @apply flex gap-2.5 rounded-card border border-line bg-page p-3 text-label leading-[1.5];
+  }
+
+  .vd-assistant-notice > vd-icon > svg {
+    @apply mt-0.5 flex-none text-muted;
+  }
+
+  .vd-assistant-notice[data-tone='warning'] > vd-icon > svg {
+    @apply text-warning;
+  }
+
+  .vd-assistant-notice[data-tone='danger'] > vd-icon > svg {
+    @apply text-danger;
+  }
+
+  .vd-assistant-notice p {
+    @apply m-0 text-muted;
+  }
+
+  .vd-assistant-notice .vd-assistant-notice__title {
+    @apply mb-0.5 font-semibold text-fg;
+  }
+
+  .vd-assistant-notice__actions {
+    @apply mt-2.5 flex flex-wrap gap-1.5;
+  }
+
+  /* ---- Empty panel ---- */
+  .vd-assistant-tips {
+    @apply mt-3.5 grid w-full gap-2 p-0 text-left text-label;
+    list-style: none;
+  }
+
+  .vd-assistant-tips li {
+    @apply flex gap-2.5 rounded-card border border-line px-3 py-2.5;
+  }
+
+  .vd-assistant-tips svg {
+    @apply mt-0.5 flex-none text-on-accent-subtle;
+  }
+
+  /* ---- Question box ---- */
+  .vd-assistant-compose {
+    @apply flex items-end gap-2 rounded-[10px] border border-line-control bg-surface py-1.5 pr-1.5 pl-3;
+    transition: border-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-assistant-compose:focus-within {
+    @apply outline-2 outline-offset-1 outline-focus;
+  }
+
+  .vd-assistant-compose[data-invalid] {
+    @apply border-danger;
+  }
+
+  .vd-assistant-compose textarea {
+    @apply max-h-[132px] min-h-8 flex-1 resize-none border-0 bg-transparent py-1.5 text-body leading-[1.5] text-fg outline-none;
+    font: inherit;
+  }
+
+  /* 16 px on phones: iOS zooms into any smaller field when it gets the focus. */
+  .vd-assistant-compose textarea {
+    @apply max-md:text-[16px];
+  }
+
+  .vd-assistant-compose textarea::placeholder {
+    @apply text-muted;
+  }
+
+  .vd-assistant-send {
+    @apply inline-grid size-8 flex-none cursor-pointer place-items-center rounded-button border-0 bg-action text-on-action;
+    transition:
+      background-color var(--vd-duration-fast) var(--vd-ease-out),
+      transform 160ms var(--vd-ease-out);
+  }
+
+  .vd-assistant-send:hover:not(:disabled) {
+    @apply bg-action-hover;
+  }
+
+  .vd-assistant-send:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .vd-assistant-send:disabled {
+    @apply cursor-progress opacity-50;
+  }
+
+  .vd-assistant-count {
+    @apply mt-1.5 text-caption text-muted tabular-nums;
+  }
+
+  .vd-assistant-count[data-over] {
+    @apply text-danger;
+  }
+}

@@ -5,6 +5,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { httpError, query, settle, textOf } from '../../testing/dom';
+import { AssistantService } from '../assistant/assistant.service';
 import { AuthService } from '../auth/auth.service';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { LanguageService } from '../i18n/language.service';
@@ -64,6 +65,7 @@ describe('OrganizationShell', () => {
           withComponentInputBinding(),
         ),
         { provide: OrganizationsService, useValue: { get, list } },
+        { provide: AssistantService, useValue: { ask: vi.fn() } },
         {
           provide: AuthService,
           useValue: {
@@ -216,6 +218,8 @@ describe('OrganizationShell', () => {
     await press('j');
     expect(query(harness.fixture, '#vd-shell').hasAttribute('data-assistant-open')).toBe(true);
     expect(query(harness.fixture, '#vd-assistant').hasAttribute('inert')).toBe(false);
+    // Opening puts the focus in the question box, ready to type.
+    expect(document.activeElement?.id).toBe('vd-assistant-question');
 
     await press('Escape');
     expect(query(harness.fixture, '#vd-shell').hasAttribute('data-assistant-open')).toBe(false);

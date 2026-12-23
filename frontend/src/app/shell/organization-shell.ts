@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { AssistantPanel } from '../assistant/assistant-panel';
 import { AuthService } from '../auth/auth.service';
 import { AccountOrganization, OrganizationsService, roleLabel } from '../organizations/organizations.service';
 import { Icon } from '../shared/icon';
@@ -22,12 +23,14 @@ const SECTION_LABELS: Record<string, string> = { members: $localize`Members`, in
 const LANGUAGE_ITEM = 'language:';
 const TICKETS_SECTION = 'tickets';
 const KNOWLEDGE_SECTION = 'knowledge';
+/** Below this width the assistant covers the page (the `md` breakpoint of theme.css). */
+const NARROW = '(max-width: 760px)';
 
 /**
  * Application Shell (VD-031, VD-S1-10), alternative D as approved in
  * docs/design/shell/direction-approved.md: sidebar on the frame (logo, role-based navigation,
  * account, organization selector at the bottom) that collapses to icons, the work on a raised
- * canvas, and the assistant as a second canvas opened on demand (no AI until Sprint 4).
+ * canvas, and the assistant as a second canvas opened on demand (AssistantPanel, VD-S4-08).
  *
  * The organization comes from the address, but only the server's answer is trusted: an
  * organization the account cannot open answers 404 and the person goes back to the picker.
@@ -36,7 +39,7 @@ const KNOWLEDGE_SECTION = 'knowledge';
 @Component({
   selector: 'vd-organization-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Menu, MenuItem, MenuTrigger],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Menu, MenuItem, MenuTrigger, AssistantPanel],
   providers: [ActiveOrganization, ShellCrumb],
   templateUrl: './organization-shell.html',
   host: {
@@ -64,6 +67,7 @@ export class OrganizationShell {
   protected readonly navOpen = signal(false);
   /** Account and organization menus (Angular Aria: keyboard, focus and closing, VD-044). */
   private readonly menus = viewChildren(Menu);
+  private readonly assistantPanel = viewChild(AssistantPanel);
   protected readonly signingOut = signal(false);
 
   protected readonly roleLabel = roleLabel;
@@ -155,8 +159,28 @@ export class OrganizationShell {
     this.assistantOpen.set(opening);
     this.closeMenus();
     this.navOpen.set(false);
-    const target = opening ? '#vd-assistant-close' : '#vd-assistant-toggle';
-    setTimeout(() => this.document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
+    // Opening puts the focus in the question box, except on a phone, where the keyboard would
+    // cover the panel: there it goes to the close button. Closing gives it back to the button.
+    setTimeout(() => {
+      if (opening && this.narrow()) {
+        this.document.querySelector<HTMLElement>('#vd-assistant-close')?.focus({ preventScroll: true });
+      } else if (opening) {
+        this.assistantPanel()?.focusBox();
+      } else {
+        this.document.querySelector<HTMLElement>('#vd-assistant-toggle')?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  /** On a phone the panel covers the page, so following one of its links closes it to show the page. */
+  protected afterAssistantLink(): void {
+    if (this.assistantOpen() && this.narrow()) {
+      this.assistantOpen.set(false);
+    }
+  }
+
+  private narrow(): boolean {
+    return this.document.defaultView?.matchMedia?.(NARROW).matches ?? false;
   }
 
   /** A choice in the account menu: a theme, a language (reloads the page, ADR-0012) or signing out. */

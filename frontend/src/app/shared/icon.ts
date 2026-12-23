@@ -44,7 +44,10 @@ export type IconName =
   | 'download'
   | 'globe'
   | 'trash'
-  | 'pencil';
+  | 'pencil'
+  | 'send'
+  | 'history'
+  | 'quote';
 
 /**
  * Lucide icons (ISC licence, BRAND_GUIDELINES.md), inlined so the app needs no icon library.
@@ -274,6 +277,19 @@ export type IconName =
         @case ('pencil') {
           <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
           <path d="m15 5 4 4" />
+        }
+        @case ('send') {
+          <path d="m5 12 7-7 7 7" />
+          <path d="M12 19V5" />
+        }
+        @case ('history') {
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        }
+        @case ('quote') {
+          <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+          <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
         }
       }
     </svg>

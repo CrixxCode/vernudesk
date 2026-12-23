@@ -273,23 +273,7 @@
         <div
           class="flex h-full w-[var(--vd-shell-assistant)] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[var(--vd-shell-canvas-shadow)] max-md:w-full max-md:rounded-none max-md:border-0"
         >
-          <header class="flex h-[52px] flex-none items-center gap-[10px] border-b border-line pr-[10px] pl-4">
-            <span class="inline-grid size-7 place-items-center rounded-[8px] bg-accent-subtle text-on-accent-subtle">
-              <vd-icon name="sparkles" [size]="16" />
-            </span>
-            <h2 class="flex-1 text-[14px] font-semibold" id="vd-assistant-title" i18n>Assistant</h2>
-            <button class="vd-icon-button" id="vd-assistant-close" type="button" aria-label="Close assistant" i18n-aria-label (click)="toggleAssistant()">
-              <vd-icon name="x" [size]="18" />
-            </button>
-          </header>
-          <div class="grid flex-1 content-center justify-items-center gap-2 overflow-y-auto overscroll-contain p-6 text-center text-muted">
-            <span class="vd-empty__icon"><vd-icon name="sparkles" [size]="22" /></span>
-            <h3 class="text-[15px] font-semibold text-fg" i18n>The assistant isn't available yet</h3>
-            <p class="max-w-[34ch] text-label" i18n>
-              It will answer questions using only {{ organization.name }}'s knowledge base that your role can read, and
-              show the sources of each answer.
-            </p>
-          </div>
+          <vd-assistant-panel [organization]="organization" (closed)="toggleAssistant()" (navigated)="afterAssistantLink()" />
         </div>
       </aside>
     </div>
