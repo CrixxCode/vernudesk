@@ -33,7 +33,7 @@ Set-Location backend
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
 
-Así también se importa `GEMINI_API_KEY`, la clave opcional de los embeddings (siguiente párrafo).
+Así también se importa `GEMINI_API_KEY`, la clave opcional de los embeddings y del chat del asistente (más abajo).
 
 Deja esta terminal abierta. Comprueba `http://localhost:8080/actuator/health` en el navegador: el estado general y el componente `db` deben ser `UP`. Flyway aplica automáticamente las migraciones pendientes al iniciar, con el rol dueño; el backend se conecta con el rol de aplicación.
 
@@ -70,7 +70,7 @@ Para que la indexación termine, el backend necesita calcular los embeddings con
 1. En [Google AI Studio](https://aistudio.google.com/apikey), crea una clave de API en un proyecto **sin cuenta de facturación**. Así no puede generar cargos: si se agota la cuota gratuita, Google responde con un error, no con una factura.
 2. Escríbela en `.env` como `GEMINI_API_KEY=` y vuelve a importar las variables antes de arrancar el backend.
 
-Sin clave, el backend arranca y avisa una vez en el registro, y los documentos quedan en «pendiente» hasta que la configures. Usa **solo datos de demostración**: Google puede usar lo que recibe su nivel gratuito. No pegues la clave en ningún otro sitio ni la subas a Git.
+Sin clave, el backend arranca y avisa una vez en el registro, y los documentos quedan en «pendiente» hasta que la configures. La misma clave sirve para el chat del asistente (ADR-0013); sin ella, el asistente no está disponible. Usa **solo datos de demostración**: Google puede usar lo que recibe su nivel gratuito. No pegues la clave en ningún otro sitio ni la subas a Git.
 
 Para dar de alta una organización (VD-S1-04, [ADR-0008](adr/0008-alta-de-organizaciones-por-el-operador.md)), inicia sesión en Swagger UI con `operator@demo.vernudesk.test` y usa la sección **Platform**: `POST /api/platform/organizations` con `{"slug":"acme","name":"Acme Support"}` devuelve el `id` de la organización (ya `ACTIVE`, sin miembros); `POST /api/platform/organizations/{organizationId}/first-admin-invitation` con `{"email":"…","role":"OWNER"}` (u `ADMIN`) devuelve una sola vez el `token` y el `acceptUrl`, que se acepta como cualquier otra invitación. Mientras la organización no tenga un `OWNER` ni un `ADMIN` activos, una nueva primera invitación revoca la anterior; después responde `409`. El operador recibe `404` si intenta leer la organización o sus miembros.
 

@@ -1,7 +1,7 @@
 # ADR-0013: Modelo de chat, límites de consumo y datos registrados del asistente
 
 - **Fecha:** 2026-12-23
-- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. Se implementa desde `VD-S4-02`.
+- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. Se implementa desde `VD-S4-02` (hecha: modelo de chat y búsqueda pública de `knowledge`; ver «Notas de implementación»).
 - **Decisiones relacionadas:** VD-016 (RAG con Spring AI dentro del monolito), VD-047 y [ADR-0011](0011-embeddings-modelos-de-ia-y-pgvector.md) (IA gratuita de Gemini, solo datos de demostración), VD-048 (búsqueda filtrada `ChunkSearch`), VD-039 (sin piezas del diseño v1.0 sin aprobación, como las conversaciones persistentes), VD-036 y [ADR-0006](0006-catalogo-rbac-y-matriz-de-permisos.md) (permiso `assistant:use` para los cuatro roles), VD-049 (interfaz en dos idiomas), P-16 (auditoría sin planificar).
 
 ## Contexto
@@ -173,6 +173,16 @@ Una petición de una línea («Reply with the single word OK.») a la API de Gem
 - **El nivel gratuito responde con Flash-Lite** y la configuración elegida es válida. La respuesta trae el recuento de tokens (`usageMetadata`), que alimenta los registros del punto 5.
 - **3.8 Flash no fue fiable** en la prueba, lo que confirma la elección.
 - **Las RPM y RPD siguen sin conocerse:** la API no las devuelve. El tope global queda en el valor provisional hasta leer el panel de AI Studio (`aistudio.google.com/rate-limit`).
+
+## Notas de implementación
+
+**`VD-S4-02` (2026-12-23):**
+- **Dependencia:** `spring-ai-google-genai` 2.1.1, el artefacto del modelo sin su *starter*, por lo mismo que los embeddings: el modelo se construye solo si `vernudesk.assistant.chat.api-key` (`GEMINI_API_KEY`) tiene valor (`assistant.internal.ChatModelConfiguration`). Propiedades `vernudesk.assistant.chat.*`: modelo, `temperature`, `max-output-tokens`, `thinking-level` y `timeout`.
+- **Sin reintentos en ninguna capa:** `RetryPolicy.withMaxRetries(0)` en Spring AI y `HttpRetryOptions.attempts(1)` en el cliente de Google, que reintenta por su cuenta si no se le dice. El tiempo máximo va en `HttpOptions.timeout`, en milisegundos.
+- **Tokens:** Spring AI devuelve `GoogleGenAiUsage`, con los tokens de razonamiento en `getThoughtsTokenCount()` (nulo con `MINIMAL` en la comprobación real).
+- **Recuperación:** el asistente llama al contrato público `knowledge.KnowledgeSearch`, que comprueba la membresía antes de enviar la pregunta a Google y pide su vector como `RETRIEVAL_QUERY`. Sigue contando como la petición de embeddings de cada pregunta del punto 3.
+- **Pruebas:** `TestDatabase` deja vacías las dos claves, así que ninguna prueba llama a Gemini aunque la variable exista. La regla de arquitectura exigida es más estricta que la de esta ADR: fuera de `knowledge.internal` y `assistant.internal` nadie depende de Spring AI ni del cliente de Google.
+- **Pendiente para `VD-S4-03` en adelante:** límites, registro por pregunta, métricas y la API HTTP.
 
 ## Preguntas que se plantearon
 

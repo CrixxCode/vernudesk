@@ -55,6 +55,10 @@ public final class TestDatabase {
 		registry.add("vernudesk.storage.root", () -> STORAGE_ROOT.toString());
 		// The tests run the indexer themselves, so that no background run touches their data (ADR-0010).
 		registry.add("vernudesk.knowledge.indexing.scheduler-enabled", () -> "false");
+		// Tests never call Gemini, even when GEMINI_API_KEY is in the environment: they use fake
+		// models (ADR-0011, ADR-0013).
+		registry.add("vernudesk.knowledge.embeddings.api-key", () -> "");
+		registry.add("vernudesk.assistant.chat.api-key", () -> "");
 	}
 
 	/** Opens a connection as the owner role, used by tests to create throwaway tables. */

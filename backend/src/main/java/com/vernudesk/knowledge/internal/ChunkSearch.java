@@ -12,8 +12,9 @@ import com.vernudesk.organizations.OrganizationPermission;
 
 /**
  * Finds the chunks closest to a query vector among those a member may consult (VD-S3-06, VD-048).
- * It is the only way to query the vectors; the assistant of Sprint 4 will reach it through a
- * contract of this module, and no controller may use it ({@code ApplicationModulesTests}).
+ * It is the only way to query the vectors; the assistant reaches it through the public
+ * {@link com.vernudesk.knowledge.KnowledgeSearch} (VD-S4-02), and no controller may use it
+ * ({@code ApplicationModulesTests}).
  *
  * <p>The filters are applied in the database, before anything is returned or handed to a model:
  * <ul>

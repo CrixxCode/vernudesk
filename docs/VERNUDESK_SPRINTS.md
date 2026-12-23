@@ -255,7 +255,7 @@ Una historia o sprint se considera terminado únicamente cuando:
 **Historias y tareas**
 
 - [x] **VD-S4-01 (P0):** seleccionar proveedor/modelos de chat y embeddings, límites de consumo y datos; registrar ADR. *Completada el 2026-12-23: VD-050, [ADR-0013](./adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md).*
-- [ ] **VD-S4-02 (P0):** integrar Spring AI dentro de `assistant` a través de contratos de `knowledge` y `organizations`.
+- [x] **VD-S4-02 (P0):** integrar Spring AI dentro de `assistant` a través de contratos de `knowledge` y `organizations`. *Completada el 2026-12-23: `knowledge.KnowledgeSearch` y el modelo de chat de ADR-0013 en `assistant.internal`.*
 - [ ] **VD-S4-03 (P0):** resolver contexto (`organization_id`, identidad, rol) del servidor antes de recuperar documentos.
 - [ ] **VD-S4-04 (P0):** responder a clientes usando exclusivamente documentos `SHARED_WITH_CUSTOMERS` de su organización.
 - [ ] **VD-S4-05 (P0):** responder a agentes usando documentos compartidos e internos de su organización.
@@ -413,4 +413,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: embeddings reales comprobados, `VD-S4-09` hecha y `VD-S4-01` decidida (VD-050, `gemini-3.5-flash-lite`); sigue `VD-S4-02`. La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.
+**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: embeddings reales comprobados, `VD-S4-09` hecha y `VD-S4-01` decidida (VD-050, `gemini-3.5-flash-lite`) y `VD-S4-02` hecha (búsqueda pública de `knowledge` y modelo de chat); sigue `VD-S4-03`. La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.

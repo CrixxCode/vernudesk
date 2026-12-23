@@ -50,8 +50,8 @@ class ApplicationModulesTests {
 	/**
 	 * Vectors are organization data that may reveal the text they come from (ADR-0011): no
 	 * controller reads them, searches them or calls the embedding provider. Only the background
-	 * indexer writes them, and only {@code ChunkSearch} queries them, for the assistant of Sprint 4
-	 * (VD-048).
+	 * indexer writes them, and only {@code ChunkSearch} queries them (VD-048), which the assistant
+	 * reaches through the public {@code KnowledgeSearch} after a membership check (VD-S4-02).
 	 */
 	@Test
 	void noControllerTouchesTheVectorsOrTheEmbeddingProvider() {
@@ -73,6 +73,24 @@ class ApplicationModulesTests {
 			.orShould()
 			.dependOnClassesThat()
 			.resideInAPackage("org.springframework.ai..")
+			.check(classes);
+	}
+
+	/**
+	 * Only two places talk to the AI provider (ADR-0011, ADR-0013): the knowledge module, for
+	 * embeddings, and the assistant module, for the chat model. Everything else, the public
+	 * contracts of both modules included, goes through them, so no other code can send
+	 * organization content out of the backend or bypass the limits and logs of the assistant.
+	 */
+	@Test
+	void onlyTheKnowledgeAndAssistantInternalsUseTheAiProvider() {
+		var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+			.importPackages("com.vernudesk");
+		noClasses().that()
+			.resideOutsideOfPackages("com.vernudesk.knowledge.internal..", "com.vernudesk.assistant.internal..")
+			.should()
+			.dependOnClassesThat()
+			.resideInAnyPackage("org.springframework.ai..", "com.google.genai..")
 			.check(classes);
 	}
 }

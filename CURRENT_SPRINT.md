@@ -13,7 +13,7 @@
 
 - **Proveedor (VD-047, [ADR-0011](docs/adr/0011-embeddings-modelos-de-ia-y-pgvector.md)):** solo niveles gratuitos de Google Gemini, sin cuenta de facturación y con datos de demostración. Los embeddings `gemini-embedding-001` (768) ya están implementados en `knowledge`. El chat usará un modelo Gemini Flash gratuito, con la misma `GEMINI_API_KEY`. Pasar a un modelo de pago exige una decisión nueva del responsable.
 - **Qué queda de `VD-S4-01`:** el proveedor ya está elegido. Falta fijar el modelo Flash concreto según lo que ofrezca entonces el nivel gratuito, los límites de consumo por organización y qué se registra de cada pregunta. Se documenta como nota de ADR-0011 o, si cambia algo de lo decidido, con una decisión nueva.
-- **Módulo `assistant`:** existe vacío y puede depender de `organizations` y `knowledge`. Usará la búsqueda de fragmentos mediante un contrato público de `knowledge` (`VD-S4-02`). Hoy `ChunkSearch` es interno, sin HTTP, y solo devuelve fragmentos de documentos publicados y visibles. Ese contrato también calculará el vector de la pregunta.
+- **Módulo `assistant`:** puede depender de `organizations` y `knowledge`. Desde `VD-S4-02` tiene el modelo de chat (`ChatModelConfiguration`, solo con clave) y `AssistantModel`, todavía sin HTTP. Recupera con el contrato público `knowledge.KnowledgeSearch`: comprueba la membresía, calcula el vector de la pregunta y busca con `ChunkSearch`, que es interno y solo devuelve fragmentos de documentos publicados y visibles.
 - **Permisos (matriz v1, ADR-0006):** `assistant:use` lo tienen los cuatro roles. La recuperación aplica además `knowledge:read_internal` o `knowledge:read_shared`: el cliente solo recupera documentos `SHARED_WITH_CUSTOMERS` y el personal también los `INTERNAL`. Toda pregunta empieza con `OrganizationAccess.require(…)`.
 - **Contexto del servidor (AGENTS.md §8):** organización, identidad y rol se resuelven en el backend. El filtro por organización, visibilidad y publicación se aplica **antes** de construir el contexto del modelo. Nunca se confía en lo que envíe el navegador.
 - **Conversaciones (VD-039):** el MVP no exige guardar conversaciones completas. Persistirlas, versionar los *prompts* o guardar trazas del diseño de datos v1.0 necesita una aprobación expresa.
@@ -27,7 +27,7 @@
 | Historia | Prioridad | Área | Resultado esperado | Depende de | Estado |
 |---|---|---|---|---|---|
 | `VD-S4-01` | P0 | DOC | Modelo de chat Flash gratuito, límites de consumo y datos registrados | VD-047 ✔ (proveedor); comprobación real de Gemini ✔ | Completado: VD-050, [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) |
-| `VD-S4-02` | P0 | BE | Spring AI dentro de `assistant` mediante contratos públicos de `knowledge` y `organizations` | VD-S4-01 | Pendiente |
+| `VD-S4-02` | P0 | BE | Spring AI dentro de `assistant` mediante contratos públicos de `knowledge` y `organizations` | VD-S4-01 ✔ | Completado (evidencias en la sección 9) |
 | `VD-S4-03` | P0 | BE | Contexto (organización, identidad y rol) resuelto en el servidor antes de recuperar | VD-S4-02 | Pendiente |
 | `VD-S4-04` | P0 | BE | Respuestas a clientes solo con documentos `SHARED_WITH_CUSTOMERS` de su organización | VD-S4-03 | Pendiente |
 | `VD-S4-05` | P0 | BE | Respuestas al personal con documentos compartidos e internos de su organización | VD-S4-03 | Pendiente |
@@ -77,10 +77,11 @@
 | 2026-12-23 | Comprobación real de Gemini: `GEMINI_API_KEY` en `.env` (proyecto sin facturación) y backend reiniciado; el artículo de la demo pasó a `INDEXED` dos segundos después del arranque, con 1 fragmento y 1 vector | Consulta de solo lectura en PostgreSQL: modelo `gemini-embedding-001`, 768 dimensiones, 768 valores distintos de cero, norma 0,584 (a 768 dimensiones Gemini no normaliza; la distancia coseno no se ve afectada), cola vacía y sin errores | Proponer `VD-S4-01` |
 | 2026-12-23 | Propuesta de [ADR-0013](docs/adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md) para `VD-S4-01` (sería VD-050): `gemini-3.5-flash-lite` configurable, una pregunta por respuesta, límites propios en memoria y registros sin contenido; sin implementar | Solo documentación; páginas oficiales de Google AI Studio (precios, límites, modelos y retiradas) y de Spring AI 2.1.1 consultadas | Respuestas del responsable a ADR-0013 |
 | 2026-12-23 | ADR-0013 aceptado con todas las opciones recomendadas (VD-050): `gemini-3.5-flash-lite`. Prueba de una línea con la clave real | `gemini-3.5-flash-lite`: HTTP 200 en 2,4 s y, con razonamiento `MINIMAL` y `temperature` 0,2, en 0,9 s. `gemini-3.8-flash`: sin respuesta en 60 s, 400 con `MINIMAL` y 503 por alta demanda con `LOW` | `VD-S4-02` |
+| 2026-12-23 | VD-S4-02: contrato público `knowledge.KnowledgeSearch` (membresía antes de enviar la pregunta, vector `RETRIEVAL_QUERY`, búsqueda filtrada) y modelo de chat de `assistant` (`spring-ai-google-genai`, solo con clave, sin reintentos ni herramientas); regla de arquitectura nueva | `./mvnw test`: 344 pruebas, 0 fallos (15 nuevas). Comprobación real fuera de las pruebas: vector de pregunta de 768 dimensiones y distancia menor para la pregunta relacionada | `VD-S4-03` |
 
 ## 7. Siguiente acción única
 
-**Empezar `VD-S4-02`:** Spring AI dentro de `assistant` con el modelo de VD-050 (`gemini-3.5-flash-lite`, construido solo si hay clave), a través de un contrato público de `knowledge` para la búsqueda filtrada (`ChunkSearch` es interno) y de `organizations` para la autorización (`assistant:use`).
+**Empezar `VD-S4-03`:** el servicio del asistente en `assistant` que, para cada pregunta, exige `assistant:use` con `OrganizationAccess` y resuelve en el servidor la organización, la cuenta y el rol antes de llamar a `KnowledgeSearch`; con los límites de ADR-0013 (longitud de la pregunta y cuotas diarias) aplicados antes de gastar cuota.
 
 Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para ajustar el tope global provisional.
 
@@ -101,3 +102,19 @@ Pendiente sin bloquear: leer en el panel de AI Studio las RPM y RPD reales para 
 - `npm run build`: PASÓ. `npm test -- --watch=false`: 28 archivos, 243 pruebas, 0 fallos. Nuevas: elección del idioma y su valor por defecto, carga de traducciones y caída a inglés, `LanguageService`, selector de acceso, idioma desde el menú de cuenta, formatos `es-CO`, `detailOf` y fallos de indexación en los dos idiomas.
 - Recorrido real (Chrome sin interfaz, backend y `ng serve` locales) en español con propietario (escritorio), cliente (390 px) y agente (900 px): Inicio, bandeja, ticket, nuevo ticket, biblioteca, documento, miembros, invitaciones, nuevo artículo, subida de PDF, menú de cuenta y acceso. Sin textos en inglés ni errores de consola; vuelta a inglés desde el selector de acceso. Para ver un ticket se creó uno local de demostración, con una respuesta y una nota interna.
 - Auditoría `web-design-guidelines`: corregidos el estado *hover* de las opciones de tema e idioma y dos regresiones de espaciado vistas en el recorrido. No se aplica «Title Case» en botones y títulos: la marca usa mayúscula inicial.
+
+## 9. Evidencias de VD-S4-02
+
+**`knowledge`, contrato público para el asistente:**
+- `KnowledgeSearch.search(organizationId, question, limit)` devuelve `KnowledgeExcerpt` (documento, título, `ARTICLE` o `PDF`, fragmento, página, texto y distancia), como máximo 20. Lo implementa `internal.KnowledgeSearchService` en tres pasos, para no tener una transacción abierta mientras responde Google: una transacción corta comprueba la membresía con `OrganizationAccess.requireAny(knowledge:manage | read_internal | read_shared)`; la pregunta se convierte en vector fuera de transacción; `ChunkSearch` vuelve a comprobar la membresía y filtra en la base de datos por organización, publicación, visibilidad y modelo.
+- Una pregunta sobre otra organización devuelve `404` (`OrganizationNotFoundException`) **antes** de salir del backend. Sin modelo de embeddings o con un fallo del proveedor: `KnowledgeSearchUnavailableException`, sin la pregunta en el mensaje.
+- `ChunkEmbedder.embedQuery` pide el vector con `RETRIEVAL_QUERY`, la pareja de los `RETRIEVAL_DOCUMENT` de los fragmentos, repitiendo el modelo y las 768 dimensiones: las opciones de una petición sustituyen a las del modelo y, sin modelo, Spring AI pondría el suyo por defecto.
+
+**`assistant`, modelo de chat (ADR-0013):**
+- `spring-ai-google-genai` 2.1.1 sin su *starter*. `ChatModelConfiguration` construye `GoogleGenAiChatModel` solo si `vernudesk.assistant.chat.api-key` (`GEMINI_API_KEY`) tiene valor: `gemini-3.5-flash-lite`, `temperature` 0,2, 1.024 tokens de salida, razonamiento `MINIMAL`, sin Google Search ni herramientas, 30 s de tiempo máximo y ningún reintento (ni en Spring AI ni en el cliente de Google, `HttpRetryOptions.attempts(1)`).
+- `AssistantModel.reply(instrucciones, mensaje)` envía un mensaje de sistema y uno de usuario, sin historial, y devuelve el texto, cómo terminó, los tokens (entrada, salida y razonamiento) y la latencia. Cualquier fallo es `AssistantUnavailableException`, sin el contenido de la petición.
+- `TestDatabase` deja vacías las dos claves: las pruebas no llaman a Gemini aunque la variable exista en el entorno.
+
+**Verificación (2026-12-23):**
+- `./mvnw test`: PASÓ, 344 pruebas, 0 fallos (329 antes). Nuevas: `KnowledgeSearchIntegrationTests` (6: cliente solo compartidos, personal también internos, borradores nunca; fuente de artículo y de PDF con página y límite; otra organización y sin sesión sin llamar al proveedor; sin modelo, membresía primero; proveedor caído sin la pregunta en el mensaje; argumentos no válidos), `ChunkEmbedderTests` (+2), `ChatModelConfigurationTests` (2), `AssistantModelTests` (4) y la regla `onlyTheKnowledgeAndAssistantInternalsUseTheAiProvider` en `ApplicationModulesTests` (`ApplicationModules.verify()` también pasa).
+- Comprobación real con la clave, fuera de las pruebas y con un texto inventado: vector de pregunta de 768 dimensiones; distancia coseno 0,32 entre «¿Cómo cambio mi contraseña?» y un texto en inglés sobre restablecer la contraseña, frente a 0,47 con «¿Cuándo llega mi factura?».

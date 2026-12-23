@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingOptions;
+import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingOptions.TaskType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -76,6 +79,32 @@ class ChunkEmbedder {
 			vectors.addAll(embedded);
 		}
 		return vectors;
+	}
+
+	/**
+	 * The vector of a question (VD-S4-02), comparable with the chunks' because it comes from the
+	 * same model and size. It is asked for as a query ({@code RETRIEVAL_QUERY}), the counterpart
+	 * of the {@code RETRIEVAL_DOCUMENT} vectors of the chunks. The options name the model and the
+	 * size again because they replace the model's own, and without a model they would bring Spring
+	 * AI's default one. Provider errors are thrown as they are: for a question, the caller decides.
+	 */
+	float[] embedQuery(String question) {
+		var model = models.getIfAvailable();
+		if (model == null) {
+			throw new IllegalStateException("No embedding model is configured");
+		}
+		var options = GoogleGenAiTextEmbeddingOptions.builder()
+			.model(modelName)
+			.dimensions(DIMENSIONS)
+			.taskType(TaskType.RETRIEVAL_QUERY)
+			.build();
+		var response = model.call(new EmbeddingRequest(List.of(question), options));
+		if (response == null || response.getResults().size() != 1) {
+			throw new IllegalStateException("The embedding model did not return one vector for the question");
+		}
+		var vector = response.getResults().get(0).getOutput();
+		check(vector);
+		return vector;
 	}
 
 	private static void check(float[] vector) {

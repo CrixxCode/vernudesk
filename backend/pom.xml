@@ -90,6 +90,12 @@
 			<groupId>org.springframework.ai</groupId>
 			<artifactId>spring-ai-google-genai-embedding</artifactId>
 		</dependency>
+		<!-- Chat of the assistant with the Gemini free tier (ADR-0013, VD-050). Also without the
+		     starter, for the same reason (assistant.internal.ChatModelConfiguration). -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-google-genai</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
