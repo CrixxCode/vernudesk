@@ -3,7 +3,7 @@
 > **Versión:** 0.3  
 > **Fecha de referencia:** 9 de diciembre de 2026  
 > **Estado:** **propuesto**, pendiente de ajustar a la duración real de las vacaciones y a la capacidad disponible  
-> **Estado de implementación:** Sprint 0 completado el 2026-12-01; Sprint 1 completado el 2026-12-18; **Sprint 2 activo, EN CURSO**. Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md), [`SPRINT_1_CIERRE.md`](./SPRINT_1_CIERRE.md) y [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
+> **Estado de implementación:** Sprint 0 completado el 2026-12-01; Sprint 1 el 2026-12-18; Sprint 2 el 2026-12-22; Sprints 3 y 4 el 2026-12-23; **Sprint 5 activo, EN CURSO**. Evidencia en [`SPRINT_0_CIERRE.md`](./SPRINT_0_CIERRE.md) a [`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md) y en [`../CURRENT_SPRINT.md`](../CURRENT_SPRINT.md).
 > **Nombre comercial:** VernuDesk es **provisional**; no se presupone disponibilidad de marca  
 > **Ubicación:** `docs/VERNUDESK_SPRINTS.md` (equivale a `SPRINTS.md`); rutas como `docs/adr/` son relativas a la raíz del repositorio.  
 > **Cambio de stack:** Angular + TypeScript reemplaza React como frontend. No cambia la duración ni el alcance aprobado de los sprints.
@@ -260,21 +260,23 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [x] **VD-S4-04 (P0):** responder a clientes usando exclusivamente documentos `SHARED_WITH_CUSTOMERS` de su organización. *Completada el 2026-12-23: `POST …/assistant/questions` (`AssistantAnswers`, `AssistantPrompts`, `AssistantUsage`).*
 - [x] **VD-S4-05 (P0):** responder a agentes usando documentos compartidos e internos de su organización. *Completada el 2026-12-23, con el mismo código que `VD-S4-04`.*
 - [x] **VD-S4-06 (P0):** devolver referencias verificables y un mensaje de falta de evidencia cuando el contexto no sustente una respuesta. *Completada el 2026-12-23: umbral de distancia provisional, `NO_EVIDENCE` y citas verificadas (`Citations`).*
-- [x] **VD-S4-07 (P0):** pruebas de fuga entre empresas, acceso interno y contenido de PDF con intentos de *prompt injection*. *Completada el 2026-12-23: `AssistantSecurityIntegrationTests`, regla de arquitectura e inventario de amenazas en `CURRENT_SPRINT.md`.*
+- [x] **VD-S4-07 (P0):** pruebas de fuga entre empresas, acceso interno y contenido de PDF con intentos de *prompt injection*. *Completada el 2026-12-23: `AssistantSecurityIntegrationTests`, regla de arquitectura e inventario de amenazas en [`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md).*
 - [x] **VD-S4-09 (P1):** interfaz en inglés y español con `@angular/localize`, selector de idioma y formatos por idioma (VD-049, [ADR-0012](./adr/0012-idiomas-de-la-interfaz.md)); se hace antes de `VD-S4-08`. *Completada el 2026-12-23.*
 - [x] **VD-S4-08 (P1):** interfaz Angular mínima de consulta para clientes y agentes; registrar métricas de coste/latencia sin guardar contenido sensible innecesario. *Completada el 2026-12-23: panel con la disposición Evidence, validado con el backend y Gemini reales; las métricas las registra el backend desde VD-S4-05.*
 
 **Criterios de aceptación**
 
-- [ ] Pregunta del cliente no recupera documentos internos de su empresa.
-- [ ] Ningún rol recupera documentos de otra organización.
-- [ ] Las citas corresponden a documentos/fragments realmente recuperados y autorizados.
-- [ ] Ante ausencia de contexto, el asistente no inventa una resolución.
-- [ ] La IA no cierra ni asigna tickets ni ejecuta operaciones de negocio.
+- [x] Pregunta del cliente no recupera documentos internos de su empresa.
+- [x] Ningún rol recupera documentos de otra organización.
+- [x] Las citas corresponden a documentos/fragments realmente recuperados y autorizados.
+- [x] Ante ausencia de contexto, el asistente no inventa una resolución.
+- [x] La IA no cierra ni asigna tickets ni ejecuta operaciones de negocio.
 
 **Demo:** misma consulta con cuenta cliente y agente, distinta disponibilidad de fuentes; consulta desde otra empresa sin fuga.  
 **Riesgo a vigilar:** recuperación insegura, alucinaciones y costos de invocación.  
 **Entregables:** motor RAG, dos vistas de asistente y pruebas de autorización.
+
+**Cerrado el 2026-12-23:** objetivo logrado; cierre y evidencias en [`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md). Los criterios se demuestran con pruebas y la demo cliente frente a personal se hizo con Gemini real; la demo «desde otra empresa, sin fuga» no se hizo con datos reales (la demo local tiene una sola organización) y pasa al Sprint 6 junto con la calibración del umbral y los límites reales del nivel gratuito.
 
 ### Sprint 5 — Email y métricas básicas
 
@@ -413,4 +415,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 3 cerrado el 2026-12-23 ([`SPRINT_3_CIERRE.md`](./SPRINT_3_CIERRE.md)). Sprint 4 en curso: embeddings reales comprobados, `VD-S4-09` hecha y `VD-S4-01` decidida (VD-050, `gemini-3.5-flash-lite`) `VD-S4-02` hecha (búsqueda pública de `knowledge` y modelo de chat) `VD-S4-03` hecha (contexto y límites en el servidor) `VD-S4-04` y `VD-S4-05` hechas (respuestas con fuentes por HTTP) `VD-S4-06` hecha (umbral, falta de evidencia y citas verificadas) y `VD-S4-07` hecha (pruebas de seguridad de extremo a extremo) y `VD-S4-08` hecha (panel Evidence en Angular, validado con Gemini real); sigue el cierre del sprint. La recuperación del asistente se filtra por organización, visibilidad y publicación antes de construir el contexto del modelo.
+**Siguiente paso recomendado:** Sprint 4 cerrado el 2026-12-23 ([`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md)): el asistente responde con fuentes y recupera solo lo que cada miembro puede leer, filtrado por organización, visibilidad y publicación antes de construir el contexto del modelo. Sprint 5 en curso: la primera acción es `VD-S5-01`, proponer el ADR del proveedor de correo (P-3) con opciones gratuitas o muy baratas.

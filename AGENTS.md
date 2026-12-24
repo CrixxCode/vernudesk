@@ -2,7 +2,7 @@
 
 > **Propósito:** instrucciones permanentes para cualquier agente de programación que trabaje en este repositorio.  
 > **Proyecto:** VernuDesk (nombre provisional; no implica disponibilidad comercial).  
-> **Última revisión:** 2026-12-23 · Sprints 0, 1, 2 y 3 completados; Sprint 4 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
+> **Última revisión:** 2026-12-23 · Sprints 0 a 4 completados; Sprint 5 en curso. La existencia de archivos o código debe comprobarse siempre en el repositorio actual.
 
 ## 1. Lecturas obligatorias y prioridades
 
@@ -196,8 +196,8 @@ Si solo estás diseñando, separa expresamente **propuesta** de **implementació
 | 1 | Fundación de BD con RLS, identidad, organizaciones, RBAC, invitaciones, autorización, UI mínima y shell | Completado (2026-12-18) |
 | 2 | Tickets, comentarios, asignación y adjuntos | Completado (2026-12-22) |
 | 3 | Artículos, PDF, permisos e indexación | Completado (2026-12-23) |
-| 4 | RAG de agentes/clientes y fuentes | En curso |
-| 5 | Entrada de email, notificaciones y dashboard mínimo | Planificado |
+| 4 | RAG de agentes/clientes y fuentes | Completado (2026-12-23) |
+| 5 | Entrada de email, notificaciones y dashboard mínimo | En curso |
 | 6 | Endurecimiento, pruebas integrales, despliegue y demo | Planificado |
 
 No adelantar integraciones de sprints futuros sin una dependencia real. Los sprints son un plan adaptable, no autorización para implementar todo de una vez. La siguiente acción concreta está siempre en `CURRENT_SPRINT.md`.

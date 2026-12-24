@@ -2,7 +2,7 @@
 
 VernuDesk es una plataforma SaaS de Helpdesk **multitenant** en desarrollo. Su propósito es que distintas organizaciones gestionen, en una misma plataforma y con sus datos aislados, sus solicitudes de soporte, clientes, agentes, tickets, base de conocimientos y asistentes de IA. Es principalmente un proyecto de aprendizaje y portafolio; el nombre es provisional.
 
-> **Estado actual (2026-12-09):** el [Sprint 0](docs/SPRINT_0_CIERRE.md) está completado: base técnica de backend, frontend, PostgreSQL y pruebas. El Sprint 1 (identidad, organizaciones y autorización) está planificado; seguimiento en [CURRENT_SPRINT.md](CURRENT_SPRINT.md). **Todavía no hay funcionalidades de negocio implementadas.**
+> **Estado actual (2026-12-23):** Sprints 0 a 4 completados (fundamentos; identidad, organizaciones y autorización; tickets; base de conocimientos; asistente RAG con fuentes). El Sprint 5 (correo y métricas básicas) está en curso; seguimiento en [CURRENT_SPRINT.md](CURRENT_SPRINT.md) y cierres en `docs/SPRINT_N_CIERRE.md`. Algunas secciones de este README describen un estado anterior y están pendientes de actualizar.
 
 ## Funcionalidades previstas del MVP
 
