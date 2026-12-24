@@ -270,8 +270,9 @@
         aria-labelledby="vd-assistant-title"
         [attr.inert]="assistantOpen() ? null : ''"
       >
+        <!-- Relative: the panel's visually hidden texts stay inside it, also while it is closed. -->
         <div
-          class="flex h-full w-[var(--vd-shell-assistant)] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[var(--vd-shell-canvas-shadow)] max-md:w-full max-md:rounded-none max-md:border-0"
+          class="relative flex h-full w-[var(--vd-shell-assistant)] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[var(--vd-shell-canvas-shadow)] max-md:w-full max-md:rounded-none max-md:border-0"
         >
           <vd-assistant-panel [organization]="organization" (closed)="toggleAssistant()" (navigated)="afterAssistantLink()" />
         </div>

@@ -1,5 +1,6 @@
 package com.vernudesk.knowledge.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +62,21 @@ class ChunkSearch {
 		var member = access.requireAny(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE,
 				OrganizationPermission.KNOWLEDGE_READ_INTERNAL, OrganizationPermission.KNOWLEDGE_READ_SHARED);
 		return embeddings.nearest(organizationId, embedder.modelName(), query, readsInternal(member), limit);
+	}
+
+	/**
+	 * The chunks with these ids that the member may consult, with the same filters as
+	 * {@link #search} except the model: only the organization, published documents and, unless the
+	 * member reads internal documents, only those shared with customers. Their distance is 0.
+	 */
+	@Transactional(readOnly = true)
+	public List<ChunkMatch> passages(UUID organizationId, Collection<UUID> chunkIds) {
+		var member = access.requireAny(organizationId, OrganizationPermission.KNOWLEDGE_MANAGE,
+				OrganizationPermission.KNOWLEDGE_READ_INTERNAL, OrganizationPermission.KNOWLEDGE_READ_SHARED);
+		if (chunkIds.isEmpty()) {
+			return List.of();
+		}
+		return embeddings.passages(organizationId, chunkIds, readsInternal(member));
 	}
 
 	/** The library's managers consult what the staff consult: every published document. */

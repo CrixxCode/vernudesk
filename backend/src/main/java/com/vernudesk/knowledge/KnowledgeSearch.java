@@ -1,5 +1,6 @@
 package com.vernudesk.knowledge;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,4 +30,22 @@ public interface KnowledgeSearch {
 	 * failed to turn the question into a vector
 	 */
 	List<KnowledgeExcerpt> search(UUID organizationId, String question, int limit);
+
+	/** The most passages {@link #passages} looks up at once: 100 turns of 5 sources. */
+	int MAX_PASSAGES = 500;
+
+	/**
+	 * The current passages with these ids that the member may consult now, in no particular order:
+	 * those of published documents of the organization, and only shared ones unless the member
+	 * reads internal documents (VD-S5-13, ADR-0015 section 4). An id that is not returned names a
+	 * passage that no longer exists (its document changed, VD-048) or that the member may not read
+	 * now. No embedding model is needed, and the distance of each passage is 0.
+	 *
+	 * @throws IllegalArgumentException with more than {@link #MAX_PASSAGES} ids
+	 * @throws com.vernudesk.organizations.OrganizationNotFoundException if the account is not an
+	 * active member of an active organization with that id
+	 * @throws com.vernudesk.organizations.OrganizationAccessDeniedException if the member may read
+	 * no knowledge
+	 */
+	List<KnowledgeExcerpt> passages(UUID organizationId, Collection<UUID> chunkIds);
 }

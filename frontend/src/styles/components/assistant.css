@@ -1,8 +1,9 @@
 /*
  * The assistant panel (VD-S4-08, disposition "Evidence" in
- * docs/design/assistant/direction-approved.md): the AI tag, the question, the answer with its
- * citations, the evidence tabs and passage, the notices and the question box (Tailwind
- * components layer, VD-044).
+ * docs/design/assistant/direction-approved.md, as a thread since VD-S5-12): the AI tag, the turns
+ * of the conversation, the answer with its citations, the evidence of each answer with its tabs
+ * and passage, the notices, the question box and, since VD-S5-13, the list of saved conversations
+ * (direction A of docs/design/assistant-history/) (Tailwind components layer, VD-044).
  */
 @layer components {
   /* Marks content written by AI, next to the panel's title. */
@@ -14,13 +15,36 @@
     @apply text-caption font-medium text-muted;
   }
 
-  /* "You asked" and the question. */
-  .vd-assistant-asked {
-    @apply grid gap-0.5 text-label leading-[1.45] font-medium wrap-anywhere whitespace-pre-line;
+  /* ---- Thread ---- */
+  /* One question and its reply; a new turn scrolls to the top of the panel with a little air. */
+  .vd-assistant-turn {
+    @apply grid min-w-0 scroll-mt-3 gap-2.5;
   }
 
-  .vd-assistant-asked > span {
-    @apply text-caption font-normal text-muted;
+  /* The member's question, on the right as in any conversation. */
+  .vd-assistant-question {
+    @apply max-w-[86%] justify-self-end rounded-[12px_12px_4px_12px] bg-accent-subtle px-3 py-2 text-label leading-[1.55] wrap-anywhere whitespace-pre-line;
+  }
+
+  /* Under a reply to a greeting: it states no fact, so it needs no source. */
+  .vd-assistant-chat-note {
+    @apply -mt-1 flex items-center gap-1.5 text-caption text-muted;
+  }
+
+  /* Where the conversation the assistant still sees begins. */
+  .vd-assistant-memory {
+    @apply flex items-center gap-2 text-caption text-muted;
+  }
+
+  .vd-assistant-memory::before,
+  .vd-assistant-memory::after {
+    @apply h-px flex-1 bg-line;
+    content: '';
+  }
+
+  /* Where an opened conversation comes from: "From your history · last message 2 hours ago". */
+  .vd-assistant-resumed {
+    @apply flex items-center justify-center gap-1.5 text-caption text-muted;
   }
 
   /* ---- Answer ---- */
@@ -49,6 +73,19 @@
     @apply text-muted;
   }
 
+  /* A Markdown heading of the model: a lead-in to the block below, not a heading of the page. */
+  .vd-assistant-answer .vd-assistant-answer__heading {
+    @apply mt-3.5 mb-1.5 font-semibold first:mt-0;
+  }
+
+  .vd-assistant-answer strong {
+    @apply font-semibold;
+  }
+
+  .vd-assistant-answer code {
+    @apply rounded-[4px] border border-line bg-raised px-1 font-mono text-[13px];
+  }
+
   /* A citation: selects its source's tab. 24 px of target in a line of text (WCAG 2.5.8 spacing). */
   .vd-cite {
     @apply relative -top-px mx-0.5 inline-grid h-5 min-w-5 cursor-pointer place-items-center rounded-[6px] border border-line-control bg-surface px-1 align-middle text-[11px] leading-none font-semibold text-on-accent-subtle tabular-nums;
@@ -71,9 +108,50 @@
     @apply border-accent bg-accent text-on-action;
   }
 
-  /* ---- Evidence ---- */
+  /* ---- Evidence: open under the newest answer, folded to one line under the older ones ---- */
   .vd-evidence {
-    @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-line pt-3.5;
+    @apply grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-card border border-line;
+  }
+
+  .vd-evidence__toggle {
+    @apply flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-card border-0 bg-transparent py-2 pr-2.5 pl-3 text-left;
+    transition: background-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-evidence__toggle:hover {
+    @apply bg-page;
+  }
+
+  .vd-evidence__toggle:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .vd-evidence__toggle[aria-expanded='true'] {
+    @apply rounded-b-none;
+  }
+
+  .vd-evidence__title {
+    @apply text-caption font-medium text-fg;
+  }
+
+  /* The chevron turns to say open or folded: a fast state change, transform only. */
+  .vd-evidence__chevron > svg {
+    @apply text-muted;
+    transition: transform 160ms var(--vd-ease-out);
+  }
+
+  .vd-evidence__toggle[aria-expanded='true'] .vd-evidence__chevron > svg {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-evidence__chevron > svg {
+      transition: none;
+    }
+  }
+
+  .vd-evidence__body {
+    @apply grid min-w-0 gap-2 px-2.5 pb-2.5;
   }
 
   /* Tabs that scroll sideways when they don't fit; the focus ring is drawn inside each one. */
@@ -103,6 +181,31 @@
 
   .vd-evidence-tab__number {
     @apply inline-grid size-5 flex-none place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-on-accent-subtle tabular-nums;
+  }
+
+  /* A saved answer's source that can't be read now: said in its tab and in its panel, never hidden. */
+  .vd-evidence-tab[data-unavailable] {
+    @apply italic;
+  }
+
+  .vd-evidence-tab[data-unavailable] .vd-evidence-tab__number {
+    @apply bg-page text-muted not-italic;
+  }
+
+  .vd-evidence-gone {
+    @apply flex gap-2.5 text-label leading-[1.5] text-muted;
+  }
+
+  .vd-evidence-gone > vd-icon > svg {
+    @apply mt-0.5 flex-none;
+  }
+
+  .vd-evidence-gone p {
+    @apply m-0;
+  }
+
+  .vd-evidence-gone .vd-evidence-gone__title {
+    @apply mb-0.5 font-semibold text-fg;
   }
 
   .vd-evidence-panel {
@@ -213,5 +316,103 @@
 
   .vd-assistant-count[data-over] {
     @apply text-danger;
+  }
+
+  /* ---- Saved conversations: the list that takes the thread's place ---- */
+  /* It enters with a short slide from the side, so the panel reads as one place with two views. */
+  .vd-history {
+    animation: vd-history-in var(--vd-duration-normal) var(--vd-ease-out) both;
+  }
+
+  @keyframes vd-history-in {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+  }
+
+  .vd-history-group {
+    @apply mb-0.5 px-2 text-caption font-medium text-muted;
+  }
+
+  .vd-history-list {
+    @apply m-0 grid gap-0.5 p-0;
+    list-style: none;
+  }
+
+  .vd-history-row {
+    @apply relative flex items-center gap-0.5 rounded-button;
+    transition: background-color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-history-row:hover,
+  .vd-history-row:focus-within {
+    @apply bg-[var(--vd-hover)];
+  }
+
+  .vd-history-row[data-current] {
+    @apply bg-accent-subtle;
+  }
+
+  .vd-history-open {
+    @apply grid min-h-12 min-w-0 flex-1 cursor-pointer gap-0.5 rounded-button border-0 bg-transparent px-2 py-[7px] text-left text-fg;
+  }
+
+  .vd-history-open:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .vd-history-open[aria-busy='true'] {
+    @apply cursor-progress;
+  }
+
+  .vd-history-title {
+    @apply truncate text-label font-medium;
+  }
+
+  .vd-history-meta {
+    @apply truncate text-caption text-muted tabular-nums;
+  }
+
+  /* Delete shows on hover and focus with a fine pointer, and always on touch screens. */
+  .vd-history-delete {
+    @apply mr-1 opacity-0;
+    transition:
+      opacity var(--vd-duration-fast) var(--vd-ease-out),
+      color var(--vd-duration-fast) var(--vd-ease-out);
+  }
+
+  .vd-history-row:hover .vd-history-delete,
+  .vd-history-row:focus-within .vd-history-delete {
+    @apply opacity-100;
+  }
+
+  .vd-history-delete:hover {
+    @apply text-danger;
+  }
+
+  @media (hover: none) {
+    .vd-history-delete {
+      @apply opacity-100;
+    }
+  }
+
+  .vd-history-confirm {
+    @apply grid gap-2 rounded-button border border-line bg-page p-2.5 text-label;
+  }
+
+  .vd-history-confirm p {
+    @apply m-0 wrap-anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vd-history {
+      animation: none;
+    }
+
+    .vd-history-delete,
+    .vd-history-row {
+      transition: none;
+    }
   }
 }

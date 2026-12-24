@@ -44,20 +44,35 @@ Para explorar y probar la API, abre `http://localhost:8080/swagger-ui.html` (sol
 Las cuentas nuevas solo se crean aceptando una invitación (VD-S1-08), y para invitar hace falta una cuenta con permiso en una organización. Para empezar, carga los datos de demostración en el PostgreSQL de Compose **después** de que el backend haya arrancado una vez (necesita las migraciones aplicadas). Desde la raíz del repositorio:
 
 ```powershell
-Get-Content docker/postgres/dev-seed/demo-data.sql -Raw | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$DB_OWNER_USER" -d "$POSTGRES_DB"'
+docker compose cp docker/postgres/dev-seed/demo-data.sql database:/tmp/demo-data.sql
+docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$DB_OWNER_USER" -d "$POSTGRES_DB" -f /tmp/demo-data.sql'
 ```
 
-Todas las cuentas usan la contraseña `VernuDesk-Demo-2026`. La organización es `demo` («Demo Organization»), activa.
+El archivo se copia al contenedor en lugar de pasarlo por una tubería porque Windows PowerShell 5.1 convertiría las tildes de los artículos en `?`. Las mismas dos órdenes funcionan en Git Bash.
+
+Todas las cuentas usan la contraseña `VernuDesk-Demo-2026`. Hay dos organizaciones activas: `demo` («Demo Organization») y `harbor` («Harbor Demo»). La segunda sirve para comprobar que nada cruza entre organizaciones, tampoco en el asistente.
 
 | Cuenta | Rol |
 |---|---|
 | `owner@demo.vernudesk.test` («Demo Owner») | `OWNER` de `demo` |
 | `admin@demo.vernudesk.test` («Demo Admin») | `ADMIN` de `demo` |
-| `agent@demo.vernudesk.test` («Demo Agent») | `AGENT` de `demo` |
+| `agent@demo.vernudesk.test` («Demo Agent») | `AGENT` de `demo` y `CUSTOMER` de `harbor` (la misma cuenta con un rol distinto en cada organización) |
 | `customer@demo.vernudesk.test` («Demo Customer») | `CUSTOMER` de `demo` |
 | `operator@demo.vernudesk.test` («Demo Operator») | `PLATFORM_OPERATOR`, sin membresía (no ve ninguna organización) |
+| `owner@harbor.vernudesk.test` («Harbor Owner») | `OWNER` de `harbor` |
+| `customer@harbor.vernudesk.test` («Harbor Customer») | `CUSTOMER` de `harbor` |
 
-El script se ejecuta como rol dueño en una sola transacción y fija el contexto de organización para respetar RLS. Necesita las migraciones hasta `V5` (catálogo RBAC). Se puede repetir: conserva las mismas filas y restablece contraseñas, roles y estados. Si otra fila ya usa uno de esos correos o el *slug*, o la organización ya tiene otro `OWNER` activo, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que es la API del operador descrita abajo (VD-038). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
+Cada organización tiene una biblioteca publicada de artículos de demostración, inventados y en español, con uno en inglés. Algunos son internos y otros están compartidos con los clientes, y son la base de las respuestas del asistente.
+- **En `demo`:** contraseña, facturación, reembolsos (política compartida y excepciones internas), credenciales filtradas, incidencias críticas, horario de soporte y exportación de datos.
+- **En `harbor`:** una política de reembolsos distinta (saldo a favor en 30 días), seguimiento de envíos y un procedimiento interno.
+
+El script los deja en la cola de indexación. Con `GEMINI_API_KEY`, el backend los indexa en unos segundos; sin ella, quedan «pendientes».
+
+Preguntas para probar el asistente:
+- «Me cobraron hace 20 días, ¿me pueden reembolsar?»: el personal de `demo` recibe también la excepción interna y el cliente solo la política compartida.
+- «¿Puedo pedir que me devuelvan el dinero?» con `agent@demo.vernudesk.test` en `harbor`: responde con la política de Harbor, nunca con la de `demo`.
+
+El script se ejecuta como rol dueño en una sola transacción y fija el contexto de cada organización para respetar RLS. Necesita las migraciones hasta `V10`. Se puede repetir: conserva las mismas filas y restablece contraseñas, roles y estados. Los artículos que se cambiaron desde la biblioteca, en el título, el texto, la visibilidad o la publicación, vuelven a su versión y se indexan de nuevo, igual que los que fallaron; los demás no se tocan. Si otra fila ya usa uno de esos correos o el *slug*, o la organización ya tiene otro `OWNER` activo, falla y no cambia nada. **No lo ejecutes fuera de tu entorno local:** la contraseña está publicada en el repositorio. No es una migración de Flyway ni está en `initdb/`, así que nunca se ejecuta solo. Tampoco es el mecanismo de alta de organizaciones, que es la API del operador descrita abajo (VD-038). `DemoSeedIntegrationTests` lo ejecuta contra las migraciones en cada `mvnw test`.
 
 Con esos datos, en Swagger UI: `GET /api/auth/csrf`, después `POST /api/auth/login` con la cuenta de demostración y, por último, `GET /api/auth/me` o `GET /api/organizations` (devuelve `demo` con el rol de la cuenta; vacío para el operador). Con el `id` de `demo`, `GET /api/organizations/{organizationId}` y `GET /api/organizations/{organizationId}/members` muestran la autorización por permiso: el cliente lee la organización pero recibe `403` en los miembros, y el operador recibe `404` en ambas.
 

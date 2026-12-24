@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -70,6 +71,9 @@ class AssistantContextsIntegrationTests {
 	@Autowired
 	private AssistantContexts contexts;
 
+	@Value("${vernudesk.assistant.retrieval.max-distance}")
+	private double maxDistance;
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -120,8 +124,8 @@ class AssistantContextsIntegrationTests {
 		var alpha = createOrganization();
 		var agent = createMember(alpha, "AGENT");
 		var near = excerpt("Open Settings.", 0.05);
-		var atTheLimit = excerpt("Choose Security.", 0.40);
-		var far = excerpt("Invoices are sent monthly.", 0.41);
+		var atTheLimit = excerpt("Choose Security.", maxDistance);
+		var far = excerpt("Invoices are sent monthly.", maxDistance + 0.01);
 		var unrelated = excerpt("The office is closed on Sundays.", 0.9);
 		when(knowledge.search(alpha, "Reset?", AssistantContexts.MAX_EXCERPTS))
 			.thenReturn(List.of(near, atTheLimit, far, unrelated));
@@ -130,6 +134,8 @@ class AssistantContextsIntegrationTests {
 
 		assertEquals(List.of(near, atTheLimit), context.excerpts());
 		assertEquals(4, context.retrieved());
+		// Every distance is kept for the log, the dropped ones too.
+		assertEquals(List.of(0.05, maxDistance, maxDistance + 0.01, 0.9), context.distances());
 	}
 
 	@Test

@@ -2,6 +2,7 @@
 
 - **Fecha:** 2026-12-23
 - **Historia:** VD-S4-08 · **Marco:** segundo canvas de la alternativa D del Application Shell ([`../shell/direction-approved.md`](../shell/direction-approved.md), VD-031), con las fuentes enlazadas a la [disposición Page del conocimiento](../knowledge/direction-approved.md)
+- **Sustituida en parte el 2026-12-24** por el [hilo con la evidencia bajo cada respuesta](../assistant-thread/direction-approved.md) (VD-S5-12): cabecera, panel vacío, sesión y evidencia. El resto sigue vigente.
 - **Prototipo de referencia:** [`dir-3-evidence.html`](dir-3-evidence.html). Capturas: `screenshots/a3-staff.png`, `b3-customer-dark.png`, `c3-unavailable.png`, `m3.png`.
 
 ## Qué se mostró

@@ -32,6 +32,11 @@ enum AnswerLanguage {
 		throw new InvalidQuestionException("The language must be en or es");
 	}
 
+	/** The code the browser sends and the turns keep: {@code en} or {@code es}. */
+	String code() {
+		return code;
+	}
+
 	/** The name the instructions to the model use. */
 	String englishName() {
 		return englishName;

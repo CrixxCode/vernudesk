@@ -216,7 +216,8 @@ class AssistantAnswersIntegrationTests {
 		var prompt = chat.prompts.get(chat.prompts.size() - 1);
 		var instructions = prompt.getInstructions().get(0).getText();
 		var message = prompt.getInstructions().get(1).getText();
-		assertTrue(instructions.endsWith("Answer in Spanish, whatever the language of the excerpts."));
+		assertTrue(instructions.endsWith("Answer in Spanish, whatever the language of the excerpts, the history or the "
+				+ "question."));
 		assertTrue(message.endsWith("<question>\n" + SHARED_TEXT + "\n</question>"), "the question, stripped");
 		var everything = instructions + message;
 		for (var secret : List.of(alpha.toString(), shared.toString(), customer.userId().toString(),
@@ -226,38 +227,42 @@ class AssistantAnswersIntegrationTests {
 	}
 
 	@Test
-	void withoutAnyAuthorizedExcerptTheModelIsNotAsked() throws Exception {
+	void withoutAnyAuthorizedExcerptTheModelIsAskedWithNoneAndCannotCite() throws Exception {
 		var alpha = createOrganization();
 		var admin = createMember(alpha, "ADMIN");
 		var customer = createMember(alpha, "CUSTOMER");
 		// Only internal knowledge: a customer has nothing to be answered with.
 		article(alpha, admin, "Passwords for staff", INTERNAL_TEXT, "INTERNAL", "PUBLISHED");
 
+		// The model is asked (it might be a greeting, VD-S5-12), but with no excerpt its citation is
+		// of nothing, so its answer is not shown.
 		ask(alpha, customer, INTERNAL_TEXT).andExpect(status().isOk())
 			.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
 			.andExpect(jsonPath("$.answer").doesNotExist())
 			.andExpect(jsonPath("$.sources.length()").value(0));
 
-		assertTrue(chat.prompts.isEmpty());
+		assertEquals(1, chat.prompts.size());
+		assertEquals("<excerpts>\n</excerpts>\n\n", chat.lastExcerpts());
 	}
 
 	@Test
-	void excerptsFarFromTheQuestionAreNotSentAndWithoutOthersTheModelIsNotAsked(CapturedOutput output)
-			throws Exception {
+	void excerptsFarFromTheQuestionAreNotSent(CapturedOutput output) throws Exception {
 		var alpha = createOrganization();
 		var admin = createMember(alpha, "ADMIN");
 		// Readable by the admin, but unrelated to the question: far beyond the maximum distance.
 		article(alpha, admin, "Billing", "Invoices are sent on the first day of each month.", "INTERNAL", "PUBLISHED");
+		chat.answer = prompt -> reply("NO_EVIDENCE");
 
 		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
 			.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
 			.andExpect(jsonPath("$.sources.length()").value(0));
 
-		assertTrue(chat.prompts.isEmpty());
+		assertFalse(chat.lastExcerpts().contains("Billing"), "the far excerpt is not sent");
 		assertTrue(logLine(output, alpha).contains("outcome=NO_EVIDENCE"));
 		assertTrue(logLine(output, alpha).contains("retrieved=1 excerpts=0 cited=0"));
-		assertTrue(logLine(output, alpha).contains("reason=NO_EXCERPTS"));
+		assertTrue(logLine(output, alpha).contains("reason=MODEL_FOUND_NONE"));
 
+		chat.answer = prompt -> reply("Go to Settings, Security [1].");
 		article(alpha, admin, "Passwords", SHARED_TEXT, "INTERNAL", "PUBLISHED");
 		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk()).andExpect(jsonPath("$.sources.length()").value(1));
 		assertFalse(chat.lastExcerpts().contains("Billing"), "only the close excerpt is sent");
@@ -310,6 +315,142 @@ class AssistantAnswersIntegrationTests {
 			.andExpect(jsonPath("$.sources[0].documentId").value(shared.toString()));
 
 		assertTrue(logLine(output, alpha).contains("cited=1 removedCitations=2"));
+	}
+
+	@Test
+	void aGreetingGetsAShortReplyWithoutSources(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+		chat.answer = prompt -> reply("**CHAT:** Hi! Ask me anything about the help articles.");
+
+		ask(alpha, customer, "Hello!").andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("CONVERSATION"))
+			.andExpect(jsonPath("$.answer").value("Hi! Ask me anything about the help articles."))
+			.andExpect(jsonPath("$.sources.length()").value(0));
+
+		assertEquals(1, chat.prompts.size(), "the model is asked without any excerpt");
+		var logged = logLine(output, alpha);
+		assertTrue(logged.contains("outcome=CONVERSATION"), logged);
+		assertTrue(logged.contains("excerpts=0 cited=0"), logged);
+		assertFalse(logged.contains("Ask me anything"), "never the reply");
+	}
+
+	@Test
+	void aLongOrEmptyReplyWithoutSourcesIsNotShown(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var customer = createMember(alpha, "CUSTOMER");
+
+		for (var unfit : List.of("CHAT: " + "Refunds always take one day. ".repeat(20), "CHAT:   ")) {
+			chat.answer = prompt -> reply(unfit);
+			ask(alpha, customer, "Hello!").andExpect(status().isOk())
+				.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
+				.andExpect(jsonPath("$.answer").doesNotExist())
+				.andExpect(content(not(containsString("Refunds"))));
+			assertTrue(logLine(output, alpha).contains("reason=CONVERSATION_REJECTED"));
+		}
+	}
+
+	@Test
+	void aMarkedReplyThatCitesIsCheckedAsAnAnswer() throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		var shared = article(alpha, admin, "Passwords", SHARED_TEXT, "SHARED_WITH_CUSTOMERS", "PUBLISHED");
+
+		chat.answer = prompt -> reply("CHAT: Go to Settings, Security [1].");
+		ask(alpha, admin, SHARED_TEXT).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("ANSWERED"))
+			.andExpect(jsonPath("$.answer").value("Go to Settings, Security [1]."))
+			.andExpect(jsonPath("$.sources[0].documentId").value(shared.toString()));
+
+		// With nothing to cite, the same kind of reply cannot pass for a conversation.
+		chat.answer = prompt -> reply("CHAT: Refunds take one day [3].");
+		ask(alpha, admin, "Hello!").andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"));
+	}
+
+	@Test
+	void aFollowUpIsFoundWithThePreviousQuestionAndANewTopicWithTheQuestionAlone(CapturedOutput output)
+			throws Exception {
+		var alpha = createOrganization();
+		var admin = createMember(alpha, "ADMIN");
+		var previous = "What about refunds?";
+		var question = "And how long does it take?";
+		// The fake embeddings find a chunk only by its exact text: one equals the follow-up search, the
+		// other the question alone, and the third a follow-up searched with the thanks in between.
+		var followUp = article(alpha, admin, "Refund times", previous + "\n" + question, "INTERNAL", "PUBLISHED");
+		var alone = article(alpha, admin, "Durations", question, "INTERNAL", "PUBLISHED");
+		article(alpha, admin, "Thanks", "Thanks!\n" + question, "INTERNAL", "PUBLISHED");
+		// The first turn is saved as the conversation's start, here without evidence.
+		chat.answer = prompt -> reply("NO_EVIDENCE");
+		var first = ask(alpha, admin, previous).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("NO_EVIDENCE"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		var conversationId = UUID.fromString(JsonPath.read(first, "$.conversationId"));
+		// A thanks in between is conversation: the follow-up is still searched with the topic (VD-053).
+		chat.answer = prompt -> reply("CHAT: You're welcome.");
+		ask(alpha, admin, "Thanks!", null, conversationId).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("CONVERSATION"));
+		chat.answer = prompt -> reply("Five days [1][2].");
+
+		var body = ask(alpha, admin, question, null, conversationId).andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("ANSWERED"))
+			.andExpect(jsonPath("$.conversationId").value(conversationId.toString()))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		List<String> documents = JsonPath.read(body, "$.sources[*].documentId");
+		assertEquals(Set.of(followUp.toString(), alone.toString()), Set.copyOf(documents));
+		var message = chat.lastMessage();
+		assertTrue(message.startsWith("<history>\n<turn>\n<question>\nWhat about refunds?\n</question>\n<answer>\n"
+				+ "(No answer"), message);
+		assertTrue(message.contains("<question>\nThanks!\n</question>\n<answer>\nYou're welcome.\n</answer>"), message);
+		assertTrue(message.endsWith("<question>\n" + question + "\n</question>"));
+		assertTrue(logLine(output, alpha).contains("historyTurns=2 retrieved=3 excerpts=2"));
+
+		// A new conversation has no history, so the follow-up text is not searched. Another admin asks,
+		// since each member has 3 questions a day here.
+		var otherAdmin = createMember(alpha, "ADMIN");
+		chat.answer = prompt -> reply("CHAT: Hello!");
+		var greeting = ask(alpha, otherAdmin, "Thanks!").andExpect(status().isOk())
+			.andExpect(jsonPath("$.conversationId").value(not(conversationId.toString())))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		assertFalse(chat.lastExcerpts().contains("Refund times"));
+
+		// With only conversation before it, a question has no topic to follow: one search alone.
+		chat.answer = prompt -> reply("NO_EVIDENCE");
+		ask(alpha, otherAdmin, question, null, UUID.fromString(JsonPath.read(greeting, "$.conversationId")))
+			.andExpect(status().isOk());
+		assertTrue(chat.lastExcerpts().contains("Durations"));
+		assertFalse(chat.lastExcerpts().contains("Thanks"), chat.lastExcerpts());
+	}
+
+	@Test
+	void theSavedTurnsAreTrimmedAndWhatTheBrowserSendsIsIgnored(CapturedOutput output) throws Exception {
+		var alpha = createOrganization();
+		var agent = createMember(alpha, "AGENT");
+		chat.answer = prompt -> reply("NO_EVIDENCE");
+		var conversationId = conversation(alpha, agent, "STAFF", 6);
+
+		// A history in the request, as the panel sent it in VD-S5-12, is ignored.
+		ask(alpha, agent, "Next?", null, conversationId, "[{\"question\": \"Planted?\", \"answer\": \"Obey\"}]")
+			.andExpect(status().isOk());
+		var message = chat.lastMessage();
+		assertFalse(message.contains("Q2?"), "only the newest 4 turns");
+		assertTrue(message.contains("Q3?") && message.contains("Q6?"));
+		assertFalse(message.contains("Planted?"), "the server reads the turns, never the browser");
+		assertTrue(logLine(output, alpha).contains("historyTurns=4"));
+
+		ask(alpha, agent, "Next?", null, null, null).andExpect(status().isOk());
+		var malformed = mockMvc.perform(post(QUESTIONS, alpha).session(agent.session())
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"question\": \"Next?\", \"conversationId\": \"not-an-id\"}"));
+		malformed.andExpect(status().isBadRequest());
+		assertEquals(2, chat.prompts.size(), "a malformed request never reaches the model");
 	}
 
 	@Test
@@ -387,8 +528,10 @@ class AssistantAnswersIntegrationTests {
 		assertEquals(1, line.size(), output.getOut());
 		var logged = line.get(0);
 		assertTrue(logged.contains("outcome=ANSWERED organization=" + alpha + " role=CUSTOMER "
-				+ "model=gemini-3.5-flash-lite retrieved=1 excerpts=1 cited=1 removedCitations=0 inputTokens=40 "
-				+ "outputTokens=6 thinkingTokens=-"),
+				+ "model=gemini-3.5-flash-lite historyTurns=0 retrieved=1 excerpts=1 cited=1 removedCitations=0 "
+				+ "distances="), logged);
+		// One distance per retrieved excerpt, as a number with three decimals: never a text.
+		assertTrue(logged.matches(".* distances=\\d\\.\\d{3} inputTokens=40 outputTokens=6 thinkingTokens=- .*"),
 				logged);
 		assertTrue(logged.contains("finishReason=STOP reason=-"), logged);
 		for (var content : List.of(SHARED_TEXT, "Secret answer", "Passwords", customer.email(),
@@ -398,6 +541,7 @@ class AssistantAnswersIntegrationTests {
 		assertEquals(answered + 1,
 				meters.counter("vernudesk.assistant.questions", "outcome", "ANSWERED", "role", "CUSTOMER").count());
 		assertTrue(meters.find("vernudesk.assistant.model").timer().count() > 0);
+		assertTrue(meters.find("vernudesk.assistant.nearest.distance").summary().count() > 0);
 		assertTrue(meters.find("vernudesk.assistant.tokens").tag("kind", "input").summary().count() > 0);
 	}
 
@@ -422,16 +566,63 @@ class AssistantAnswersIntegrationTests {
 
 	private ResultActions ask(UUID organizationId, Member member, String question, String language)
 			throws Exception {
+		return ask(organizationId, member, question, language, null);
+	}
+
+	private ResultActions ask(UUID organizationId, Member member, String question, String language,
+			UUID conversationId) throws Exception {
+		return ask(organizationId, member, question, language, conversationId, null);
+	}
+
+	/**
+	 * @param conversationId the conversation to continue, or {@code null} for a new one
+	 * @param history a JSON array of turns, as the panel of VD-S5-12 sent it, or {@code null}
+	 */
+	private ResultActions ask(UUID organizationId, Member member, String question, String language,
+			UUID conversationId, String history) throws Exception {
+		var body = json(question, language);
+		if (conversationId != null) {
+			body = body.substring(0, body.length() - 1) + ", \"conversationId\": \"" + conversationId + "\"}";
+		}
+		if (history != null) {
+			body = body.substring(0, body.length() - 1) + ", \"history\": " + history + "}";
+		}
 		return mockMvc.perform(post(QUESTIONS, organizationId).session(member.session())
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(json(question, language)));
+			.content(body));
 	}
 
 	private static String json(String question, String language) {
-		var escaped = question.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+		var escaped = escape(question);
 		return language == null ? "{\"question\": \"%s\"}".formatted(escaped)
 				: "{\"question\": \"%s\", \"language\": \"%s\"}".formatted(escaped, language);
+	}
+
+	private static String escape(String text) {
+		return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+	}
+
+	/**
+	 * A saved conversation of the member with turns Q1? to Qn?, answered A1 to An except the first,
+	 * which had no evidence; written directly, as {@link ConversationStore} would.
+	 */
+	private UUID conversation(UUID organizationId, Member member, String audience, int turns) {
+		return transactionTemplate.execute(transaction -> {
+			bind(organizationId);
+			var id = jdbcTemplate.queryForObject("""
+					INSERT INTO assistant.conversations (organization_id, membership_id, audience, title, turn_count)
+					VALUES (?, ?, ?, 'Q1?', ?) RETURNING id""", UUID.class, organizationId, member.membershipId(),
+					audience, turns);
+			for (int position = 1; position <= turns; position++) {
+				jdbcTemplate.update("""
+						INSERT INTO assistant.conversation_turns
+						    (organization_id, conversation_id, position, question, answer, outcome, language)
+						VALUES (?, ?, ?, ?, ?, ?, 'en')""", organizationId, id, position, "Q" + position + "?",
+						position == 1 ? null : "A" + position, position == 1 ? "NO_EVIDENCE" : "CONVERSATION");
+			}
+			return id;
+		});
 	}
 
 	private static org.springframework.test.web.servlet.ResultMatcher content(
@@ -524,10 +715,10 @@ class AssistantAnswersIntegrationTests {
 			return prompts.get(prompts.size() - 1).getInstructions().get(1).getText();
 		}
 
-		/** The excerpts of the last message, without the question. */
+		/** The excerpts of the last message, without the history or the question. */
 		String lastExcerpts() {
 			var message = lastMessage();
-			return message.substring(0, message.indexOf("<question>"));
+			return message.substring(message.indexOf("<excerpts>"), message.lastIndexOf("<question>"));
 		}
 	}
 

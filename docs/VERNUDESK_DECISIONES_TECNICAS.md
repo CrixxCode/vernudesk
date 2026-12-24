@@ -80,7 +80,10 @@ Este documento registra las decisiones tomadas durante la definición de VernuDe
 | VD-047 | IA solo con niveles gratuitos (Gemini: embeddings `gemini-embedding-001` de 768 dimensiones y chat Flash), PostgreSQL 17 con pgvector 0.8.7 y vectores en tabla propia con RLS (ADR-0011) | CONFIRMADA |
 | VD-048 | Fragmentos de la base de conocimientos: un cambio de título, texto o archivo los borra en la misma transacción; despublicar o hacer interno los conserva y la búsqueda solo devuelve publicados y visibles | CONFIRMADA |
 | VD-049 | Interfaz en inglés y español con `@angular/localize` y traducciones al arrancar; preferencia en el navegador; por defecto, el idioma del navegador con formatos `es-CO` (ADR-0012) | CONFIRMADA |
-| VD-050 | Chat del asistente con `gemini-3.5-flash-lite` gratuito, una pregunta por respuesta, límites propios en memoria y registros sin contenido (ADR-0013) | CONFIRMADA |
+| VD-050 | Chat del asistente con `gemini-3.5-flash-lite` gratuito, una pregunta por respuesta, límites propios en memoria y registros sin contenido (ADR-0013) | CONFIRMADA; la conversación, SUSTITUIDA PARCIALMENTE por VD-051 |
+| VD-051 | Conversación del asistente: historial de 4 turnos enviado por el navegador, dos búsquedas en los seguimientos y el modelo llamado siempre, con respuestas `CONVERSATION` sin fuentes (ADR-0014) | CONFIRMADA; el historial enviado por el navegador, SUSTITUIDO PARCIALMENTE por VD-052, y la pregunta de la segunda búsqueda, por VD-053 |
+| VD-052 | Historial de conversaciones del asistente: versión mínima en PostgreSQL, solo para su autor, 30 días, fuentes resueltas al abrir y reanudación con `conversationId` (ADR-0015) | CONFIRMADA |
+| VD-053 | La segunda búsqueda de un seguimiento une la pregunta a la última que no fue `CONVERSATION`, y sin ninguna no se hace | CONFIRMADA |
 
 ---
 
@@ -819,7 +822,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 
 ### VD-050 — Modelo de chat, límites y registros del asistente (ADR-0013)
 
-**Estado:** CONFIRMADA (el responsable aprobó el 23-12-2026 todas las opciones recomendadas de [ADR-0013](./adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md)).
+**Estado:** CONFIRMADA (el responsable aprobó el 23-12-2026 todas las opciones recomendadas de [ADR-0013](./adr/0013-modelo-de-chat-limites-y-registros-del-asistente.md)). **SUSTITUIDA PARCIALMENTE** el 24-12-2026 por [VD-051](#vd-051--conversación-del-asistente-seguimiento-y-respuestas-sin-fuentes-adr-0014): el punto «Conversación» y la regla de no llamar al modelo sin fragmentos. El resto sigue vigente; texto original conservado.
 
 **Contexto:** VD-047 eligió un Gemini Flash gratuito para el chat y dejó para `VD-S4-01` el modelo, los límites y los datos registrados. Google no publica las cuotas gratuitas de los modelos Flash.
 
@@ -837,6 +840,83 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 - Reiniciar el backend pone a cero los contadores; con varias instancias (P-9) se revisa.
 - El tope global se ajusta al leer el panel de límites de AI Studio.
 
+### VD-051 — Conversación del asistente: seguimiento y respuestas sin fuentes (ADR-0014)
+
+**Estado:** CONFIRMADA; **SUSTITUIDA PARCIALMENTE** por VD-052 el 24-12-2026 (el campo `history` y «no se guarda nada en el servidor») y por [VD-053](#vd-053--la-búsqueda-de-un-seguimiento-usa-la-última-pregunta-que-no-fue-conversación) el mismo día (la segunda búsqueda usa la última pregunta que no fue `CONVERSATION`, no la anterior). El responsable aprobó el 24-12-2026 todas las opciones recomendadas de [ADR-0014](./adr/0014-conversacion-del-asistente.md): «sí a todo lo recomendado, prepara los prototipos»). Sustituye el punto «Conversación» de VD-050 y la regla «sin fragmentos no se llama al modelo» de `VD-S4-04` y `VD-S4-06`. La forma del hilo en el panel queda pendiente de elegir entre dos prototipos ([`design/assistant-thread/`](./design/assistant-thread/index.html)).
+
+**Contexto:** el responsable pidió que el asistente responda también a saludos y que cada mensaje no empiece una conversación nueva. Las mediciones con Gemini real (ADR-0014) muestran que los saludos quedan lejos de cualquier fragmento (0,44 a 0,53) y que un seguimiento como «¿y eso cuánto tarda?» solo encuentra su artículo si se busca junto a la pregunta anterior (0,467 sola, 0,238 unida), pero que esa búsqueda unida falla al cambiar de tema.
+
+**Decisión:**
+- **Historial en el navegador:** la petición lleva, opcionalmente, `history`: como máximo los últimos 4 turnos terminados y 6.000 caracteres, sin fuentes y sin las citas `[n]`. El servidor recorta lo que sobre empezando por el más antiguo y lo envía al modelo en su propio elemento, escapado y tratado como contexto no confiable. No se guarda nada en el servidor.
+- **Recuperación con dos búsquedas cuando hay historial:** la pregunta sola y unida a la anterior. De cada fragmento cuenta su menor distancia, se aplica el umbral y se envían los 5 más cercanos. Sin historial, una búsqueda, como hasta ahora.
+- **El modelo se llama siempre**, también sin fragmentos. Puede responder con citas, con `NO_EVIDENCE` o con una respuesta de conversación que empieza con una marca fija. Esa respuesta no afirma nada del producto, mide como máximo unos 400 caracteres y se devuelve con el resultado nuevo `CONVERSATION`, sin fuentes. Una respuesta sin citas ni marca sigue descartándose.
+- **Límites sin cambios:** la pregunta cuenta antes de buscar; siguen los topes de VD-050.
+- **Registro:** campo `historyTurns` con el número de turnos recibidos y resultado `CONVERSATION`; nunca su contenido.
+
+**Justificación:**
+- El servidor sigue sin estado y no hace falta la pieza de conversaciones guardadas del diseño v1.0 (VD-039).
+- El historial no da acceso a nada: la autorización y la recuperación salen de la membresía.
+- Las dos búsquedas resuelven los seguimientos sin perder los cambios de tema y no gastan cuota de chat.
+- Llamar al modelo es más natural y flexible que unas frases fijas.
+
+**Consecuencias:**
+- Cada pregunta autorizada gasta una llamada al chat; el tope diario se alcanzará antes.
+- Las preguntas con historial hacen dos peticiones de embeddings.
+- La protección contra respuestas inventadas depende también de que el modelo respete la marca y de la longitud máxima. Las pruebas automáticas comprueban lo que hace el servidor con un modelo falso.
+- Contrato compatible: `history` es opcional y `outcome` gana `CONVERSATION`.
+
+### VD-052 — Historial de conversaciones del asistente (ADR-0015)
+
+**Estado:** CONFIRMADA (el responsable aprobó el 24-12-2026 todas las opciones recomendadas de [ADR-0015](./adr/0015-historial-de-conversaciones-del-asistente.md): «sí a todo lo recomendado, prepara los prototipos»). Aprueba, según VD-039, una versión mínima de la pieza de conversaciones guardadas del diseño de datos v1.0. Sustituye en parte VD-051: el campo `history` de la petición y la regla «no se guarda nada en el servidor». El 24-12-2026 el responsable eligió la lista dentro del panel (prototipo A de [`design/assistant-history/`](./design/assistant-history/index.html)) y hacerlo antes del correo: «la lista dentro del panel, antes del correo, impleméntala». **Implementada** en `VD-S5-13` el mismo día, con la purga en forma provisional (ver «Nota de implementación»).
+
+**Contexto:** desde VD-S5-12 la conversación se pierde al recargar, cambiar de organización o empezar otra. El responsable preguntó dónde ver el historial y pidió una propuesta.
+
+**Decisión:**
+- **Conversaciones en PostgreSQL, versión mínima:** esquema `assistant` con `conversations` y `conversation_turns`, con RLS por organización y claves foráneas compuestas (migración `V11`).
+- **Solo las lee su autor, en esa membresía** (`membership_id`). El filtro va en cada consulta y se prueba con casos negativos; no hay RLS por autor.
+- **Audiencia guardada:** una conversación creada como personal no se muestra si su autor ahora es cliente.
+- **Fuentes:** se guardan referencias y se resuelven al abrir, con los permisos de ese momento. Una fuente que ya no está publicada o visible aparece como no disponible.
+- **Retención:** 30 días desde el último mensaje, 50 conversaciones por membresía y 100 turnos por conversación; borrado físico de una o de todas.
+- **Purga diaria por organización activa** con `BackgroundOrganizationContext`, ampliando la excepción de ADR-0010.
+- **Reanudar con `conversationId`:** el servidor lee los últimos 4 turnos de la base de datos; se retira `history`.
+- **Permisos:** `assistant:use`; la matriz v1 no cambia.
+- **Panel:** dos prototipos antes de construir.
+
+**Justificación:**
+- Historial entre sesiones y dispositivos con lo mínimo del diseño v1.0.
+- Privado por defecto y sin trasladar nada entre membresías ni organizaciones.
+- La retención acotada y el borrado físico reducen los datos conservados.
+- El historial que llega al modelo deja de depender del navegador.
+
+**Consecuencias:**
+- VernuDesk guarda contenido escrito por las personas; sigue la regla de usar solo datos de demostración (VD-047).
+- Esquema, migración, trabajo de purga, métodos nuevos en los contratos públicos de `knowledge` y `organizations`, y una vista nueva en el panel.
+- AGENTS.md §6 tendrá que recoger la ampliación de la excepción de ADR-0010 al implementarlo.
+
+**Nota de implementación (24-12-2026, conflicto señalado al responsable):** la purga diaria por organización activa no se puede construir tal como se aprobó. La RLS de `organizations.organizations` solo deja ver la organización fijada en el contexto o aquellas de las que la cuenta actual es miembro, así que el backend no puede listar las organizaciones activas sin una función nueva que salte la RLS. Eso sería otra excepción, y no estaba aprobada. Hasta que el responsable decida (P-18), se aplica una solución **provisional y reversible** que no amplía ninguna excepción:
+- todas las lecturas ignoran las conversaciones cuyo último mensaje tiene más de 30 días;
+- cuando un miembro usa el historial o pregunta, el backend borra las conversaciones caducadas de esa organización, como mucho una vez al día por organización e instancia, con el contexto de la organización ya autorizada.
+
+Queda un hueco: si nadie de una organización vuelve a usar el asistente, sus conversaciones caducadas siguen guardadas, aunque nunca se muestran. No se creó ningún método nuevo en `organizations`, y AGENTS.md §6 no cambia.
+
+### VD-053 — La búsqueda de un seguimiento usa la última pregunta que no fue conversación
+
+**Estado:** CONFIRMADA e implementada el 24-12-2026. El responsable aprobó la propuesta de la validación de `VD-S5-13`: «sí, aplica el cambio de los seguimientos». Sustituye en parte VD-051: la segunda búsqueda ya no une la pregunta nueva con la **anterior**, sino con la última que no fue `CONVERSATION`.
+
+**Contexto:** al validar el historial con Gemini real, se reanudó una conversación que terminaba en «¡Muchas gracias!» y se preguntó «¿Y si tengo un plan anual?». La segunda búsqueda unió las dos frases, así que el fragmento más cercano quedó a 0,329 y el modelo respondió `NO_EVIDENCE`. El mismo seguimiento justo después de la pregunta sobre reembolsos encontraba el artículo a 0,167. Con el historial esto es más frecuente, porque una conversación guardada suele terminar con un agradecimiento.
+
+**Decisión:**
+- Con historial, la segunda búsqueda une la pregunta nueva a la pregunta del turno más reciente cuyo resultado no fue `CONVERSATION` (`ANSWERED` o `NO_EVIDENCE`). Solo cuenta lo que se envía al modelo: como mucho 4 turnos y 6.000 caracteres.
+- Si todos esos turnos fueron conversación, no hay tema que seguir: se hace solo la búsqueda de la pregunta sola.
+- Lo demás de VD-051 y VD-052 no cambia. El modelo sigue recibiendo todos los turnos, también los de conversación.
+
+**Justificación:** un saludo o un agradecimiento no nombra ningún tema, y unirlo a la pregunta solo aleja la búsqueda de lo que el seguimiento retoma. El resultado ya se guarda en cada turno (`assistant.conversation_turns.outcome`), así que no hace falta migración ni llamada nueva.
+
+**Consecuencias:**
+- Una búsqueda de embeddings menos cuando el historial solo tiene conversación.
+- `ConversationHistory.Turn` lleva si el turno fue conversación.
+- Comprobado con Gemini real: pregunta, «¡Muchas gracias!» y «¿Y si tengo un plan anual?» dan `ANSWERED` a 0,167 con el artículo de reembolsos.
+
 ## 7. Entidades principales acordadas conceptualmente
 
 > **No equivale al esquema físico definitivo.** No crear tablas ajenas al MVP ni asumir un DDL no aprobado. El detalle de tablas, columnas y restricciones de referencia está en [`database/DATA_DICTIONARY.md`](./database/DATA_DICTIONARY.md) (VD-030); para Sprint 1 se añaden los conceptos de catálogo RBAC (VD-022) y roles de plataforma (VD-023).
@@ -847,7 +927,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | `organizations` | `Organization`, `OrganizationMembership`, `OrganizationInvitation` |
 | `tickets` | `Ticket`, `TicketComment`, `TicketAttachment` |
 | `knowledge` | `KnowledgeDocument`, `DocumentChunk` |
-| `assistant` | Servicio de RAG; persistir conversaciones completas no es obligatorio |
+| `assistant` | Servicio de RAG; `Conversation` y `ConversationTurn` desde VD-052 (versión mínima, solo para su autor, 30 días) |
 | `communications` | `OrganizationInbox`, `InboundEmailRecord`, `NotificationOutbox` |
 
 **Convenciones de datos recomendadas:** UUID para claves principales, `organization_id` en recursos empresariales, correos normalizados, referencias compuestas que eviten mezclas de tenant y migraciones versionadas con Flyway.
@@ -894,6 +974,7 @@ Las flechas indican consumo de la API pública del módulo destino. Deben perman
 | P-15 | **Generación de UUID v7:** resuelto provisionalmente con `public.uuid_generate_v7()` (ADR-0003). Sigue pendiente fijar la versión definitiva de PostgreSQL y pgvector. **RESUELTO** el 22-12-2026 por VD-047: PostgreSQL 17 con pgvector 0.8.7 y `uuid_generate_v7()` para el MVP; PostgreSQL 18 y `uuidv7()` se revisan con el hosting (P-9). | Sprint 3 (pgvector) |
 | P-16 | **Planificación de auditoría (VD-029):** sprint y alcance mínimo del módulo `audit` (por ejemplo, invitaciones y cambios de rol en Sprint 1). | Sprint 1 o posterior |
 | P-17 | **Descripción de la alternativa D del Application Shell:** incorporar al repositorio el diseño aprobado. **RESUELTO** el 18-12-2026: dirección «Canvas» con el cambio pedido, en [`design/shell/direction-approved.md`](./design/shell/direction-approved.md). | VD-S1-10 |
+| P-18 | **Purga de las conversaciones caducadas del asistente en organizaciones sin uso** (VD-052, ADR-0015 §6). La purga diaria aprobada (6.A) necesita listar las organizaciones activas, y la RLS de `organizations.organizations` no lo permite. Hoy la purga es perezosa: se hace cuando alguien de la organización usa el asistente. Opciones: (a) una función `SECURITY DEFINER` del dueño que devuelva solo los identificadores de las organizaciones activas, como excepción nueva en un ADR; (b) la tabla sin RLS de 6.B, con identificadores y fechas de caducidad; (c) dejar la purga perezosa hasta el despliegue. | Sprint 6 (endurecimiento) o antes de usar datos reales |
 
 **Criterio para resolverlas:** tomar decisiones justo antes del hito que las necesite y documentar la solución en `docs/adr/`.
 

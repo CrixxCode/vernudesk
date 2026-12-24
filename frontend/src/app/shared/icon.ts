@@ -11,6 +11,7 @@ export type IconName =
   | 'user'
   | 'chevron-right'
   | 'chevron-left'
+  | 'chevron-down'
   | 'search'
   | 'sparkles'
   | 'home'
@@ -45,6 +46,7 @@ export type IconName =
   | 'globe'
   | 'trash'
   | 'pencil'
+  | 'square-pen'
   | 'send'
   | 'history'
   | 'quote';
@@ -115,6 +117,9 @@ export type IconName =
         }
         @case ('chevron-right') {
           <path d="m9 18 6-6-6-6" />
+        }
+        @case ('chevron-down') {
+          <path d="m6 9 6 6 6-6" />
         }
         @case ('chevron-left') {
           <path d="m15 18-6-6 6-6" />
@@ -273,6 +278,10 @@ export type IconName =
           <path d="M3 6h18" />
           <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
           <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        }
+        @case ('square-pen') {
+          <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
         }
         @case ('pencil') {
           <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />

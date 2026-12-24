@@ -1,0 +1,79 @@
+/* VernuDesk — assistant conversation prototypes (VD-S5-12). On top of the approved Evidence panel
+   (../assistant/assets/assistant.css). Brand tokens only; motion 120–180 ms on transform and opacity. */
+
+/* ---- Shared ---- */
+.th .ai-body { gap: 20px; }
+.th-tips { display: grid; gap: 10px; width: 100%; max-width: 300px; margin: 14px 0 0; padding: 0; list-style: none; text-align: left; }
+.th-tips li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; font-size: var(--vd-font-label); line-height: 1.45; color: var(--vd-text-muted); }
+.th-tips svg { margin-top: 2px; color: var(--vd-accent); }
+.turn { gap: 10px; scroll-margin-top: 12px; }
+.turn .msg-user { white-space: pre-wrap; overflow-wrap: anywhere; }
+.th-answer { font-size: var(--vd-font-body); line-height: 1.6; overflow-wrap: anywhere; }
+.th-answer p { margin: 0 0 10px; }
+.th-answer p:last-child { margin-bottom: 0; }
+.th-answer strong { font-weight: 600; }
+.th-ai { display: grid; gap: 12px; }
+.th-chat { display: flex; align-items: center; gap: 6px; margin: -2px 0 0; font-size: var(--vd-font-caption); color: var(--vd-text-muted); }
+
+/* Where memory ends: a quiet rule with a label, so nobody expects older messages to count. */
+.th-memory { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--vd-font-caption); color: var(--vd-text-muted); }
+.th-memory::before, .th-memory::after { content: ""; flex: 1; height: 1px; background: var(--vd-border); }
+.th-memory svg { flex: none; }
+.th-memory span { flex: none; }
+
+/* A busy send button: a small ring instead of the arrow. */
+.spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: th-spin 700ms linear infinite; }
+@keyframes th-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
+
+/* ---- A · Evidence per answer, folded on the older ones ---- */
+.th-ev { gap: 0; padding-top: 0; border-top: 0; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); }
+.th-ev-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 10px 8px 12px;
+  border: 0; border-radius: var(--vd-radius-card); background: none; color: inherit; text-align: left;
+}
+.th-ev-toggle .src-label { color: var(--vd-text); }
+.th-ev-toggle .ev-count { flex: 1; }
+.th-ev-toggle svg { flex: none; color: var(--vd-text-muted); transition: transform var(--vd-duration-fast) var(--ease-out); }
+.th-ev-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.th-ev-toggle:hover { background: var(--vd-bg); }
+.th-ev.is-open .th-ev-toggle { border-radius: var(--vd-radius-card) var(--vd-radius-card) 0 0; }
+.th-ev-body { display: grid; gap: 8px; padding: 0 10px 10px; }
+.th-ev-body[hidden] { display: none; }
+.th-ev-body .ev-panel { border-color: transparent; }
+
+/* ---- B · One evidence dock for the selected answer ---- */
+.th-b .th-ai { position: relative; padding-left: 12px; }
+.th-b .th-ai::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; border-radius: 2px;
+  background: var(--vd-border); transition: background-color var(--vd-duration-fast) var(--ease-out);
+}
+.th-b .th-ai.is-selected::before { background: var(--vd-accent); }
+.th-pick {
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 32px; padding: 4px 10px;
+  border: 1px solid var(--vd-border); border-radius: 999px; background: var(--vd-surface); font-size: var(--vd-font-caption); color: var(--vd-text-muted);
+  transition: border-color var(--vd-duration-fast) var(--ease-out), color var(--vd-duration-fast) var(--ease-out);
+}
+.th-pick:hover { border-color: var(--vd-border-control); color: var(--vd-text); }
+.th-pick[aria-pressed="true"] { border-color: var(--vd-accent); color: var(--vd-text); }
+.th-pick svg { color: var(--vd-accent); }
+.th-dock { flex: none; display: grid; border-top: 1px solid var(--vd-border); background: var(--vd-bg); }
+.th-dock-head {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px 8px 16px;
+  border: 0; background: none; color: inherit; text-align: left;
+}
+.th-dock-head:hover { background: color-mix(in srgb, var(--vd-border) 35%, transparent); }
+.th-dock-title { display: grid; flex: 1; min-width: 0; }
+.th-dock-title .src-label { color: var(--vd-text); }
+.th-dock-for { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--vd-font-caption); color: var(--vd-text-muted); }
+.th-dock-head svg { flex: none; color: var(--vd-text-muted); transition: transform var(--vd-duration-fast) var(--ease-out); }
+.th-dock-head[aria-expanded="false"] svg { transform: rotate(180deg); }
+.th-dock-body { display: grid; gap: 8px; max-height: min(42vh, 320px); overflow-y: auto; padding: 0 12px 12px; }
+.th-dock-body[hidden] { display: none; }
+.th-dock-body .ev-panel { background: var(--vd-surface); }
+.th-b .ai-compose { margin-top: 10px; }
+@media (max-width: 760px) { .th-dock-body { max-height: 36vh; } }
+
+/* Prototype switcher only: keep the answer states on one line. */
+.proto .proto-states { display: flex; align-items: center; gap: 2px; }
+@media (max-width: 760px) { .proto .proto-states { display: none; } }

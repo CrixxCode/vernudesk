@@ -1,240 +1,493 @@
-<header class="flex h-[52px] flex-none items-center gap-[10px] border-b border-line pr-[10px] pl-4">
-  <span class="inline-grid size-7 flex-none place-items-center rounded-[8px] bg-accent-subtle text-on-accent-subtle">
-    <vd-icon name="sparkles" [size]="16" />
-  </span>
-  <h2 class="flex min-w-0 flex-1 items-center gap-2 text-[14px] font-semibold" id="vd-assistant-title">
-    <ng-container i18n>Assistant</ng-container>
-    <span class="vd-ai-tag" i18n="Tag that marks the assistant's answers as written by AI">AI</span>
-  </h2>
-  @if (exchanges().length > 1) {
-    <div class="relative">
+@if (view() === 'list') {
+  <header class="flex h-[52px] flex-none items-center gap-[10px] border-b border-line pr-[10px] pl-2.5">
+    <button class="vd-icon-button" id="vd-history-back" type="button" aria-label="Back to the conversation" i18n-aria-label title="Back to the conversation" i18n-title (click)="backToThread()">
+      <vd-icon name="arrow-left" [size]="18" />
+    </button>
+    <h2 class="min-w-0 flex-1 truncate text-[14px] font-semibold" id="vd-assistant-title" i18n="Title of the list of saved assistant conversations">Conversations</h2>
+    <button class="vd-icon-button" type="button" aria-label="New conversation" i18n-aria-label title="New conversation" i18n-title (click)="newConversation()">
+      <vd-icon name="square-pen" [size]="17" />
+    </button>
+    <button class="vd-icon-button" type="button" aria-label="Close assistant" i18n-aria-label (click)="closed.emit()">
+      <vd-icon name="x" [size]="18" />
+    </button>
+  </header>
+} @else {
+  <header class="flex h-[52px] flex-none items-center gap-[10px] border-b border-line pr-[10px] pl-4">
+    <span class="inline-grid size-7 flex-none place-items-center rounded-[8px] bg-accent-subtle text-on-accent-subtle">
+      <vd-icon name="sparkles" [size]="16" />
+    </span>
+    <h2 class="flex min-w-0 flex-1 items-center gap-2 text-[14px] font-semibold" id="vd-assistant-title">
+      <ng-container i18n>Assistant</ng-container>
+      <span class="vd-ai-tag" i18n="Tag that marks the assistant's answers as written by AI">AI</span>
+    </h2>
+    <button
+      class="vd-icon-button"
+      id="vd-assistant-history"
+      type="button"
+      aria-label="Conversations"
+      i18n-aria-label="Button that shows the saved assistant conversations"
+      title="Conversations"
+      i18n-title="Button that shows the saved assistant conversations"
+      (click)="showList()"
+    >
+      <vd-icon name="history" [size]="17" />
+    </button>
+    @if (exchanges().length > 0) {
       <button
         class="vd-icon-button"
-        id="vd-assistant-history"
+        id="vd-assistant-new"
         type="button"
-        ngMenuTrigger
-        [menu]="historyMenu"
-        aria-label="Earlier questions"
+        aria-label="New conversation"
         i18n-aria-label
+        title="New conversation"
+        i18n-title
+        (click)="newConversation()"
       >
-        <vd-icon name="history" [size]="18" />
+        <vd-icon name="square-pen" [size]="17" />
       </button>
-      <div
-        class="vd-menu top-[calc(100%+6px)] right-0 w-[min(300px,calc(100vw-32px))] origin-top-right"
-        id="vd-assistant-history-menu"
-        ngMenu
-        #historyMenu="ngMenu"
-        aria-label="Earlier questions"
-        i18n-aria-label
-        (itemSelected)="show($event)"
-      >
-        <div class="vd-menu__label" aria-hidden="true" i18n>This session</div>
-        @for (item of recent(); track item.id) {
-          <div class="vd-menu__item" ngMenuItem role="menuitemradio" [value]="item.id" [attr.aria-checked]="item.id === activeId()">
-            <span class="vd-menu__text"><span class="truncate">{{ item.question }}</span></span>
-            @if (item.id === activeId()) {
-              <span class="vd-menu__check"><vd-icon name="check" [size]="16" /></span>
+    }
+    <button class="vd-icon-button" id="vd-assistant-close" type="button" aria-label="Close assistant" i18n-aria-label (click)="closed.emit()">
+      <vd-icon name="x" [size]="18" />
+    </button>
+  </header>
+}
+
+@if (view() === 'list') {
+  <!-- The saved conversations, in place of the thread (direction A of docs/design/assistant-history/). -->
+  <div class="vd-history relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-3" (keydown)="onListKeydown($event)">
+    @switch (listState()) {
+      @case ('loading') {
+        <div class="grid gap-3.5 px-2 py-1" role="status" aria-busy="true">
+          <span class="vd-visually-hidden" i18n>Loading conversations…</span>
+          @for (row of [1, 2, 3, 4]; track row) {
+            <span class="grid gap-1.5" aria-hidden="true">
+              <span class="vd-skeleton"></span>
+              <span class="vd-skeleton w-2/5"></span>
+            </span>
+          }
+        </div>
+      }
+      @case ('error') {
+        <div class="vd-assistant-notice" data-tone="danger" role="alert">
+          <vd-icon name="alert" [size]="16" />
+          <div>
+            <p class="vd-assistant-notice__title" i18n>We couldn't load your conversations</p>
+            <p i18n>Check your connection and try again. Nothing was deleted.</p>
+            <div class="vd-assistant-notice__actions">
+              <button class="vd-action vd-action--secondary h-8 px-3" type="button" (click)="loadList()">
+                <vd-icon name="refresh" [size]="14" />
+                <ng-container i18n>Try again</ng-container>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+      @default {
+        @if (summaries().length === 0) {
+          <div class="vd-swap-in my-auto grid justify-items-center gap-2 px-1 py-3 text-center">
+            <span class="vd-empty__icon"><vd-icon name="history" [size]="22" /></span>
+            <h3 class="mt-1.5 text-[16px] font-semibold text-balance" i18n>No saved conversations yet</h3>
+            <p class="max-w-[36ch] text-label text-muted" i18n>Conversations appear here and are kept for 30 days after their last message. Only you can see them.</p>
+            <button class="vd-action vd-action--secondary mt-1.5 h-8 px-3" id="vd-history-start" type="button" (click)="newConversation()">
+              <vd-icon name="square-pen" [size]="14" />
+              <ng-container i18n>New conversation</ng-container>
+            </button>
+          </div>
+        } @else {
+          <div class="grid min-w-0 gap-4">
+            <label class="relative flex min-w-0 items-center" role="search">
+              <span class="vd-visually-hidden" i18n>Search conversations</span>
+              <vd-icon class="pointer-events-none absolute left-2.5 flex text-muted" name="search" [size]="15" />
+              <input
+                #search
+                id="vd-history-search"
+                class="vd-input h-9 border-line pr-9 pl-[32px] text-label hover:border-line-control max-md:text-[16px] [&::-webkit-search-cancel-button]:hidden"
+                type="search"
+                name="q"
+                placeholder="Search by title…"
+                i18n-placeholder
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="80"
+                [value]="query()"
+                (input)="onSearch(search.value)"
+                (keydown.escape)="clearSearch($event)"
+              />
+              @if (query()) {
+                <button class="vd-icon-button absolute right-1 size-7" type="button" aria-label="Clear search" i18n-aria-label (click)="clearSearch()">
+                  <vd-icon name="x" [size]="14" />
+                </button>
+              }
+            </label>
+
+            @if (openFailed()) {
+              <div class="vd-assistant-notice" data-tone="danger" role="alert">
+                <vd-icon name="alert" [size]="16" />
+                <div>
+                  <p class="vd-assistant-notice__title" i18n>The conversation couldn't be opened</p>
+                  <p i18n>Try again in a moment.</p>
+                </div>
+              </div>
             }
+
+            @for (section of groups(); track section.group) {
+              <section class="grid gap-1" [attr.aria-labelledby]="'vd-history-group-' + section.group">
+                <h3 class="vd-history-group" [id]="'vd-history-group-' + section.group">{{ historyGroupLabel(section.group) }}</h3>
+                <ul class="vd-history-list">
+                  @for (conversation of section.conversations; track conversation.id) {
+                    @if (confirming() === conversation.id) {
+                      <li class="vd-history-confirm vd-swap-in" role="group" [attr.aria-label]="conversation.title">
+                        <p i18n>Delete “{{ conversation.title }}”? This can't be undone.</p>
+                        <div class="flex flex-wrap gap-1.5">
+                          <button class="vd-action vd-action--danger h-8 px-3" type="button" [disabled]="working()" (click)="confirmDelete()" i18n>Delete</button>
+                          <button class="vd-action vd-action--ghost h-8 px-3" id="vd-history-cancel" type="button" (click)="cancelDelete()" i18n>Cancel</button>
+                        </div>
+                      </li>
+                    } @else {
+                      <li class="vd-history-row" [attr.data-current]="conversation.id === currentId() ? '' : null">
+                        <button
+                          class="vd-history-open"
+                          type="button"
+                          [attr.data-open]="conversation.id"
+                          [attr.aria-current]="conversation.id === currentId() ? 'true' : null"
+                          [attr.aria-busy]="working() ? 'true' : null"
+                          (click)="openConversation(conversation)"
+                        >
+                          <span class="vd-history-title">{{ conversation.title }}</span>
+                          <span class="vd-history-meta">
+                            {{ conversationMeta(conversation) }}
+                            @if (conversation.id === currentId()) {
+                              · <span class="font-medium text-on-accent-subtle" i18n="The conversation shown in the thread">Open now</span>
+                            }
+                          </span>
+                        </button>
+                        <button
+                          class="vd-icon-button vd-history-delete"
+                          type="button"
+                          [attr.data-delete]="conversation.id"
+                          [attr.aria-label]="deleteLabel(conversation)"
+                          title="Delete"
+                          i18n-title
+                          (click)="askDelete(conversation.id)"
+                        >
+                          <vd-icon name="trash" [size]="16" />
+                        </button>
+                      </li>
+                    }
+                  }
+                </ul>
+              </section>
+            } @empty {
+              <div class="grid justify-items-center gap-2 py-4 text-center">
+                <p class="text-label text-muted wrap-anywhere" i18n>No conversations match “{{ query().trim() }}”.</p>
+                <button class="vd-action vd-action--ghost h-8 px-3" type="button" (click)="clearSearch()" i18n>Clear search</button>
+              </div>
+            }
+
+            <div class="grid justify-items-start gap-2 border-t border-line px-2 pt-3">
+              <p class="text-caption leading-[1.45] text-muted" i18n>Kept for 30 days after the last message. Only you can see them.</p>
+              @if (!query().trim()) {
+                @if (confirming() === 'all') {
+                  <div class="vd-history-confirm vd-swap-in justify-self-stretch" role="group" aria-label="Delete all conversations" i18n-aria-label>
+                    @if (summaries().length === 1) {
+                      <p i18n>Delete your only conversation? This can't be undone.</p>
+                    } @else {
+                      <p i18n>Delete all {{ summaries().length }} conversations? This can't be undone.</p>
+                    }
+                    <div class="flex flex-wrap gap-1.5">
+                      <button class="vd-action vd-action--danger h-8 px-3" type="button" [disabled]="working()" (click)="confirmDelete()" i18n>Delete all</button>
+                      <button class="vd-action vd-action--ghost h-8 px-3" id="vd-history-cancel" type="button" (click)="cancelDelete()" i18n>Cancel</button>
+                    </div>
+                  </div>
+                } @else {
+                  <button class="vd-action vd-action--quiet-danger -ml-2 h-8 px-2" id="vd-history-delete-all" type="button" (click)="askDelete('all')">
+                    <vd-icon name="trash" [size]="14" />
+                    <ng-container i18n>Delete all</ng-container>
+                  </button>
+                }
+              }
+            </div>
           </div>
         }
-      </div>
-    </div>
-  }
-  <button class="vd-icon-button" id="vd-assistant-close" type="button" aria-label="Close assistant" i18n-aria-label (click)="closed.emit()">
-    <vd-icon name="x" [size]="18" />
-  </button>
-</header>
-
-<div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-2" #body>
-  @if (current(); as current) {
-    <!-- Keyed by question and state, so each change enters as new content. -->
-    @for (item of [current]; track item.id + ':' + item.state) {
-      <div class="vd-swap-in grid min-w-0 gap-4">
-        <p class="vd-assistant-asked">
-          <span i18n>You asked</span>
-          {{ item.question }}
+      }
+    }
+  </div>
+} @else {
+<!-- Relative: it contains the visually hidden texts, which would otherwise stretch the page. -->
+<div class="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-2" #body>
+  @if (exchanges().length > 0) {
+    <div class="grid min-w-0 gap-5">
+      @if (resumedAt(); as at) {
+        <p class="vd-assistant-resumed">
+          <vd-icon name="history" [size]="13" />
+          <span i18n>From your history · last message {{ ago(at) }}</span>
         </p>
+      }
+      @for (item of exchanges(); track item.id) {
+        @if (item.id === memoryStart()) {
+          <!-- Not role="separator": its text would not be read. -->
+          <p class="vd-assistant-memory">
+            <vd-icon name="history" [size]="13" />
+            <span i18n>Messages above aren't sent with your next question</span>
+          </p>
+        }
+        <div class="vd-assistant-turn" [attr.data-turn]="item.id">
+          <p class="vd-assistant-question"><span class="vd-visually-hidden" i18n>You asked:</span> {{ item.question }}</p>
 
-        @switch (item.state) {
-          @case ('loading') {
-            <div class="grid gap-2" role="status" aria-busy="true">
-              <span class="flex items-center gap-1.5 text-caption text-muted">
-                <vd-icon name="search" [size]="14" />
-                <ng-container i18n>Searching {{ organization().name }}'s knowledge…</ng-container>
-              </span>
-              <span class="vd-skeleton" aria-hidden="true"></span>
-              <span class="vd-skeleton" aria-hidden="true"></span>
-              <span class="vd-skeleton w-3/5" aria-hidden="true"></span>
-            </div>
-          }
-          @case ('answered') {
-            <div class="vd-assistant-answer">
-              @for (block of item.blocks; track $index) {
-                @if (block.kind === 'paragraph') {
-                  <p><ng-container *ngTemplateOutlet="parts; context: { $implicit: block.parts, item }" /></p>
-                } @else if (block.ordered) {
-                  <ol>
-                    @for (entry of block.items; track $index) {
-                      <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
-                    }
-                  </ol>
-                } @else {
-                  <ul>
-                    @for (entry of block.items; track $index) {
-                      <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
-                    }
-                  </ul>
-                }
-              }
-            </div>
-
-            <!-- Text and citations, written without spaces around the text: they would show between a sentence and its citation. -->
-            <ng-template #parts let-parts let-item="item">
-              @for (part of parts; track $index) {
-                @if (part.kind === 'text') {<ng-container>{{ part.text }}</ng-container>} @else {
-                  @if (sourceFor(item, part.number); as source) {
-                    <button
-                      class="vd-cite"
-                      type="button"
-                      aria-controls="vd-evidence"
-                      [attr.data-selected]="selectedTab() === tabValue(source) ? '' : null"
-                      [attr.aria-label]="sourceName(source)"
-                      (click)="selectSource(source)"
-                    >{{ part.number }}</button>
-                  }
-                }
-              }
-            </ng-template>
-
-            <section class="vd-evidence" id="vd-evidence" aria-labelledby="vd-evidence-title">
-              <div class="flex items-baseline justify-between gap-2">
-                <h3 class="vd-assistant-label" id="vd-evidence-title" i18n>Evidence</h3>
-                <span class="text-caption text-muted">{{ evidenceSummary(item.sources) }}</span>
-              </div>
-              <div class="grid min-w-0 gap-2" ngTabs>
-                <div class="vd-evidence-tabs" ngTabList selectionMode="follow" [(selectedTab)]="selectedTab" aria-label="Sources" i18n-aria-label>
-                  @for (source of item.sources; track source.number) {
-                    <button class="vd-evidence-tab" type="button" ngTab [value]="tabValue(source)">
-                      <!-- Read as "Source 1: p. 2, Billing guide"; the badge is only seen. -->
-                      <span class="vd-evidence-tab__number" aria-hidden="true">{{ source.number }}</span>
-                      <span class="vd-visually-hidden" i18n>Source {{ source.number }}:</span>
-                      <span class="truncate">{{ tabLabel(source, item.sources) }}</span>
-                      @if (tabLabel(source, item.sources) !== source.documentTitle) {
-                        <span class="vd-visually-hidden">, {{ source.documentTitle }}</span>
-                      }
-                    </button>
-                  }
-                </div>
-                @for (source of item.sources; track source.number) {
-                  <div class="vd-evidence-panel" ngTabPanel [value]="tabValue(source)">
-                    <ng-template ngTabContent>
-                      <div class="flex min-w-0 items-center gap-2">
-                        <vd-doc-icon [type]="source.sourceType" size="sm" />
-                        <span class="grid min-w-0">
-                          <strong class="truncate text-label font-semibold">{{ source.documentTitle }}</strong>
-                          <small class="text-caption text-muted">{{ sourceLocation(source) }}</small>
-                        </span>
-                      </div>
-                      <blockquote class="vd-evidence-quote">{{ source.excerpt }}</blockquote>
-                      <a class="vd-action vd-action--secondary h-8 justify-self-start px-3" [routerLink]="documentLink(source)" (click)="navigated.emit()">
-                        @if (source.sourceType === 'PDF') {
-                          <ng-container i18n>Open PDF</ng-container>
-                        } @else {
-                          <ng-container i18n>Open article</ng-container>
-                        }
-                      </a>
-                    </ng-template>
+          <!-- Keyed by state, so the reply enters as new content when it arrives. -->
+          @for (state of [item.state]; track state) {
+            <div class="vd-swap-in grid min-w-0 gap-3">
+              @switch (state) {
+                @case ('loading') {
+                  <div class="grid gap-2" role="status" aria-busy="true">
+                    <span class="flex items-center gap-1.5 text-caption text-muted">
+                      <vd-icon name="search" [size]="14" />
+                      <ng-container i18n>Searching {{ organization().name }}'s knowledge…</ng-container>
+                    </span>
+                    <span class="vd-skeleton" aria-hidden="true"></span>
+                    <span class="vd-skeleton" aria-hidden="true"></span>
+                    <span class="vd-skeleton w-3/5" aria-hidden="true"></span>
                   </div>
                 }
-              </div>
-            </section>
-          }
-          @case ('no-evidence') {
-            <div class="vd-assistant-notice">
-              <vd-icon name="book" [size]="16" />
-              <div>
-                @if (staff()) {
-                  <p class="vd-assistant-notice__title" i18n>No answer in {{ organization().name }}'s knowledge base</p>
-                  <p i18n>None of the documents you can read covers this, so the assistant won't guess. Try other words, or look in the library.</p>
-                } @else {
-                  <p class="vd-assistant-notice__title" i18n>No answer in {{ organization().name }}'s help articles</p>
-                  <p i18n>None of the articles you can read covers this, so the assistant won't guess. Try other words, or ask the team in a request.</p>
-                }
-                <div class="vd-assistant-notice__actions">
-                  @if (!staff()) {
-                    <a class="vd-action vd-action--secondary h-8 px-3" [routerLink]="['/o', organization().id, 'tickets', 'new']" (click)="navigated.emit()">
-                      <vd-icon name="plus" [size]="14" />
-                      <ng-container i18n>New request</ng-container>
-                    </a>
-                  }
-                  <a class="vd-action vd-action--ghost h-8 px-3" [routerLink]="['/o', organization().id, 'knowledge']" (click)="navigated.emit()">
-                    @if (staff()) {
-                      <ng-container i18n>Browse knowledge</ng-container>
-                    } @else {
-                      <ng-container i18n>Browse help articles</ng-container>
+                @case ('answered') {
+                  <ng-container *ngTemplateOutlet="answerText; context: { $implicit: item }" />
+
+                  <div class="vd-evidence" [id]="'vd-evidence-' + item.id">
+                    <button
+                      class="vd-evidence__toggle"
+                      type="button"
+                      [attr.aria-expanded]="isOpen(item)"
+                      [attr.aria-controls]="isOpen(item) ? 'vd-evidence-body-' + item.id : null"
+                      (click)="toggleEvidence(item)"
+                    >
+                      <span class="vd-evidence__title" i18n>Evidence</span>
+                      <span class="min-w-0 flex-1 truncate text-caption text-muted">{{ evidenceSummary(item.sources) }}</span>
+                      <vd-icon class="vd-evidence__chevron" name="chevron-down" [size]="16" />
+                    </button>
+                    @if (isOpen(item)) {
+                      <div class="vd-evidence__body vd-swap-in" [id]="'vd-evidence-body-' + item.id">
+                        <div class="grid min-w-0 gap-2" ngTabs>
+                          <div class="vd-evidence-tabs" ngTabList selectionMode="follow" [selectedTab]="tabOf(item)" (selectedTabChange)="setTab(item, $event)" aria-label="Sources" i18n-aria-label>
+                            @for (source of item.sources; track source.number) {
+                              <button class="vd-evidence-tab" type="button" ngTab [value]="tabValue(source)" [attr.data-unavailable]="source.available ? null : ''">
+                                <!-- Read as "Source 1: p. 2, Billing guide"; the badge is only seen. -->
+                                <span class="vd-evidence-tab__number" aria-hidden="true">{{ source.number }}</span>
+                                <span class="vd-visually-hidden" i18n>Source {{ source.number }}:</span>
+                                <span class="truncate">{{ tabLabel(source, item.sources) }}</span>
+                                @if (found(source); as available) {
+                                  @if (tabLabel(source, item.sources) !== available.documentTitle) {
+                                    <span class="vd-visually-hidden">, {{ available.documentTitle }}</span>
+                                  }
+                                }
+                              </button>
+                            }
+                          </div>
+                          @for (source of item.sources; track source.number) {
+                            <div class="vd-evidence-panel" ngTabPanel [value]="tabValue(source)">
+                              <ng-template ngTabContent>
+                                @if (found(source); as available) {
+                                  <div class="flex min-w-0 items-center gap-2">
+                                    <vd-doc-icon [type]="available.sourceType" size="sm" />
+                                    <span class="grid min-w-0">
+                                      <strong class="truncate text-label font-semibold">{{ available.documentTitle }}</strong>
+                                      <small class="text-caption text-muted">{{ sourceLocation(available) }}</small>
+                                    </span>
+                                  </div>
+                                  <blockquote class="vd-evidence-quote">{{ available.excerpt }}</blockquote>
+                                  <a class="vd-action vd-action--secondary h-8 justify-self-start px-3" [routerLink]="documentLink(available)" (click)="navigated.emit()">
+                                    @if (available.sourceType === 'PDF') {
+                                      <ng-container i18n>Open PDF</ng-container>
+                                    } @else {
+                                      <ng-container i18n>Open article</ng-container>
+                                    }
+                                  </a>
+                                } @else {
+                                  <div class="vd-evidence-gone">
+                                    <vd-icon name="alert" [size]="16" />
+                                    <div>
+                                      <p class="vd-evidence-gone__title" i18n>This source isn't available anymore</p>
+                                      <p i18n>The document was changed or unpublished, or you can't read it now. The answer stays as it was given.</p>
+                                    </div>
+                                  </div>
+                                }
+                              </ng-template>
+                            </div>
+                          }
+                        </div>
+                      </div>
                     }
-                  </a>
-                </div>
-              </div>
+                  </div>
+                }
+                @case ('conversation') {
+                  <ng-container *ngTemplateOutlet="answerText; context: { $implicit: item }" />
+                  <p class="vd-assistant-chat-note">
+                    <vd-icon name="message" [size]="13" />
+                    <span i18n>Conversation · no sources needed</span>
+                  </p>
+                }
+                @case ('no-evidence') {
+                  <div class="vd-assistant-notice">
+                    <vd-icon name="book" [size]="16" />
+                    <div>
+                      @if (staff()) {
+                        <p class="vd-assistant-notice__title" i18n>No answer in {{ organization().name }}'s knowledge base</p>
+                        <p i18n>None of the documents you can read covers this, so the assistant won't guess. Try other words, or look in the library.</p>
+                      } @else {
+                        <p class="vd-assistant-notice__title" i18n>No answer in {{ organization().name }}'s help articles</p>
+                        <p i18n>None of the articles you can read covers this, so the assistant won't guess. Try other words, or ask the team in a request.</p>
+                      }
+                      <div class="vd-assistant-notice__actions">
+                        @if (!staff()) {
+                          <a class="vd-action vd-action--secondary h-8 px-3" [routerLink]="['/o', organization().id, 'tickets', 'new']" (click)="navigated.emit()">
+                            <vd-icon name="plus" [size]="14" />
+                            <ng-container i18n>New request</ng-container>
+                          </a>
+                        }
+                        <a class="vd-action vd-action--ghost h-8 px-3" [routerLink]="['/o', organization().id, 'knowledge']" (click)="navigated.emit()">
+                          @if (staff()) {
+                            <ng-container i18n>Browse knowledge</ng-container>
+                          } @else {
+                            <ng-container i18n>Browse help articles</ng-container>
+                          }
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                }
+                @case ('full') {
+                  <div class="vd-assistant-notice" data-tone="warning">
+                    <vd-icon name="message" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>This conversation is full</p>
+                      <p i18n>A conversation keeps up to 100 questions. Start a new one to keep asking; this one stays in your history.</p>
+                      <div class="vd-assistant-notice__actions">
+                        <button class="vd-action vd-action--secondary h-8 px-3" type="button" (click)="newConversation()">
+                          <vd-icon name="square-pen" [size]="14" />
+                          <ng-container i18n>New conversation</ng-container>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+                @case ('conversation-gone') {
+                  <div class="vd-assistant-notice" data-tone="warning">
+                    <vd-icon name="history" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>This conversation isn't available anymore</p>
+                      <p i18n>It was deleted or it expired. Start a new one to ask your question.</p>
+                      <div class="vd-assistant-notice__actions">
+                        <button class="vd-action vd-action--secondary h-8 px-3" type="button" (click)="newConversation()">
+                          <vd-icon name="square-pen" [size]="14" />
+                          <ng-container i18n>New conversation</ng-container>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+                @case ('limited') {
+                  <div class="vd-assistant-notice" data-tone="warning">
+                    <vd-icon name="clock" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title">{{ item.limit?.title }}</p>
+                      <p>{{ item.limit?.body }}</p>
+                    </div>
+                  </div>
+                }
+                @case ('forbidden') {
+                  <div class="vd-assistant-notice" data-tone="danger">
+                    <vd-icon name="lock" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>Your role can't use the assistant</p>
+                      <p i18n>Your role in {{ organization().name }} doesn't include the assistant. Ask an administrator if you need it.</p>
+                    </div>
+                  </div>
+                }
+                @case ('gone') {
+                  <div class="vd-assistant-notice" data-tone="danger">
+                    <vd-icon name="alert" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>This organization isn't available</p>
+                      <p i18n>{{ organization().name }} isn't available to your account anymore.</p>
+                      <div class="vd-assistant-notice__actions">
+                        <a class="vd-action vd-action--secondary h-8 px-3" routerLink="/organizations" i18n>Your organizations</a>
+                      </div>
+                    </div>
+                  </div>
+                }
+                @case ('invalid') {
+                  <div class="vd-assistant-notice" data-tone="danger">
+                    <vd-icon name="alert" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>The question couldn't be sent</p>
+                      <p i18n>Write a question of up to 1,000 characters.</p>
+                    </div>
+                  </div>
+                }
+                @default {
+                  <div class="vd-assistant-notice" data-tone="danger">
+                    <vd-icon name="alert" [size]="16" />
+                    <div>
+                      <p class="vd-assistant-notice__title" i18n>The assistant isn't available right now</p>
+                      <p i18n>Try again in a moment. Your question wasn't lost.</p>
+                      <div class="vd-assistant-notice__actions">
+                        <button class="vd-action vd-action--secondary h-8 px-3" type="button" [disabled]="busy()" (click)="retry(item)">
+                          <vd-icon name="refresh" [size]="14" />
+                          <ng-container i18n>Try again</ng-container>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
             </div>
           }
-          @case ('limited') {
-            <div class="vd-assistant-notice" data-tone="warning">
-              <vd-icon name="clock" [size]="16" />
-              <div>
-                <p class="vd-assistant-notice__title">{{ item.limit?.title }}</p>
-                <p>{{ item.limit?.body }}</p>
-              </div>
-            </div>
-          }
-          @case ('forbidden') {
-            <div class="vd-assistant-notice" data-tone="danger">
-              <vd-icon name="lock" [size]="16" />
-              <div>
-                <p class="vd-assistant-notice__title" i18n>Your role can't use the assistant</p>
-                <p i18n>Your role in {{ organization().name }} doesn't include the assistant. Ask an administrator if you need it.</p>
-              </div>
-            </div>
-          }
-          @case ('gone') {
-            <div class="vd-assistant-notice" data-tone="danger">
-              <vd-icon name="alert" [size]="16" />
-              <div>
-                <p class="vd-assistant-notice__title" i18n>This organization isn't available</p>
-                <p i18n>{{ organization().name }} isn't available to your account anymore.</p>
-                <div class="vd-assistant-notice__actions">
-                  <a class="vd-action vd-action--secondary h-8 px-3" routerLink="/organizations" i18n>Your organizations</a>
-                </div>
-              </div>
-            </div>
-          }
-          @case ('invalid') {
-            <div class="vd-assistant-notice" data-tone="danger">
-              <vd-icon name="alert" [size]="16" />
-              <div>
-                <p class="vd-assistant-notice__title" i18n>The question couldn't be sent</p>
-                <p i18n>Write a question of up to 1,000 characters.</p>
-              </div>
-            </div>
-          }
-          @default {
-            <div class="vd-assistant-notice" data-tone="danger">
-              <vd-icon name="alert" [size]="16" />
-              <div>
-                <p class="vd-assistant-notice__title" i18n>The assistant isn't available right now</p>
-                <p i18n>Try again in a moment. Your question wasn't lost.</p>
-                <div class="vd-assistant-notice__actions">
-                  <button class="vd-action vd-action--secondary h-8 px-3" type="button" [disabled]="busy()" (click)="retry(item)">
-                    <vd-icon name="refresh" [size]="14" />
-                    <ng-container i18n>Try again</ng-container>
-                  </button>
-                </div>
-              </div>
-            </div>
+        </div>
+      }
+    </div>
+
+    <!-- The answer's paragraphs, headings and lists (VD-S5-11). -->
+    <ng-template #answerText let-item>
+      <div class="vd-assistant-answer">
+        @for (block of item.blocks; track $index) {
+          @if (block.kind === 'paragraph') {
+            <p><ng-container *ngTemplateOutlet="parts; context: { $implicit: block.parts, item }" /></p>
+          } @else if (block.kind === 'heading') {
+            <p class="vd-assistant-answer__heading"><ng-container *ngTemplateOutlet="parts; context: { $implicit: block.parts, item }" /></p>
+          } @else if (block.ordered) {
+            <ol>
+              @for (entry of block.items; track $index) {
+                <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
+              }
+            </ol>
+          } @else {
+            <ul>
+              @for (entry of block.items; track $index) {
+                <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: entry, item }" /></li>
+              }
+            </ul>
           }
         }
       </div>
-    }
+    </ng-template>
+
+    <!-- Text and citations, written without spaces around the text: they would show between a sentence and its citation. -->
+    <ng-template #parts let-parts let-item="item">
+      @for (part of parts; track $index) {
+        @if (part.kind === 'text') {@switch (part.style) {@case ('strong') {<strong>{{ part.text }}</strong>} @case ('em') {<em>{{ part.text }}</em>} @case ('strong-em') {<strong><em>{{ part.text }}</em></strong>} @case ('code') {<code>{{ part.text }}</code>} @default {<ng-container>{{ part.text }}</ng-container>}}} @else {
+          @if (sourceFor(item, part.number); as source) {
+            <button
+              class="vd-cite"
+              type="button"
+              [attr.aria-controls]="'vd-evidence-' + item.id"
+              [attr.data-selected]="isOpen(item) && tabOf(item) === tabValue(source) ? '' : null"
+              [attr.aria-label]="sourceName(source)"
+              (click)="selectSource(item, source)"
+            >{{ part.number }}</button>
+          }
+        }
+      }
+    </ng-template>
+
   } @else {
     <div class="vd-swap-in my-auto grid justify-items-center gap-2 px-1 py-3 text-center">
       <span class="vd-empty__icon"><vd-icon name="quote" [size]="22" /></span>
@@ -249,15 +502,15 @@
       <ul class="vd-assistant-tips">
         <li>
           <vd-icon name="message" [size]="16" />
-          <span i18n>Ask one thing at a time: each question is answered on its own, without the earlier ones.</span>
+          <span i18n>Ask follow-ups: the assistant remembers the last 4 messages of this conversation.</span>
+        </li>
+        <li>
+          <vd-icon name="history" [size]="16" />
+          <span i18n>Your conversations are saved for 30 days. Open them from Conversations.</span>
         </li>
         <li>
           <vd-icon name="quote" [size]="16" />
           <span i18n>Every answer shows the passages it comes from. Select a number to read one.</span>
-        </li>
-        <li>
-          <vd-icon name="book" [size]="16" />
-          <span i18n>If nothing you can read covers it, the assistant says so instead of guessing.</span>
         </li>
       </ul>
     </div>
@@ -274,8 +527,7 @@
       autocomplete="off"
       rows="1"
       enterkeyhint="send"
-      placeholder="Ask a question…"
-      i18n-placeholder
+      [placeholder]="placeholder()"
       [value]="draft()"
       [attr.aria-invalid]="tooLong() || overLimit() ? 'true' : null"
       [attr.aria-describedby]="showCount() ? 'vd-assistant-count vd-assistant-foot' : 'vd-assistant-foot'"
@@ -300,7 +552,9 @@
     </p>
   }
   <p class="mt-2 text-caption leading-[1.45] text-muted" id="vd-assistant-foot" i18n>
-    AI answers can be wrong: check the sources. Questions go to Google Gemini's free tier, so use demo data only.
+    AI answers can be wrong: check the sources. Questions go to Google Gemini's free tier, so use demo data only. Your conversations are kept for 30 days and only you can see them.
   </p>
-  <p class="vd-visually-hidden" role="status" aria-atomic="true">{{ announcement() }}</p>
 </div>
+}
+
+<p class="vd-visually-hidden" role="status" aria-atomic="true">{{ announcement() }}</p>

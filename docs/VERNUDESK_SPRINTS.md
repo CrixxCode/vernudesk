@@ -295,6 +295,11 @@ Una historia o sprint se considera terminado únicamente cuando:
 - [ ] **VD-S5-06 (P0):** indicar en los correos que las respuestas se hacen en el portal; **no** procesar respuestas de hilos como comentarios.
 - [ ] **VD-S5-07 (P0):** mostrar en Angular métricas básicas por organización (abiertos, resueltos, cerrados y distribución por prioridad).
 - [ ] **VD-S5-08 (P1):** pruebas de errores del proveedor y observabilidad de entregas fallidas.
+- [x] **VD-S5-09 (P1):** calibrar el umbral de distancia del asistente con datos de demostración y Gemini real, y registrar las distancias sin contenido. *Añadida el 2026-12-23 a petición del responsable, antes del correo; completada el mismo día (0,36; notas de ADR-0013).*
+- [x] **VD-S5-10 (P1):** datos de demostración con una segunda organización y una biblioteca de artículos en las dos. *Añadida y completada el 2026-12-23.*
+- [x] **VD-S5-11 (P1):** mostrar el Markdown de las respuestas del asistente (encabezados, negrita, cursiva y código) sin insertar HTML. *Añadida y completada el 2026-12-23.*
+- [x] **VD-S5-12 (P1):** conversación del asistente: saludos y mensajes sin fuentes, y seguimiento de las preguntas anteriores. *Añadida el 2026-12-23. [ADR-0014](./adr/0014-conversacion-del-asistente.md) aceptado el 2026-12-24 (VD-051); completada el 2026-12-24 con el hilo de evidencia bajo cada respuesta ([`design/assistant-thread/direction-approved.md`](./design/assistant-thread/direction-approved.md)).*
+- [x] **VD-S5-13 (P1):** historial de conversaciones del asistente. *Añadida el 2026-12-24. [ADR-0015](./adr/0015-historial-de-conversaciones-del-asistente.md) aceptado (VD-052). El responsable eligió la lista dentro del panel y hacerla antes del correo ([`design/assistant-history/direction-approved.md`](./design/assistant-history/direction-approved.md)). Completada el 2026-12-24, con la purga provisional pendiente de P-18.*
 
 **Criterios de aceptación**
 
@@ -415,4 +420,4 @@ Marcar el MVP como completo **solo cuando todo lo siguiente se demuestre**, aunq
 
 ---
 
-**Siguiente paso recomendado:** Sprint 4 cerrado el 2026-12-23 ([`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md)): el asistente responde con fuentes y recupera solo lo que cada miembro puede leer, filtrado por organización, visibilidad y publicación antes de construir el contexto del modelo. Sprint 5 en curso: la primera acción es `VD-S5-01`, proponer el ADR del proveedor de correo (P-3) con opciones gratuitas o muy baratas.
+**Siguiente paso recomendado:** Sprint 4 cerrado el 2026-12-23 ([`SPRINT_4_CIERRE.md`](./SPRINT_4_CIERRE.md)). Sprint 5 en curso: antes del correo, mejoras del asistente pedidas por el responsable (`VD-S5-09` a `VD-S5-12` hechas; la conversación sigue [ADR-0014](./adr/0014-conversacion-del-asistente.md)). Después, `VD-S5-01`: proponer el ADR del proveedor de correo (P-3) con opciones gratuitas o muy baratas.

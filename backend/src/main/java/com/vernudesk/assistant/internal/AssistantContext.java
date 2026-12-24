@@ -11,20 +11,33 @@ import com.vernudesk.organizations.OrganizationPermission;
 /**
  * Everything the assistant knows about one question, resolved in the backend (VD-S4-03): the
  * organization of the request path, the role of the signed-in member in it, and the excerpts that
- * member may read. Nothing here comes from what the browser says about itself.
+ * member may read. Nothing here comes from what the browser says about itself; the history is read
+ * from the member's saved conversation (VD-S5-13), trimmed, and only helps the model understand the
+ * question.
  *
  * @param question the question as it will be sent, stripped
+ * @param history the earlier turns sent with it, oldest first, already trimmed
+ *        ({@link ConversationHistory}); empty for a first question
  * @param excerpts the authorized excerpts close enough to the question, nearest first; empty when
  *        none is close enough or the member may read no knowledge
- * @param retrieved how many excerpts the search returned, before dropping those too far from the
- *        question
+ * @param distances the cosine distance to the question of each excerpt the search returned, nearest
+ *        first, before dropping those too far from it: what the logs keep to calibrate the
+ *        threshold, without any content
  * @param retrievalLatency how long the search took, zero when none was made
  */
 record AssistantContext(UUID organizationId, String role, Audience audience, String question,
-		List<KnowledgeExcerpt> excerpts, int retrieved, Duration retrievalLatency) {
+		List<ConversationHistory.Turn> history, List<KnowledgeExcerpt> excerpts, List<Double> distances,
+		Duration retrievalLatency) {
 
 	AssistantContext {
+		history = List.copyOf(history);
 		excerpts = List.copyOf(excerpts);
+		distances = List.copyOf(distances);
+	}
+
+	/** How many excerpts the search returned, before dropping those too far from the question. */
+	int retrieved() {
+		return distances.size();
 	}
 
 	/**

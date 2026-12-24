@@ -1,19 +1,25 @@
 import {
   answerBlocks,
   evidenceSummary,
+  filterConversations,
+  groupConversations,
+  historyGroup,
   isAssistantLimit,
   limitMessage,
   questionLength,
+  questionsLabel,
+  relativeTime,
   retryWhen,
   sourceLocation,
   sourceName,
   tabLabel,
 } from './assistant-rules';
-import { AnswerSource } from './assistant.service';
+import { AnswerSource, AvailableSource } from './assistant.service';
 
-function source(number: number, documentId: string, title: string, pageNumber: number | null = null): AnswerSource {
+function source(number: number, documentId: string, title: string, pageNumber: number | null = null): AvailableSource {
   return {
     number,
+    available: true,
     documentId,
     documentTitle: title,
     sourceType: pageNumber === null ? 'ARTICLE' : 'PDF',
@@ -46,12 +52,12 @@ describe('assistant rules', () => {
       ]);
     });
 
-    it('drops citations without a source and the emphasis markers, and keeps single line breaks', () => {
+    it('drops citations without a source and keeps single line breaks', () => {
       expect(answerBlocks('**Do this** [1] [7]\nthen that [2].', new Set([1, 2]))).toEqual([
         {
           kind: 'paragraph',
           parts: [
-            { kind: 'text', text: 'Do this' },
+            { kind: 'text', text: 'Do this', style: 'strong' },
             { kind: 'cite', number: 1 },
             { kind: 'text', text: '\nthen that' },
             { kind: 'cite', number: 2 },
@@ -81,6 +87,61 @@ describe('assistant rules', () => {
         { kind: 'paragraph', parts: [{ kind: 'text', text: 'After the list.' }] },
       ]);
     });
+
+    it('keeps bold, italics and code, with citations inside, and drops markers without a pair', () => {
+      expect(answerBlocks('Set **High priority [1]** and *call* the `on-call` engineer, __now__ ** _really_ [2].', new Set([1, 2]))).toEqual([
+        {
+          kind: 'paragraph',
+          parts: [
+            { kind: 'text', text: 'Set ' },
+            { kind: 'text', text: 'High priority', style: 'strong' },
+            { kind: 'cite', number: 1 },
+            { kind: 'text', text: ' and ' },
+            { kind: 'text', text: 'call', style: 'em' },
+            { kind: 'text', text: ' the ' },
+            { kind: 'text', text: 'on-call', style: 'code' },
+            { kind: 'text', text: ' engineer, ' },
+            { kind: 'text', text: 'now', style: 'strong' },
+            { kind: 'text', text: '  ' },
+            { kind: 'text', text: 'really', style: 'em' },
+            { kind: 'cite', number: 2 },
+            { kind: 'text', text: '.' },
+          ],
+        },
+      ]);
+    });
+
+    it('does not take a multiplication, a snake_case name or a citation in code for Markdown', () => {
+      expect(answerBlocks('2 * 3 * 4 is 24; set max_retry_count in `retries [1]`.', new Set([1]))).toEqual([
+        {
+          kind: 'paragraph',
+          parts: [
+            { kind: 'text', text: '2 * 3 * 4 is 24; set max_retry_count in ' },
+            { kind: 'text', text: 'retries [1]', style: 'code' },
+            { kind: 'text', text: '.' },
+          ],
+        },
+      ]);
+    });
+
+    it('turns headings into lead-ins, drops rules and quote markers, and shows links as text', () => {
+      const blocks = answerBlocks(
+        '## Steps **now**\n> Quoted [1].\n\n---\n* Read [the guide](https://example.test/guide) or https://example.test\n  - nested item',
+        new Set([1]),
+      );
+      expect(blocks).toEqual([
+        { kind: 'heading', parts: [{ kind: 'text', text: 'Steps ' }, { kind: 'text', text: 'now', style: 'strong' }] },
+        { kind: 'paragraph', parts: [{ kind: 'text', text: 'Quoted' }, { kind: 'cite', number: 1 }, { kind: 'text', text: '.' }] },
+        {
+          kind: 'list',
+          ordered: false,
+          items: [
+            [{ kind: 'text', text: 'Read the guide (https://example.test/guide) or https://example.test' }],
+            [{ kind: 'text', text: 'nested item' }],
+          ],
+        },
+      ]);
+    });
   });
 
   it('counts characters as the server does: trimmed, by code point', () => {
@@ -108,6 +169,51 @@ describe('assistant rules', () => {
     expect(sourceName(source(2, 'r', 'Reset'))).toBe('Source 2: Reset');
     expect(evidenceSummary([source(1, 'b', 'B', 2), source(2, 'b', 'B', 4)])).toBe('2 passages · 1 document');
     expect(evidenceSummary([source(1, 'b', 'B')])).toBe('1 passage · 1 document');
+  });
+
+  it('says in the tab, the name and the summary when a saved source is no longer available', () => {
+    const gone: AnswerSource = { number: 2, available: false };
+    const sources: AnswerSource[] = [source(1, 'b', 'Billing guide'), gone, source(3, 'b', 'Billing guide')];
+    expect(tabLabel(gone, sources)).toBe('Not available');
+    expect(tabLabel(sources[0], sources)).toBe('Passage 1');
+    expect(sourceName(gone)).toBe('Source 2: no longer available');
+    expect(sourceLocation(gone)).toBe('');
+    expect(evidenceSummary(sources)).toBe('3 passages · 1 document · 1 unavailable');
+    expect(evidenceSummary([gone])).toBe('1 passage · 1 unavailable');
+  });
+
+  it('groups conversations by the day of their last message, in the reader\'s time zone', () => {
+    const now = new Date(2026, 11, 24, 9, 30);
+    expect(historyGroup(new Date(2026, 11, 24, 0, 5), now)).toBe('today');
+    expect(historyGroup(new Date(2026, 11, 23, 23, 59), now)).toBe('yesterday');
+    expect(historyGroup(new Date(2026, 11, 17, 12, 0), now)).toBe('week');
+    expect(historyGroup(new Date(2026, 11, 16, 12, 0), now)).toBe('earlier');
+    const at = (day: number) => ({ title: `Day ${day}`, lastMessageAt: new Date(2026, 11, day, 8).toISOString() });
+    expect(groupConversations([at(24), at(24), at(23), at(20), at(2)], now).map((group) => [group.group, group.conversations.length])).toEqual([
+      ['today', 2],
+      ['yesterday', 1],
+      ['week', 1],
+      ['earlier', 1],
+    ]);
+  });
+
+  it('finds conversations by every word of the title, ignoring case and accents', () => {
+    const list = [{ title: 'Reembolso de una factura' }, { title: 'Cómo cambio mi contraseña' }, { title: 'Refunds' }];
+    expect(filterConversations(list, '  ')).toEqual(list);
+    expect(filterConversations(list, 'como CONTRASENA')).toEqual([list[1]]);
+    expect(filterConversations(list, 'factura reembolso')).toEqual([list[0]]);
+    expect(filterConversations(list, 'refund invoice')).toEqual([]);
+  });
+
+  it('says how long ago in the reader\'s language, and counts questions', () => {
+    const now = new Date(2026, 11, 24, 9, 30);
+    expect(relativeTime(new Date(2026, 11, 24, 9, 29, 40), now, 'en')).toBe('now');
+    expect(relativeTime(new Date(2026, 11, 24, 9, 25), now, 'en')).toBe('5 minutes ago');
+    expect(relativeTime(new Date(2026, 11, 24, 7, 25), now, 'en')).toBe('2 hours ago');
+    expect(relativeTime(new Date(2026, 11, 23, 23, 0), now, 'en')).toBe('yesterday');
+    expect(relativeTime(new Date(2026, 11, 20, 23, 0), now, 'es')).toBe('hace 4 días');
+    expect(questionsLabel(1)).toBe('1 question');
+    expect(questionsLabel(12)).toBe('12 questions');
   });
 
   it('says when a limited person can ask again, in their time zone', () => {

@@ -41,7 +41,7 @@ class PostgreSqlIntegrationTests {
 				versions.add(result.getString("version"));
 				assertEquals(TestDatabase.OWNER_USER, result.getString("installed_by"));
 			}
-			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"), versions);
+			assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), versions);
 		}
 	}
 
@@ -66,22 +66,22 @@ class PostgreSqlIntegrationTests {
 	@Test
 	void domainSchemasBelongToOwnerRole() {
 		var owners = jdbcTemplate.queryForList(
-				"SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('identity', 'organizations', 'tickets', 'knowledge')",
+				"SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('identity', 'organizations', 'tickets', 'knowledge', 'assistant')",
 				String.class);
 
 		assertEquals(List.of(TestDatabase.OWNER_USER, TestDatabase.OWNER_USER, TestDatabase.OWNER_USER,
-				TestDatabase.OWNER_USER), owners);
+				TestDatabase.OWNER_USER, TestDatabase.OWNER_USER), owners);
 	}
 
 	@Test
 	void domainTablesBelongToOwnerAndCannotBeTruncatedByApplicationRole() {
 		var tables = jdbcTemplate.queryForList("""
 				SELECT format('%I.%I', schemaname, tablename) FROM pg_tables
-				WHERE schemaname IN ('identity', 'organizations', 'tickets', 'knowledge') AND tableowner = ?""", String.class,
+				WHERE schemaname IN ('identity', 'organizations', 'tickets', 'knowledge', 'assistant') AND tableowner = ?""", String.class,
 				TestDatabase.OWNER_USER);
 		var foreignOwned = jdbcTemplate.queryForObject("""
 				SELECT count(*) FROM pg_tables
-				WHERE schemaname IN ('identity', 'organizations', 'tickets', 'knowledge') AND tableowner <> ?""", Integer.class,
+				WHERE schemaname IN ('identity', 'organizations', 'tickets', 'knowledge', 'assistant') AND tableowner <> ?""", Integer.class,
 				TestDatabase.OWNER_USER);
 
 		assertTrue(tables.containsAll(List.of("identity.users", "organizations.organizations",
@@ -89,7 +89,8 @@ class PostgreSqlIntegrationTests {
 				"organizations.roles", "organizations.permissions", "organizations.role_permissions",
 				"organizations.platform_user_roles", "tickets.tickets", "tickets.ticket_comments",
 				"tickets.ticket_attachments", "knowledge.knowledge_documents",
-				"knowledge.knowledge_chunks", "knowledge.indexing_jobs", "knowledge.knowledge_chunk_embeddings")),
+				"knowledge.knowledge_chunks", "knowledge.indexing_jobs", "knowledge.knowledge_chunk_embeddings",
+				"assistant.conversations", "assistant.conversation_turns")),
 				tables.toString());
 		assertEquals(0, foreignOwned);
 		for (var table : tables) {
@@ -108,7 +109,7 @@ class PostgreSqlIntegrationTests {
 	void everyTenantTableEnforcesRowLevelSecurity() {
 		var unprotected = jdbcTemplate.queryForList("""
 				SELECT format('%I.%I', n.nspname, c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-				WHERE n.nspname IN ('organizations', 'tickets', 'knowledge') AND c.relkind = 'r'
+				WHERE n.nspname IN ('organizations', 'tickets', 'knowledge', 'assistant') AND c.relkind = 'r'
 				  AND NOT (n.nspname = 'organizations'
 				           AND c.relname IN ('roles', 'permissions', 'role_permissions', 'platform_user_roles'))
 				  AND NOT (n.nspname = 'knowledge' AND c.relname = 'indexing_jobs')

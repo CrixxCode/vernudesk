@@ -1,0 +1,80 @@
+/* VernuDesk — assistant history prototypes (VD-S5-13). On top of the built thread panel
+   (../assistant/assets/assistant.css and ../assistant-thread/assets/thread.css). Brand tokens only;
+   motion 120–200 ms on transform and opacity, none with reduced motion. */
+
+.hi { position: relative; }
+.hi-bottom { display: contents; }
+.msg-user .sr-only { white-space: nowrap; }
+
+/* Where an opened conversation comes from. */
+.hi-resumed { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 0; font-size: var(--vd-font-caption); color: var(--vd-text-muted); }
+
+/* A cited source that is no longer available: said in the tab and in the passage, never hidden. */
+.ev-tabs [role="tab"].is-gone .ev-tab-title { color: var(--vd-text-muted); font-style: italic; }
+.ev-tabs [role="tab"].is-gone .src-n { background: var(--vd-bg); color: var(--vd-text-muted); }
+.hi-gone { display: flex; gap: 10px; font-size: var(--vd-font-label); line-height: 1.5; color: var(--vd-text-muted); }
+.hi-gone > svg { flex: none; margin-top: 2px; }
+.hi-gone p { margin: 0; }
+.hi-gone .hi-gone-title { margin-bottom: 2px; font-weight: 600; color: var(--vd-text); }
+
+/* ---- The list (A, inside the panel; B, on the sheet) ---- */
+.hi-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+.hi-head > .icon-btn:first-child { margin-left: -6px; }
+.hi-body { gap: 16px; }
+.hi-search { position: relative; display: flex; align-items: center; }
+.hi-search > svg { position: absolute; left: 10px; color: var(--vd-text-muted); pointer-events: none; }
+.hi-search input {
+  width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--vd-border-control); border-radius: var(--vd-radius-control, 8px);
+  background: var(--vd-surface); color: var(--vd-text); font: inherit; font-size: var(--vd-font-label);
+}
+.hi-search input::placeholder { color: var(--vd-text-muted); }
+.hi-search input:focus-visible { outline: 2px solid var(--vd-focus, var(--vd-accent)); outline-offset: 1px; }
+.hi-group { display: grid; gap: 4px; }
+.hi-group h3 { margin: 0 0 2px; padding: 0 8px; font-size: var(--vd-font-caption); font-weight: 500; color: var(--vd-text-muted); }
+.hi-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hi-row { position: relative; display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+.hi-row:hover, .hi-row:focus-within { background: var(--hover); }
+.hi-row.is-current { background: var(--vd-accent-subtle); }
+.hi-open {
+  display: grid; flex: 1; min-width: 0; gap: 2px; min-height: 48px; padding: 7px 8px;
+  border: 0; border-radius: 8px; background: none; color: inherit; text-align: left;
+}
+.hi-open:focus-visible { outline-offset: -2px; }
+.hi-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--vd-font-label); font-weight: 500; }
+.hi-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--vd-font-caption); color: var(--vd-text-muted); font-variant-numeric: tabular-nums; }
+.hi-badge { color: var(--vd-accent-on-subtle); font-weight: 500; }
+/* The delete button shows on hover and focus with a fine pointer; always on touch screens. */
+.hi-del { flex: none; margin-right: 4px; color: var(--vd-text-muted); opacity: 0; transition: opacity var(--vd-duration-fast) var(--ease-out); }
+.hi-row:hover .hi-del, .hi-row:focus-within .hi-del, .hi-del:focus-visible { opacity: 1; }
+@media (hover: none) { .hi-del { opacity: 1; } }
+.hi-del:hover { color: var(--vd-danger); }
+.hi-confirm { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--vd-border); border-radius: 8px; background: var(--vd-bg); font-size: var(--vd-font-label); animation: ai-in var(--vd-duration-normal) var(--ease-out); }
+.hi-confirm p { margin: 0; overflow-wrap: anywhere; }
+.hi-confirm > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.hi-foot { display: grid; justify-items: start; gap: 8px; padding: 4px 8px 2px; border-top: 1px solid var(--vd-border); padding-top: 12px; }
+.hi-foot p { margin: 0; font-size: var(--vd-font-caption); color: var(--vd-text-muted); line-height: 1.45; }
+.hi-foot .hi-confirm { justify-self: stretch; }
+.hi-none { display: grid; justify-items: center; gap: 8px; padding: 16px 0; text-align: center; }
+.hi-none p { margin: 0; font-size: var(--vd-font-label); color: var(--vd-text-muted); overflow-wrap: anywhere; }
+.hi-empty .btn { margin-top: 6px; }
+.hi-loading { display: grid; gap: 14px; padding: 4px 8px; }
+.hi-sk { display: grid; gap: 6px; }
+
+/* A: the list replaces the thread with a short slide, so the panel reads as one place. */
+.hi-a.is-list .ai-body { animation: hi-from-side var(--vd-duration-normal) var(--ease-out); }
+@keyframes hi-from-side { from { opacity: 0; transform: translateX(8px); } }
+
+/* ---- B: the menu under the header, and the sheet over the panel ---- */
+.hi-menu { top: 48px; right: 52px; width: min(320px, calc(100% - 24px)); max-height: min(60vh, 440px); overflow-y: auto; transform-origin: top right; }
+.hi-menu .menu-item { min-height: 44px; }
+.hi-menu .menu-text { min-width: 0; }
+.hi-sheet {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--vd-surface);
+  animation: hi-sheet-in var(--vd-duration-normal) var(--ease-out);
+}
+@keyframes hi-sheet-in { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hi-a.is-list .ai-body, .hi-sheet, .hi-confirm { animation: none; }
+  .hi-del { transition: none; }
+}

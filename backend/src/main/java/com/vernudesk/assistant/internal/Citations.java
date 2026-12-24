@@ -54,6 +54,19 @@ final class Citations {
 		return new Verified(text.toString().strip(), cited, removed);
 	}
 
+	/** Whether the text has at least one citation group, valid or not. */
+	static boolean hasCitations(String text) {
+		return GROUP.matcher(text).find();
+	}
+
+	/**
+	 * The text without any citation group: for an earlier answer sent back as history, whose
+	 * numbers belonged to other excerpts (VD-S5-12).
+	 */
+	static String strip(String text) {
+		return GROUP.matcher(text).replaceAll("");
+	}
+
 	/**
 	 * Whether the model said that the excerpts do not answer: {@value #NO_EVIDENCE} alone, perhaps
 	 * with punctuation or formatting around it.

@@ -116,7 +116,7 @@ docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 
 Con el perfil `local`, la documentación de la API está en `http://localhost:8080/swagger-ui.html` (documento OpenAPI en `/v3/api-docs`, VD-035). Para probar endpoints con sesión, ejecuta primero `GET /api/auth/csrf` y después `POST /api/auth/login`: Swagger UI envía el token CSRF por ti. Fuera del perfil `local` la documentación está desactivada y sus rutas se rechazan.
 
-Para tener una cuenta con la que iniciar sesión en local, carga los datos de demostración (`docker/postgres/dev-seed/demo-data.sql`: una cuenta por rol, `owner@`, `admin@`, `agent@` y `customer@demo.vernudesk.test` en la organización `demo`, y `operator@demo.vernudesk.test` como operador de plataforma). El comando y las credenciales están en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md#datos-de-demostración-opcional-solo-local). Solo para desarrollo local.
+Para tener una cuenta con la que iniciar sesión en local, carga los datos de demostración (`docker/postgres/dev-seed/demo-data.sql`: una cuenta por rol, `owner@`, `admin@`, `agent@` y `customer@demo.vernudesk.test` en la organización `demo`, y `operator@demo.vernudesk.test` como operador de plataforma; una segunda organización, `harbor`, y una biblioteca de artículos de demostración en cada una para probar el asistente). El comando y las credenciales están en [docs/ARRANQUE_LOCAL.md](docs/ARRANQUE_LOCAL.md#datos-de-demostración-opcional-solo-local). Solo para desarrollo local.
 
 La cookie de sesión es `Secure` por defecto; el perfil `local` la desactiva porque usa HTTP. Fuera de local, sirve el backend detrás de HTTPS y no definas `SESSION_COOKIE_SECURE=false`.
 

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — dos formas de mostrar la conversación del asistente</title>
+<meta name="claude:search" content="Comparison board of two thread layouts for the VernuDesk assistant conversation (ADR-0014): A keeps an Evidence block under every answer, folded on older ones; B has one shared Evidence dock above the question box. Greetings without sources, a visible memory limit of 4 messages and New conversation. Screenshots, pros and cons, and clickable prototypes; sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shell/assets/base.css">
+<style>
+body { background: var(--vd-bg); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 48px 32px 72px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 48px; align-items: end; margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 15px; font-weight: 600; }
+.brand svg { width: 26px; height: 20px; }
+h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 20ch; }
+.lede { margin: 14px 0 0; max-width: 64ch; font-size: 16px; color: var(--vd-text-muted); }
+.chosen { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; }
+.chosen a { color: inherit; }
+.dir.is-recommended { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.dir.is-chosen { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.advice { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; max-width: 64ch; }
+.try { margin: 0; padding: 16px 18px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); background: var(--vd-surface); font-size: 13px; color: var(--vd-text-muted); }
+.try > strong { display: block; margin-bottom: 6px; color: var(--vd-text); font-size: 13px; }
+.try ul { margin: 0; padding-left: 18px; }
+.try li + li { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.dir { display: flex; flex-direction: column; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); overflow: hidden; }
+.shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vd-border); background: var(--vd-bg); }
+/* The screenshots are the whole app: zoom on the right, where the panel is. */
+.shot img { position: absolute; top: 0; right: 0; display: block; height: 210%; width: auto; max-width: none; transform-origin: top right; transition: transform var(--vd-duration-normal) var(--ease-out); }
+.shot:hover img { transform: scale(1.015); }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr 0.42fr; grid-auto-rows: clamp(150px, 14vw, 220px); gap: 1px; background: var(--vd-border); border-bottom: 1px solid var(--vd-border); }
+.thumbs a { position: relative; display: block; overflow: hidden; background: var(--vd-bg); }
+.thumbs img { position: absolute; top: 0; right: 0; height: 170%; width: auto; max-width: none; display: block; }
+.thumbs .phone img { position: static; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 20px 22px 22px; }
+.body h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.body h2 span { color: var(--vd-text-muted); font-weight: 500; }
+.pitch { margin: 0; font-size: 14px; }
+dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--vd-text-muted); }
+dd { margin: 0; }
+.pros { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pros li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.pros .plus { color: var(--vd-success); font-weight: 600; }
+.pros .minus { color: var(--vd-danger); font-weight: 600; }
+.body .btn { align-self: flex-start; margin-top: auto; text-decoration: none; }
+.common { margin-top: 40px; padding: 22px 24px; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); }
+.common h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.common-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: start; }
+.common ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.common li + li { margin-top: 5px; }
+.common img { width: 100%; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); display: block; }
+.foot { margin-top: 36px; font-size: 13px; color: var(--vd-text-muted); }
+.foot a { color: var(--vd-accent); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 680px; } .intro, .common-grid { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 600px) { .wrap { padding: 28px 16px 56px; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg>VernuDesk</div>
+      <h1>Dos formas de mostrar la conversación del asistente</h1>
+      <p class="lede">El asistente pasa a recordar los últimos 4 mensajes y a responder saludos sin fuentes (<a href="../../adr/0014-conversacion-del-asistente.md">ADR-0014</a>). Por eso el panel deja de mostrar una respuesta a la vez y pasa a ser un hilo. Las dos propuestas parten de la disposición Evidence aprobada (<a href="../assistant/direction-approved.md">VD-S4-08</a>) y comparten todo menos una cosa: dónde se leen los pasajes citados.</p>
+      <p class="advice">Recomendación: <strong>A · Evidence per answer</strong>. Cada respuesta conserva el bloque de evidencia que ya existe y se puede releer sin perder su contexto. En el móvil, el panel fijo de B ocuparía más de un tercio de la pantalla.</p>
+    </div>
+    <div class="try">
+      <strong>Qué probar en cada prototipo</strong>
+      <ul>
+        <li>Pulsa «Type next sample» en la píldora y luego <kbd>Enter</kbd>, varias veces. La conversación de ejemplo es saludo, pregunta, seguimiento («And how long does the link work?»), cambio de tema, otro seguimiento y agradecimiento.</li>
+        <li>El saludo y el agradecimiento llegan sin fuentes y con la marca «Conversation · no sources needed».</li>
+        <li>A partir del quinto mensaje aparece la línea «Messages above aren't sent with your next question»: lo que queda por encima ya no se envía.</li>
+        <li>Pulsa una cita de una respuesta anterior: en A se despliega su evidencia y en B el panel inferior pasa a mostrar esa respuesta.</li>
+        <li>El botón de lápiz de la cabecera empieza una conversación nueva. «Answer as» simula <em>No evidence</em>, <em>Limit</em> (429) y <em>Unavailable</em> (503, con «Try again»).</li>
+        <li>Cambia a <strong>Lumen Clinics</strong> (cliente), abajo a la izquierda, para ver la conversación de un cliente. Prueba también el tema oscuro y el móvil.</li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="grid">
+    <article class="dir is-recommended">
+      <a class="shot" href="dir-a-inline.html?ask=0,1,2"><img src="screenshots/a1-staff.png" alt="A: hilo con un saludo, una pregunta y un seguimiento; la evidencia de la respuesta anterior está plegada y la de la última, abierta" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-a-inline.html?ask=0,1,2,3,4,5"><img src="screenshots/a3-memory.png" alt="A: seis mensajes y la línea que marca hasta dónde recuerda el asistente" loading="lazy"></a>
+        <a href="dir-a-inline.html?org=lumen&theme=dark&ask=0,1,2"><img src="screenshots/a4-customer-dark.png" alt="A: conversación de un cliente en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-a-inline.html?ask=1,2"><img src="screenshots/m-a.png" alt="A en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>A · Evidence per answer <span>recomendada</span></h2>
+        <p class="pitch">Cada respuesta lleva debajo su bloque de evidencia, igual que hoy. Al llegar una respuesta nueva, las anteriores pliegan el suyo a una sola línea («Evidence · 2 passages · 1 document»), que se despliega con un clic o pulsando una de sus citas.</p>
+        <dl>
+          <dt>Evidencia</dt><dd>Bajo cada respuesta; abierta en la última y plegada en las anteriores</dd>
+          <dt>Citas</dt><dd>Seleccionan su pasaje en el bloque de su respuesta</dd>
+          <dt>Cambio en Angular</dt><dd>El bloque Evidence actual se repite por turno; la lógica de pestañas pasa a guardarse por respuesta</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Cada respuesta se lee completa en su sitio: texto, citas y pasajes juntos</li>
+          <li><span class="plus">+</span>Reutiliza el bloque aprobado y sus pruebas; nada nuevo que aprender</li>
+          <li><span class="plus">+</span>En el móvil se comporta igual que en el escritorio</li>
+          <li><span class="minus">−</span>El hilo es más largo: cada respuesta suma una línea de evidencia</li>
+          <li><span class="minus">−</span>Con varias desplegadas hay varias pestañas en pantalla</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-a-inline.html">Abrir prototipo A</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-b-docked.html?ask=0,1,2"><img src="screenshots/b1-staff.png" alt="B: hilo compacto con una banda de evidencia fija sobre la caja de pregunta" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-b-docked.html?ask=0,1,2"><img src="screenshots/b2-older.png" alt="B: la banda de evidencia muestra una respuesta anterior, marcada en el hilo" loading="lazy"></a>
+        <a href="dir-b-docked.html?org=lumen&theme=dark&ask=0,1,2"><img src="screenshots/b3-customer-dark.png" alt="B: conversación de un cliente en tema oscuro" loading="lazy"></a>
+        <a class="phone" href="dir-b-docked.html?ask=1,2"><img src="screenshots/m-b.png" alt="B en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>B · Shared evidence <span>una banda fija</span></h2>
+        <p class="pitch">El hilo solo tiene texto y citas. Encima de la caja de pregunta hay una banda «Evidence», plegable, con los pasajes de la respuesta seleccionada: la última, salvo que se pulse «Show evidence» o una cita de otra. La respuesta elegida se marca con una barra de color.</p>
+        <dl>
+          <dt>Evidencia</dt><dd>Una banda fija sobre la caja, para la respuesta seleccionada</dd>
+          <dt>Citas</dt><dd>Seleccionan su respuesta y su pasaje en la banda</dd>
+          <dt>Cambio en Angular</dt><dd>Nuevo estado «respuesta seleccionada», banda plegable y marca en el hilo</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Hilo compacto, más parecido a un chat</li>
+          <li><span class="plus">+</span>Los pasajes siempre en el mismo lugar</li>
+          <li><span class="minus">−</span>Resta altura al hilo; en el móvil, más de un tercio de la pantalla si está abierta</li>
+          <li><span class="minus">−</span>La relación entre respuesta y pasajes depende de una marca de color y de una etiqueta</li>
+          <li><span class="minus">−</span>Un concepto más que explicar y probar: qué respuesta está seleccionada</li>
+        </ul>
+        <a class="btn btn-secondary" href="dir-b-docked.html">Abrir prototipo B</a>
+      </div>
+    </article>
+  </div>
+
+  <section class="common" aria-labelledby="common-title">
+    <h2 id="common-title">Igual en las dos</h2>
+    <div class="common-grid">
+      <ul>
+        <li><strong>Hilo</strong>: cada pregunta a la derecha y su respuesta debajo. Al enviar, el turno nuevo sube al principio del panel para que pregunta y respuesta se lean juntas.</li>
+        <li><strong>Respuestas de conversación</strong> (saludos, agradecimientos, «¿qué puedes hacer?»): sin fuentes y con la marca «Conversation · no sources needed», para que nadie las tome por información del producto.</li>
+        <li><strong>Memoria visible</strong>: con más de 4 mensajes terminados, una línea indica que lo de arriba ya no se envía. Los errores (límite, no disponible) no cuentan ni se envían.</li>
+        <li><strong>Nueva conversación</strong>: botón de lápiz en la cabecera, solo con mensajes en el hilo. Sustituye al menú «Earlier questions», que el hilo ya hace innecesario. Una respuesta que llega después se descarta.</li>
+        <li><strong>Caja de pregunta</strong>: «Ask a question…» al empezar y «Ask a follow-up or something new…» después. Mientras se espera, el botón muestra un indicador y no se puede enviar otra.</li>
+        <li><strong>Panel vacío</strong>: las tres indicaciones cambian; la primera dice ahora que se pueden hacer preguntas de seguimiento.</li>
+        <li>Sin cambios: estados sin evidencia, límite y no disponible, Markdown seguro, aviso de Gemini, sesión solo en memoria (se pierde al recargar o al cambiar de organización).</li>
+      </ul>
+      <a href="dir-a-inline.html"><img src="screenshots/m-empty.png" alt="Panel vacío en el móvil con las tres indicaciones nuevas" loading="lazy" style="max-width: 260px; margin: 0 auto;"></a>
+    </div>
+  </section>
+
+  <p class="foot">Prototipos con datos de ejemplo; nada llama a la API. Las respuestas se simulan en el navegador según las reglas de ADR-0014. Prototipos anteriores del panel: <a href="../assistant/index.html">tres disposiciones (VD-S4-08)</a>.</p>
+</div>
+</body>
+</html>

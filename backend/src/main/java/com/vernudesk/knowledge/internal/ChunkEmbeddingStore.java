@@ -1,5 +1,6 @@
 package com.vernudesk.knowledge.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,6 +68,30 @@ class ChunkEmbeddingStore {
 						row.getObject("page_number", Integer.class), row.getString("content"),
 						row.getDouble("distance")),
 				vector, organizationId, model, includeInternal, vector, limit);
+	}
+
+	/**
+	 * The chunks with these ids of published documents, only shared ones without
+	 * {@code includeInternal}. Their vectors are not needed, so a chunk is returned whatever the
+	 * model it was embedded with; it lives here because this is the store of {@link ChunkSearch}.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+	public List<ChunkSearch.ChunkMatch> passages(UUID organizationId, Collection<UUID> chunkIds,
+			boolean includeInternal) {
+		return jdbcTemplate.query("""
+				SELECT d.id AS document_id, d.title, d.document_type, c.id AS chunk_id, c.chunk_index, c.page_number,
+				       c.content
+				FROM knowledge.knowledge_chunks c
+				JOIN knowledge.knowledge_documents d ON d.organization_id = c.organization_id AND d.id = c.document_id
+				WHERE c.organization_id = ?
+				  AND c.id = ANY (?)
+				  AND d.publication_status = 'PUBLISHED'
+				  AND (? OR d.visibility = 'SHARED_WITH_CUSTOMERS')""",
+				(row, number) -> new ChunkSearch.ChunkMatch(row.getObject("document_id", UUID.class),
+						row.getString("title"), DocumentType.valueOf(row.getString("document_type")),
+						row.getObject("chunk_id", UUID.class), row.getInt("chunk_index"),
+						row.getObject("page_number", Integer.class), row.getString("content"), 0),
+				organizationId, chunkIds.toArray(UUID[]::new), includeInternal);
 	}
 
 	/** The text form of a vector, as pgvector reads it. */

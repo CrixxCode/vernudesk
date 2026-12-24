@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VernuDesk — dos formas de abrir el historial del asistente</title>
+<meta name="claude:search" content="Comparison board of two ways to reach saved conversations in the VernuDesk assistant (ADR-0015): A swaps the thread for a list inside the panel; B opens a menu with the recent ones and a sheet to manage them all. Kept 30 days, only for their author, sources resolved when opened. Screenshots, pros and cons, and clickable prototypes; sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 12 96 72'%3E%3Cpath d='M8 14 H39 L73 66 L62 84 H52 Z' fill='%236D5CE7'/%3E%3Cpath d='M78 12 H104 L77 55 L63 34 Z' fill='%23A99AFB'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shell/assets/base.css">
+<style>
+body { background: var(--vd-bg); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 48px 32px 72px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 48px; align-items: end; margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 15px; font-weight: 600; }
+.brand svg { width: 26px; height: 20px; }
+h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 20ch; }
+.lede { margin: 14px 0 0; max-width: 64ch; font-size: 16px; color: var(--vd-text-muted); }
+.chosen { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; }
+.chosen a { color: inherit; }
+.dir.is-recommended { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.dir.is-chosen { border-color: var(--vd-accent); box-shadow: 0 0 0 1px var(--vd-accent); }
+.advice { display: inline-block; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--vd-radius-card); background: var(--vd-accent-subtle); color: var(--vd-accent-on-subtle); font-size: 14px; max-width: 64ch; }
+.try { margin: 0; padding: 16px 18px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); background: var(--vd-surface); font-size: 13px; color: var(--vd-text-muted); }
+.try > strong { display: block; margin-bottom: 6px; color: var(--vd-text); font-size: 13px; }
+.try ul { margin: 0; padding-left: 18px; }
+.try li + li { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.dir { display: flex; flex-direction: column; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); overflow: hidden; }
+.shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vd-border); background: var(--vd-bg); }
+/* The screenshots are the whole app: zoom on the right, where the panel is. */
+.shot img { position: absolute; top: 0; right: 0; display: block; height: 210%; width: auto; max-width: none; transform-origin: top right; transition: transform var(--vd-duration-normal) var(--ease-out); }
+.shot:hover img { transform: scale(1.015); }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr 0.42fr; grid-auto-rows: clamp(150px, 14vw, 220px); gap: 1px; background: var(--vd-border); border-bottom: 1px solid var(--vd-border); }
+.thumbs a { position: relative; display: block; overflow: hidden; background: var(--vd-bg); }
+.thumbs img { position: absolute; top: 0; right: 0; height: 170%; width: auto; max-width: none; display: block; }
+.thumbs .phone img { position: static; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 20px 22px 22px; }
+.body h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.body h2 span { color: var(--vd-text-muted); font-weight: 500; }
+.pitch { margin: 0; font-size: 14px; }
+dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--vd-text-muted); }
+dd { margin: 0; }
+.pros { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pros li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.pros .plus { color: var(--vd-success); font-weight: 600; }
+.pros .minus { color: var(--vd-danger); font-weight: 600; }
+.body .btn { align-self: flex-start; margin-top: auto; text-decoration: none; }
+.common { margin-top: 40px; padding: 22px 24px; border: 1px solid var(--vd-border); border-radius: 12px; background: var(--vd-surface); }
+.common h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.common-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: start; }
+.common ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.common li + li { margin-top: 5px; }
+.common img { width: 100%; border: 1px solid var(--vd-border); border-radius: var(--vd-radius-card); display: block; }
+.foot { margin-top: 36px; font-size: 13px; color: var(--vd-text-muted); }
+.foot a { color: var(--vd-accent); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 680px; } .intro, .common-grid { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 600px) { .wrap { padding: 28px 16px 56px; } h1 { font-size: 30px; } }
+</style>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <div class="brand"><svg viewBox="8 12 96 72" aria-hidden="true"><path d="M8 14 H39 L73 66 L62 84 H52 Z" fill="#6D5CE7"/><path d="M78 12 H104 L77 55 L63 34 Z" fill="#A99AFB"/></svg>VernuDesk</div>
+      <h1>Dos formas de abrir el historial del asistente</h1>
+      <p class="lede">Las conversaciones se guardan 30 días desde su último mensaje y solo las ve quien las escribió (<a href="../../adr/0015-historial-de-conversaciones-del-asistente.md">ADR-0015</a>, VD-052). Las dos propuestas parten del panel en hilo ya construido (<a href="../assistant-thread/direction-approved.md">VD-S5-12</a>) y comparten casi todo. Solo cambia cómo se llega a una conversación guardada.</p>
+      <p class="advice">Recomendación: <strong>A · List in the panel</strong>. Hay una sola pieza nueva, la lista, que ocupa el panel entero y se comporta igual en el móvil. B necesita dos piezas, un menú y una hoja, para hacer lo mismo, y la ventaja de cambiar rápido entre conversaciones recientes pesa poco con 20 preguntas al día.</p>
+    </div>
+    <div class="try">
+      <strong>Qué probar en cada prototipo</strong>
+      <ul>
+        <li>Pulsa el botón del reloj en la cabecera del panel. En A, la lista sustituye al hilo y «←» o <kbd>Esc</kbd> vuelven. En B, se abre un menú con las recientes y «Manage conversations…» abre la lista completa encima del panel.</li>
+        <li>Abre «What do I do when a customer reports leaked…»: la fuente 2 aparece como «Unavailable», porque el documento cambió o ya no se puede leer. La respuesta se queda como se dio.</li>
+        <li>Escribe una pregunta en una conversación nueva: aparece arriba de la lista, en «Today», marcada «Open now».</li>
+        <li>Borra una conversación (papelera, al pasar el ratón) o todas: se pide confirmación, y el foco va a «Cancel».</li>
+        <li>En la píldora: «Saved» simula <em>None</em> (sin conversaciones) y <em>Error</em> (no se pudo cargar). En «Answer», <em>Full</em> simula la respuesta 409 de una conversación con 100 mensajes.</li>
+        <li>Cambia a <strong>Lumen Clinics</strong> (cliente), abajo a la izquierda: el historial es otro, porque es de otra membresía. Prueba también el tema oscuro y el móvil.</li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="grid">
+    <article class="dir is-recommended">
+      <a class="shot" href="dir-a-list.html?view=list"><img src="screenshots/a1-list-light.png" alt="A: la lista de conversaciones dentro del panel, agrupada por fecha, con la abierta marcada" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-a-list.html?open=c3&tab=0:2"><img src="screenshots/a2-unavailable-source.png" alt="A: una conversación abierta con una fuente que ya no está disponible" loading="lazy"></a>
+        <a href="dir-a-list.html?view=list&confirm=all"><img src="screenshots/a3-delete-all.png" alt="A: confirmación para borrar todas las conversaciones" loading="lazy"></a>
+        <a class="phone" href="dir-a-list.html?view=list&org=lumen"><img src="screenshots/m-a-list.png" alt="A en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>A · List in the panel <span>recomendada</span></h2>
+        <p class="pitch">El botón «Conversations» cambia el contenido del panel por la lista: búsqueda por título, grupos (Today, Yesterday, Previous 7 days, Earlier), fecha relativa y número de mensajes. Elegir una la reanuda en el hilo; «←» vuelve a la conversación que estaba abierta.</p>
+        <dl>
+          <dt>Acceso</dt><dd>Un botón en la cabecera; la lista ocupa el panel</dd>
+          <dt>Borrar</dt><dd>Papelera por fila y «Delete all» al final, con confirmación en el sitio</dd>
+          <dt>Cambio en Angular</dt><dd>Una vista nueva dentro de <code>AssistantPanel</code> (hilo o lista), con su servicio y sus estados</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Una sola pieza nueva, con espacio para títulos largos, búsqueda y estados</li>
+          <li><span class="plus">+</span>Igual en el escritorio y en el móvil</li>
+          <li><span class="plus">+</span>Lectores de pantalla: una vista con su título, sin menús ni capas</li>
+          <li><span class="minus">−</span>Cambiar de conversación son dos pasos: abrir la lista y elegir</li>
+          <li><span class="minus">−</span>Mientras se ve la lista, el hilo no está a la vista</li>
+        </ul>
+        <a class="btn btn-primary" href="dir-a-list.html">Abrir prototipo A</a>
+      </div>
+    </article>
+
+    <article class="dir">
+      <a class="shot" href="dir-b-menu.html?open=c1&menu=1"><img src="screenshots/b1-menu-light.png" alt="B: menú con nueva conversación, las recientes y gestionar conversaciones" loading="lazy"></a>
+      <div class="thumbs">
+        <a href="dir-b-menu.html?org=lumen&open=c1&sheet=1&confirm=c2"><img src="screenshots/b2-sheet-customer-dark.png" alt="B: la hoja con todas las conversaciones de un cliente y una confirmación de borrado, en tema oscuro" loading="lazy"></a>
+        <a href="dir-b-menu.html?open=c1&sheet=1&hsim=error"><img src="screenshots/s1-error.png" alt="Error al cargar las conversaciones" loading="lazy"></a>
+        <a class="phone" href="dir-b-menu.html?org=lumen&open=c1&menu=1"><img src="screenshots/m-b-menu.png" alt="B en el móvil" loading="lazy"></a>
+      </div>
+      <div class="body">
+        <h2>B · Menu and sheet <span>dos piezas</span></h2>
+        <p class="pitch">El botón «Conversations» abre un menú (Angular Aria) con «New conversation», las 6 más recientes y «Manage conversations…». Esta última opción abre una hoja encima del panel con la lista completa, la búsqueda y el borrado.</p>
+        <dl>
+          <dt>Acceso</dt><dd>Menú para las recientes; hoja para todas</dd>
+          <dt>Borrar</dt><dd>Solo en la hoja, con la misma confirmación</dd>
+          <dt>Cambio en Angular</dt><dd>Un menú nuevo, una hoja modal con foco atrapado y la misma lista que en A</dd>
+        </dl>
+        <ul class="pros">
+          <li><span class="plus">+</span>Cambiar a una reciente es un paso y el hilo sigue detrás</li>
+          <li><span class="plus">+</span>«New conversation» y el historial en un mismo sitio</li>
+          <li><span class="minus">−</span>Dos piezas nuevas (menú y hoja) para lo mismo, con más pruebas</li>
+          <li><span class="minus">−</span>En el móvil, el menú tapa casi todo el hilo</li>
+          <li><span class="minus">−</span>Los títulos se cortan antes en el menú</li>
+        </ul>
+        <a class="btn btn-secondary" href="dir-b-menu.html">Abrir prototipo B</a>
+      </div>
+    </article>
+  </div>
+
+  <section class="common" aria-labelledby="common-title">
+    <h2 id="common-title">Igual en las dos</h2>
+    <div class="common-grid">
+      <ul>
+        <li><strong>Título</strong>: la primera pregunta, cortada a 80 caracteres; no se le pide al modelo.</li>
+        <li><strong>Reanudar</strong>: la conversación se abre en el hilo con la evidencia de la última respuesta abierta y una línea «From your history · last message 3 days ago». Al preguntar, el servidor lee los últimos 4 turnos guardados.</li>
+        <li><strong>Fuentes no disponibles</strong>: la pestaña dice «Unavailable» y el pasaje lo explica; el recuento añade «1 unavailable».</li>
+        <li><strong>Conversación llena</strong> (100 mensajes): un aviso con «New conversation»; la conversación sigue en el historial.</li>
+        <li><strong>Estados de la lista</strong>: cargando, sin conversaciones (con «New conversation»), error con «Try again», sin resultados en la búsqueda.</li>
+        <li><strong>Privacidad</strong>: el pie del panel añade «Your conversations are kept for 30 days and only you can see them».</li>
+        <li><strong>Borrado</strong>: físico y con confirmación, de una conversación o de todas; si se borra la que está abierta, el panel empieza una nueva.</li>
+        <li>Sin cambios: hilo, evidencia, citas, estados de error y aviso de Gemini de VD-S5-12.</li>
+      </ul>
+      <a href="dir-a-list.html?view=list&hsim=empty&theme=dark"><img src="screenshots/s2-empty-dark.png" alt="Lista vacía en tema oscuro, con New conversation" loading="lazy"></a>
+    </div>
+  </section>
+
+  <p class="foot">Prototipos con datos de ejemplo; nada llama a la API. Las conversaciones guardadas se simulan en el navegador según ADR-0015. Prototipos anteriores: <a href="../assistant-thread/index.html">el hilo (VD-S5-12)</a> y <a href="../assistant/index.html">las tres disposiciones del panel (VD-S4-08)</a>.</p>
+</div>
+</body>
+</html>

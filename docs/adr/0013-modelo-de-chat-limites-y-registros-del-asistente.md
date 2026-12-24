@@ -1,7 +1,7 @@
 # ADR-0013: Modelo de chat, límites de consumo y datos registrados del asistente
 
 - **Fecha:** 2026-12-23
-- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. Se implementa desde `VD-S4-02` (hechas `VD-S4-02` a `VD-S4-06`: modelo de chat, búsqueda pública, límites, API, registro, métricas, umbral de similitud y citas verificadas; ver «Notas de implementación»).
+- **Estado:** Aceptado el 2026-12-23 (VD-050), con todas las opciones recomendadas. La conversación (§2) y la regla de no llamar al modelo sin fragmentos quedan **sustituidas** el 2026-12-24 por [ADR-0014](0014-conversacion-del-asistente.md) (VD-051). Se implementa desde `VD-S4-02` (hechas `VD-S4-02` a `VD-S4-06`: modelo de chat, búsqueda pública, límites, API, registro, métricas, umbral de similitud y citas verificadas; ver «Notas de implementación»).
 - **Decisiones relacionadas:** VD-016 (RAG con Spring AI dentro del monolito), VD-047 y [ADR-0011](0011-embeddings-modelos-de-ia-y-pgvector.md) (IA gratuita de Gemini, solo datos de demostración), VD-048 (búsqueda filtrada `ChunkSearch`), VD-039 (sin piezas del diseño v1.0 sin aprobación, como las conversaciones persistentes), VD-036 y [ADR-0006](0006-catalogo-rbac-y-matriz-de-permisos.md) (permiso `assistant:use` para los cuatro roles), VD-049 (interfaz en dos idiomas), P-16 (auditoría sin planificar).
 
 ## Contexto
@@ -197,12 +197,30 @@ Una petición de una línea («Reply with the single word OK.») a la API de Gem
 - **Registro (`AssistantUsage`):** una línea `Assistant question:` por pregunta autorizada con los campos del punto 5 más el motivo de fin y el fallo (código HTTP del proveedor, `NOT_CONFIGURED`, el límite superado o `EMPTY_ANSWER`, nunca su mensaje; desde `VD-S4-06` el campo se llama `reason`). Las preguntas rechazadas antes de autorizar (400, 403, 404) no se registran: la organización y el rol no son todavía del miembro. Métricas: `vernudesk.assistant.questions` (por resultado y rol), `vernudesk.assistant.retrieval` y `vernudesk.assistant.model` (tiempos) y `vernudesk.assistant.tokens` (por tipo).
 
 **`VD-S4-06` (2026-12-23):**
-- **Umbral de similitud (provisional):** `vernudesk.assistant.retrieval.max-distance=0.40`, distancia coseno. Los fragmentos más lejanos no se envían al modelo y, sin ninguno, la respuesta es `NO_EVIDENCE` sin llamarlo. Solo hay una medida real: 0,32 para un texto relacionado (pregunta en español, texto en inglés) y 0,47 para uno que no lo era. Se calibra con la demo y la clave real; cambiarlo es cambiar el valor.
+- **Umbral de similitud (provisional; calibrado en 0,36 con `VD-S5-09`, nota de abajo):** `vernudesk.assistant.retrieval.max-distance=0.40`, distancia coseno. Los fragmentos más lejanos no se envían al modelo y, sin ninguno, la respuesta es `NO_EVIDENCE` sin llamarlo. Solo hay una medida real: 0,32 para un texto relacionado (pregunta en español, texto en inglés) y 0,47 para uno que no lo era. Se calibra con la demo y la clave real; cambiarlo es cambiar el valor.
 - **Falta de evidencia estructurada:** las instrucciones piden responder exactamente `NO_EVIDENCE` si los fragmentos no responden (y, si responden solo en parte, decir qué falta). `Citations.saysNoEvidence` lo reconoce aunque venga con puntuación o formato.
 - **Citas verificadas (`Citations`):** se leen `[n]` y listas `[n, m]`, que se reescriben como `[n][m]`. Una cita de un número que no corresponde a ningún fragmento enviado se quita del texto. **Una respuesta sin ninguna cita válida no se muestra:** el resultado es `NO_EVIDENCE`, porque una respuesta sin fuentes puede ser inventada. Las fuentes devueltas son solo las citadas, con su número original, y su documento lo puede abrir el miembro, porque solo se recuperan documentos que puede leer.
 - **Registro:** campos nuevos `retrieved` (devueltos por la búsqueda), `excerpts` (enviados tras el umbral) y `removedCitations`; `reason` indica por qué no hubo evidencia (`NO_EXCERPTS`, `MODEL_FOUND_NONE`, `UNCITED`) o el fallo.
 
 **`VD-S4-07` (2026-12-23):** solo pruebas, sin cambios de comportamiento. `AssistantSecurityIntegrationTests` recorre la cadena completa (PDF real subido, extraído, troceado e indexado; pregunta por la API del asistente) con una página que intenta dar órdenes y cerrar su elemento: llega al modelo escapada y dentro de su fragmento, y las instrucciones no cambian. Un modelo que obedece la inyección y repite todo lo que recibió solo puede repetir lo que el miembro puede leer, porque lo demás nunca llega al *prompt*. La regla de arquitectura `theAssistantCannotActOnTicketsOrSendMessages` impide que `assistant` dependa de `tickets` o `communications`.
+
+**`VD-S5-09`, calibración del umbral (2026-12-23):**
+- **Datos:** la biblioteca de demostración de `dev-seed` (8 artículos en `demo`, uno en inglés, y 3 en `harbor`), indexada con `gemini-embedding-001`. Se calcularon los vectores de 45 preguntas como lo hace el backend (`RETRIEVAL_QUERY`, 768 dimensiones) y su distancia coseno a cada fragmento en PostgreSQL. Sin llamar al chat.
+- **Resultados:**
+  - Preguntas con su artículo: de 0,17 a 0,33, incluidas las que estaban en otro idioma que el artículo. Hubo dos excepciones: «¿Puedo responder a la solicitud por correo?», a 0,400, y «How long is the download link valid?», a 0,418.
+  - Preguntas sin relación: la más cercana a 0,396 («¿Cómo sigo mi envío?», cuyo artículo es de la otra organización). La siguiente fue «¿Cuál es el horario de la cafetería?», a 0,399 del artículo de horario de soporte.
+  - Saludos: de 0,44 a 0,53.
+  - Seguimientos sin contexto: de 0,36 a 0,41.
+- **Decisión:** `max-distance` pasa de 0,40 a **0,36**, el punto medio entre 0,33 y 0,396.
+  - Cualquier valor entre 0,33 y 0,39 da el mismo resultado en las preguntas con su artículo.
+  - Con 0,40 habrían llegado al modelo dos preguntas sin relación. En el caso de la cafetería, el modelo podría haber respondido con el horario de soporte y una cita válida.
+  - Coste: las dos preguntas con su artículo a 0,40 y 0,418 se quedan sin respuesta. El asistente lo dice y ofrece abrir una solicitud, que es el fallo seguro.
+- **Registro:** cada línea `Assistant question:` lleva ahora `distances`, la distancia de cada fragmento recuperado con tres decimales, del más cercano al más lejano, solo números. Hay una métrica nueva, `vernudesk.assistant.nearest.distance`, con la distancia del más cercano. Sirven para volver a calibrar con más documentos sin repetir el experimento.
+- **Comprobación de extremo a extremo con Gemini real** (6 preguntas por la API):
+  - la cafetería, «¿Cómo sigo mi envío?» en `demo` y «Hola» dan `NO_EXCERPTS` sin llamar al modelo;
+  - el reembolso de hace 20 días se responde al propietario con el artículo interno y al cliente con la política compartida;
+  - el agente, como cliente de `harbor`, recibe la política de Harbor (saldo a favor, 30 días) y nunca la de `demo`.
+- **Hallazgo para más adelante:** los fragmentos se convierten en vectores sin el título del documento. En los artículos cortos, incluirlo probablemente acercaría las preguntas. Cambiarlo obliga a reindexar, y no se hace sin decidirlo.
 
 ## Preguntas que se plantearon
 

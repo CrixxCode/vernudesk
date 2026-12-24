@@ -1,5 +1,6 @@
 package com.vernudesk.knowledge.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,6 +70,14 @@ class KnowledgeSearchService implements KnowledgeSearch {
 			throw new KnowledgeSearchUnavailableException("The embedding provider did not answer", ex);
 		}
 		return chunks.search(organizationId, vector, limit).stream().map(KnowledgeSearchService::toExcerpt).toList();
+	}
+
+	@Override
+	public List<KnowledgeExcerpt> passages(UUID organizationId, Collection<UUID> chunkIds) {
+		if (chunkIds.size() > MAX_PASSAGES) {
+			throw new IllegalArgumentException("At most %d passages can be looked up".formatted(MAX_PASSAGES));
+		}
+		return chunks.passages(organizationId, chunkIds).stream().map(KnowledgeSearchService::toExcerpt).toList();
 	}
 
 	private static KnowledgeExcerpt toExcerpt(ChunkSearch.ChunkMatch match) {
